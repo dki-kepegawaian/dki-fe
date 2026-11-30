@@ -34,7 +34,8 @@ ENV NEXT_TELEMETRY_DISABLED=1
 
 # Build-time env vars — override these with --build-arg or in compose.yml
 ARG NEXT_PUBLIC_SENTRY_DISABLED=true
-ARG NEXT_PUBLIC_API_URL
+ARG NEXT_PUBLIC_APP_URL=https://dki.aksara.blog
+ARG NEXT_PUBLIC_API_URL=https://api-dki.aksara.blog
 
 ENV BUILD_STANDALONE=true
 

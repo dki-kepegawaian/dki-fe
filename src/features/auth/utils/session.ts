@@ -10,6 +10,22 @@ export function saveAccessToken(token: string): void {
   document.cookie = `${ACCESS_TOKEN_COOKIE}=${encodeURIComponent(token)}; Path=/; Max-Age=${ACCESS_TOKEN_MAX_AGE}; SameSite=Lax${secure}`;
 }
 
+export function getAccessToken(): string | null {
+  if (typeof document === 'undefined') return null;
+  const prefix = `${ACCESS_TOKEN_COOKIE}=`;
+  const match = document.cookie
+    .split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(prefix));
+  if (!match) return null;
+  const raw = match.slice(prefix.length);
+  try {
+    return decodeURIComponent(raw) || null;
+  } catch {
+    return raw || null;
+  }
+}
+
 export function clearAccessToken(): void {
   document.cookie = `${ACCESS_TOKEN_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
 }

@@ -2,9 +2,10 @@
 // Auth Service — Data Access Layer
 // ============================================================
 // Talks to the backend (dki-be) directly from the browser.
-// Set NEXT_PUBLIC_API_URL to the backend base URL, e.g. http://localhost:8888
+// Uses NEXT_PUBLIC_API_URL (default: https://api-dki.aksara.blog).
 // ============================================================
 
+import { API_BASE_URL } from '@/lib/api-client';
 import type { LoginPayload, TokenResponse } from './types';
 
 interface ApiResponse<T> {
@@ -15,10 +16,7 @@ interface ApiResponse<T> {
 }
 
 export async function login(payload: LoginPayload): Promise<TokenResponse> {
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL;
-  if (!baseUrl) throw new Error('NEXT_PUBLIC_API_URL is not set');
-
-  const res = await fetch(`${baseUrl}/api/auth/login`, {
+  const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
