@@ -1,20 +1,27 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useSyncExternalStore } from 'react';
 import { SidebarTrigger } from '../ui/sidebar';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { IconSearch } from '@tabler/icons-react';
-import { DUMMY_ACCOUNTS, DummyAccount, getActiveAccount } from '@/features/auth/utils/dummy-auth';
+import { DUMMY_ACCOUNTS, getActiveAccount } from '@/features/auth/utils/dummy-auth';
+
+const subscribeAuth = (callback: () => void) => {
+  window.addEventListener('teralur-auth-change', callback);
+  return () => window.removeEventListener('teralur-auth-change', callback);
+};
+
+const getServerAccount = () => DUMMY_ACCOUNTS.sudin;
 
 export default function Header() {
-  const [account, setAccount] = useState<DummyAccount>(DUMMY_ACCOUNTS.sudin);
+  const pathname = usePathname();
+  const account = useSyncExternalStore(subscribeAuth, getActiveAccount, getServerAccount);
 
-  useEffect(() => {
-    setAccount(getActiveAccount());
-    const onAuthChange = () => setAccount(getActiveAccount());
-    window.addEventListener('teralur-auth-change', onAuthChange);
-    return () => window.removeEventListener('teralur-auth-change', onAuthChange);
-  }, []);
+  const isDisiplin = pathname.startsWith('/dashboard/sikap-disiplin');
+  const isDisiplinRoot = pathname === '/dashboard/sikap-disiplin';
+  const isDisiplinLaporkan = pathname === '/dashboard/sikap-disiplin/laporkan';
+  const isDisiplinKeputusan = pathname === '/dashboard/sikap-disiplin/keputusan';
 
   return (
     <header className='bg-white/80 sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between border-b border-slate-200/60 px-4 sm:px-6 backdrop-blur-md'>
@@ -29,7 +36,26 @@ export default function Header() {
             Teralur
           </Link>
           <span className='text-slate-300'>/</span>
-          <span className='font-semibold text-slate-800'>Kepegawaian DKI</span>
+          {isDisiplin ? (
+            isDisiplinRoot ? (
+              <span className='font-semibold text-slate-800'>Sikap Disiplin</span>
+            ) : (
+              <>
+                <Link
+                  href='/dashboard/sikap-disiplin'
+                  className='text-slate-500 hover:text-slate-800 transition-colors'
+                >
+                  {isDisiplinKeputusan ? 'Keputusan menunggu' : 'Sikap Disiplin'}
+                </Link>
+                <span className='text-slate-300'>/</span>
+                <span className='font-semibold text-slate-800'>
+                  {isDisiplinLaporkan ? 'Laporan baru' : 'DSP-2026-0007'}
+                </span>
+              </>
+            )
+          ) : (
+            <span className='font-semibold text-slate-800'>Kepegawaian DKI</span>
+          )}
         </nav>
       </div>
 
@@ -39,7 +65,7 @@ export default function Header() {
           <input
             type='text'
             placeholder={
-              account.role === 'sudin'
+              account.role === 'sudin' || account.role === 'pimpinan'
                 ? 'Cari NIP, nama guru, atau nomor registrasi'
                 : 'Cari NIP atau nama guru'
             }

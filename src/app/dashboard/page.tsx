@@ -1,22 +1,27 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { DUMMY_ACCOUNTS, DummyAccount, getActiveAccount } from '@/features/auth/utils/dummy-auth';
+import React, { useSyncExternalStore } from 'react';
+import { DUMMY_ACCOUNTS, getActiveAccount } from '@/features/auth/utils/dummy-auth';
 import { BerandaSekolahView } from '@/features/operator/components/beranda-sekolah-view';
+import { RekapKepegawaianView } from '@/features/pimpinan/components/rekap-kepegawaian-view';
 import { TugasSayaView } from '@/features/sudin/components/tugas-saya-view';
 
-export default function DashboardHomePage() {
-  const [account, setAccount] = useState<DummyAccount>(DUMMY_ACCOUNTS.sudin);
+const subscribeAuth = (callback: () => void) => {
+  window.addEventListener('teralur-auth-change', callback);
+  return () => window.removeEventListener('teralur-auth-change', callback);
+};
 
-  useEffect(() => {
-    setAccount(getActiveAccount());
-    const onAuthChange = () => setAccount(getActiveAccount());
-    window.addEventListener('teralur-auth-change', onAuthChange);
-    return () => window.removeEventListener('teralur-auth-change', onAuthChange);
-  }, []);
+const getServerAccount = () => DUMMY_ACCOUNTS.sudin;
+
+export default function DashboardHomePage() {
+  const account = useSyncExternalStore(subscribeAuth, getActiveAccount, getServerAccount);
 
   if (account.role === 'operator') {
     return <BerandaSekolahView />;
+  }
+
+  if (account.role === 'pimpinan') {
+    return <RekapKepegawaianView />;
   }
 
   return <TugasSayaView />;

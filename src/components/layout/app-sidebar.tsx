@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
@@ -28,12 +28,14 @@ import {
   IconFileDescription,
   IconSwitchHorizontal
 } from '@tabler/icons-react';
-import {
-  DUMMY_ACCOUNTS,
-  DummyAccount,
-  getActiveAccount,
-  setActiveRole
-} from '@/features/auth/utils/dummy-auth';
+import { DUMMY_ACCOUNTS, getActiveAccount, setActiveRole } from '@/features/auth/utils/dummy-auth';
+
+const subscribeAuth = (callback: () => void) => {
+  window.addEventListener('teralur-auth-change', callback);
+  return () => window.removeEventListener('teralur-auth-change', callback);
+};
+
+const getServerAccount = () => DUMMY_ACCOUNTS.sudin;
 
 interface NavItemData {
   title: string;
@@ -122,22 +124,50 @@ const SUDIN_SECTIONS: NavSectionData[] = [
   }
 ];
 
+const PIMPINAN_SECTIONS: NavSectionData[] = [
+  {
+    items: [
+      { title: 'Beranda', url: '/dashboard', icon: IconLayoutGrid },
+      {
+        title: 'Keputusan',
+        url: '/dashboard/sikap-disiplin/keputusan',
+        icon: IconListCheck,
+        badge: 2,
+        badgeColor: 'bg-[#e6f4f6] text-[#005060]'
+      }
+    ]
+  },
+  {
+    label: 'Pantau',
+    items: [
+      { title: 'Sikap Disiplin', url: '/dashboard/sikap-disiplin', icon: IconShieldCheck },
+      { title: 'Rekap kepegawaian', url: '/dashboard/rekap', icon: IconChartBar }
+    ]
+  }
+];
+
 export default function AppSidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const [account, setAccount] = useState<DummyAccount>(DUMMY_ACCOUNTS.sudin);
+  const account = useSyncExternalStore(subscribeAuth, getActiveAccount, getServerAccount);
 
-  useEffect(() => {
-    setAccount(getActiveAccount());
-    const onAuthChange = () => setAccount(getActiveAccount());
-    window.addEventListener('teralur-auth-change', onAuthChange);
-    return () => window.removeEventListener('teralur-auth-change', onAuthChange);
-  }, []);
+  const sections =
+    account.role === 'operator'
+      ? OPERATOR_SECTIONS
+      : account.role === 'pimpinan'
+        ? PIMPINAN_SECTIONS
+        : SUDIN_SECTIONS;
 
-  const sections = account.role === 'sudin' ? SUDIN_SECTIONS : OPERATOR_SECTIONS;
+  const nextRoleLabel =
+    account.role === 'sudin'
+      ? 'Operator Sekolah'
+      : account.role === 'operator'
+        ? 'Pimpinan Sudin'
+        : 'Staf Sudin';
 
   const handleSwitchRole = () => {
-    const nextRole = account.role === 'sudin' ? 'operator' : 'sudin';
+    const nextRole =
+      account.role === 'sudin' ? 'operator' : account.role === 'operator' ? 'pimpinan' : 'sudin';
     setActiveRole(nextRole);
     router.push(DUMMY_ACCOUNTS[nextRole].defaultHome);
   };
@@ -177,7 +207,7 @@ export default function AppSidebar() {
           <button
             type='button'
             onClick={handleSwitchRole}
-            title={`Ganti ke POV ${account.role === 'sudin' ? 'Operator Sekolah' : 'Staf Sudin'}`}
+            title={`Ganti ke POV ${nextRoleLabel}`}
             className='p-1.5 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-[#005060] hover:border-[#005060]/40 transition-colors shrink-0'
           >
             <IconSwitchHorizontal className='w-3.5 h-3.5' />
@@ -200,7 +230,15 @@ export default function AppSidebar() {
                   pathname === item.url ||
                   (item.title === 'Pensiun' && pathname.includes('/pensiun')) ||
                   (item.title === 'Cuti' && pathname.includes('/cuti')) ||
-                  (item.title === 'Kenaikan Pangkat' && pathname.includes('/kenaikan-pangkat'));
+                  (item.title === 'Kenaikan Pangkat' && pathname.includes('/kenaikan-pangkat')) ||
+                  (item.title === 'Sikap Disiplin' &&
+                    pathname.startsWith('/dashboard/sikap-disiplin') &&
+                    !(
+                      account.role === 'pimpinan' &&
+                      pathname === '/dashboard/sikap-disiplin/keputusan'
+                    )) ||
+                  (item.title === 'Keputusan' &&
+                    pathname === '/dashboard/sikap-disiplin/keputusan');
 
                 return (
                   <Link

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -9,22 +9,23 @@ import {
   IconFiles,
   IconChartBar,
   IconClock,
-  IconAdjustmentsHorizontal
+  IconAdjustmentsHorizontal,
+  IconShieldCheck
 } from '@tabler/icons-react';
-import { DUMMY_ACCOUNTS, DummyAccount, getActiveAccount } from '@/features/auth/utils/dummy-auth';
+import { DUMMY_ACCOUNTS, getActiveAccount } from '@/features/auth/utils/dummy-auth';
 import { useSidebar } from '@/components/ui/sidebar';
+
+const subscribeAuth = (callback: () => void) => {
+  window.addEventListener('teralur-auth-change', callback);
+  return () => window.removeEventListener('teralur-auth-change', callback);
+};
+
+const getServerAccount = () => DUMMY_ACCOUNTS.sudin;
 
 export function MobileBottomNav() {
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
-  const [account, setAccount] = useState<DummyAccount>(DUMMY_ACCOUNTS.sudin);
-
-  useEffect(() => {
-    setAccount(getActiveAccount());
-    const onAuthChange = () => setAccount(getActiveAccount());
-    window.addEventListener('teralur-auth-change', onAuthChange);
-    return () => window.removeEventListener('teralur-auth-change', onAuthChange);
-  }, []);
+  const account = useSyncExternalStore(subscribeAuth, getActiveAccount, getServerAccount);
 
   const items =
     account.role === 'sudin'
@@ -34,19 +35,34 @@ export function MobileBottomNav() {
           { label: 'Pengajuan', href: '/dashboard/pensiun/antrean', icon: IconFiles },
           { label: 'Menu', href: '/dashboard/profil', icon: IconChartBar }
         ]
-      : [
-          { label: 'Beranda', href: '/dashboard', icon: IconLayoutGrid },
-          { label: 'Pengajuan', href: '/dashboard/pensiun/status', icon: IconFiles },
-          { label: 'Notifikasi', href: '/dashboard/notifikasi', icon: IconClock },
-          { label: 'Akun', href: '/dashboard/profil', icon: IconAdjustmentsHorizontal }
-        ];
+      : account.role === 'pimpinan'
+        ? [
+            { label: 'Beranda', href: '/dashboard', icon: IconLayoutGrid },
+            {
+              label: 'Keputusan',
+              href: '/dashboard/sikap-disiplin/keputusan',
+              icon: IconListCheck
+            },
+            { label: 'Disiplin', href: '/dashboard/sikap-disiplin', icon: IconShieldCheck },
+            { label: 'Menu', href: '/dashboard/profil', icon: IconChartBar }
+          ]
+        : [
+            { label: 'Beranda', href: '/dashboard', icon: IconLayoutGrid },
+            { label: 'Pengajuan', href: '/dashboard/pensiun/status', icon: IconFiles },
+            { label: 'Notifikasi', href: '/dashboard/notifikasi', icon: IconClock },
+            { label: 'Akun', href: '/dashboard/profil', icon: IconAdjustmentsHorizontal }
+          ];
 
   return (
     <nav className='fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200/80 flex items-center justify-around py-2 px-2 md:hidden'>
       {items.map((item) => {
         const Icon = item.icon;
         const isActive =
-          pathname === item.href || (item.label === 'Pengajuan' && pathname.includes('/pensiun'));
+          pathname === item.href ||
+          (item.label === 'Pengajuan' && pathname.includes('/pensiun')) ||
+          (item.label === 'Disiplin' &&
+            pathname.startsWith('/dashboard/sikap-disiplin') &&
+            pathname !== '/dashboard/sikap-disiplin/keputusan');
 
         if (item.label === 'Menu') {
           return (

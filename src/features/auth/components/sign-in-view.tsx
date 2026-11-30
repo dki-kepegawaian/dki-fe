@@ -23,10 +23,13 @@ export default function SignInViewPage() {
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
+    const lower = username.toLowerCase();
     const matchedRole: UserRole =
-      username.toLowerCase().includes('dedi') || username.toLowerCase().includes('operator')
+      lower.includes('dedi') || lower.includes('operator')
         ? 'operator'
-        : 'sudin';
+        : lower.includes('hendra') || lower.includes('pimpinan')
+          ? 'pimpinan'
+          : 'sudin';
 
     setActiveRole(matchedRole);
     const acc = DUMMY_ACCOUNTS[matchedRole];
@@ -153,10 +156,14 @@ export default function SignInViewPage() {
 
             <form onSubmit={handleLogin} className='space-y-4'>
               <div>
-                <label className='block text-xs font-semibold text-slate-700 mb-1.5'>
+                <label
+                  htmlFor='login-username'
+                  className='block text-xs font-semibold text-slate-700 mb-1.5'
+                >
                   Nama pengguna
                 </label>
                 <input
+                  id='login-username'
                   type='text'
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
@@ -166,11 +173,15 @@ export default function SignInViewPage() {
               </div>
 
               <div>
-                <label className='block text-xs font-semibold text-slate-700 mb-1.5'>
+                <label
+                  htmlFor='login-password'
+                  className='block text-xs font-semibold text-slate-700 mb-1.5'
+                >
                   Kata sandi
                 </label>
                 <div className='relative'>
                   <input
+                    id='login-password'
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -223,7 +234,7 @@ export default function SignInViewPage() {
               <p className='text-[11px] font-semibold text-slate-400 uppercase tracking-wider'>
                 Seeder Akun Dummy (Preview POV):
               </p>
-              <div className='grid grid-cols-2 gap-2'>
+              <div className='grid grid-cols-1 sm:grid-cols-3 gap-2'>
                 <button
                   type='button'
                   onClick={() => handleQuickLogin('sudin')}
@@ -239,6 +250,14 @@ export default function SignInViewPage() {
                 >
                   <p className='text-xs font-bold text-slate-900'>Operator Sekolah</p>
                   <p className='text-[11px] text-slate-500'>dedi.kurniawan</p>
+                </button>
+                <button
+                  type='button'
+                  onClick={() => handleQuickLogin('pimpinan')}
+                  className='px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-[#e6f4f6] hover:border-[#005060]/30 text-left transition-colors'
+                >
+                  <p className='text-xs font-bold text-slate-900'>Pimpinan Sudin</p>
+                  <p className='text-[11px] text-slate-500'>hendra.gunawan</p>
                 </button>
               </div>
             </div>

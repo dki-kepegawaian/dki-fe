@@ -1,4 +1,4 @@
-export type UserRole = 'sudin' | 'operator';
+export type UserRole = 'sudin' | 'operator' | 'pimpinan';
 
 export interface DummyAccount {
   role: UserRole;
@@ -49,6 +49,22 @@ export const DUMMY_ACCOUNTS: Record<UserRole, DummyAccount> = {
     akunDibuat: '10 Agustus 2026 oleh admin Sudin',
     notifCount: 2,
     defaultHome: '/dashboard'
+  },
+  pimpinan: {
+    role: 'pimpinan',
+    roleLabel: 'Pimpinan Sudin',
+    subLabel: 'Jakarta Barat',
+    footerSubLabel: 'Pejabat berwenang',
+    username: 'hendra.gunawan',
+    name: 'Drs. Hendra Gunawan, M.M.',
+    initials: 'HG',
+    nip: '19680514 199303 1 002',
+    unitKerja: 'Kepala Sudin Pendidikan Wilayah I Jakarta Barat',
+    mandatWilayah: 'Jakarta Barat',
+    email: 'hendra.gunawan@example.com',
+    akunDibuat: '10 Agustus 2026 oleh admin Dinas',
+    notifCount: 4,
+    defaultHome: '/dashboard/sikap-disiplin/keputusan'
   }
 };
 
@@ -57,7 +73,9 @@ const STORAGE_KEY = 'teralur_dummy_role';
 export function getActiveRole(): UserRole {
   if (typeof window === 'undefined') return 'sudin';
   const saved = window.localStorage.getItem(STORAGE_KEY);
-  return saved === 'operator' ? 'operator' : 'sudin';
+  if (saved === 'operator') return 'operator';
+  if (saved === 'pimpinan') return 'pimpinan';
+  return 'sudin';
 }
 
 export function getActiveAccount(): DummyAccount {
