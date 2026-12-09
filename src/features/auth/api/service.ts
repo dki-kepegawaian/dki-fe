@@ -1,33 +1,50 @@
-// ============================================================
-// Auth Service — Data Access Layer
-// ============================================================
-// Talks to the backend (dki-be) directly from the browser.
-// Set NEXT_PUBLIC_API_URL to the backend base URL, e.g. http://localhost:8888
-// ============================================================
+// Auth & akun saya — dki-be /api/auth/*, /api/user/me*.
+import { API_URL, ApiError, api } from '@/lib/api';
+import { clearSession, getRefreshToken } from '../utils/session';
+import type { LoginPayload, Me, RiwayatMasuk, TokenResponse } from './types';
 
-import type { LoginPayload, TokenResponse } from './types';
-
-interface ApiResponse<T> {
-  status: boolean;
-  message: string;
-  data?: T;
-  error?: unknown;
-}
-
-export async function login(payload: LoginPayload): Promise<TokenResponse> {
-  const baseUrl = process.env.NEXT_PUBLIC_API_URL;
-  if (!baseUrl) throw new Error('NEXT_PUBLIC_API_URL is not set');
-
-  const res = await fetch(`${baseUrl}/api/auth/login`, {
+export async function login({ identifier, password }: LoginPayload): Promise<TokenResponse> {
+  const isEmail = identifier.includes('@');
+  const res = await fetch(`${API_URL}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
+    body: JSON.stringify(
+      isEmail ? { email: identifier, password } : { username: identifier, password }
+    )
+  }).catch(() => {
+    throw new ApiError(0, 'Koneksi ke server terputus. Coba lagi.');
   });
-
-  const body = (await res.json().catch(() => null)) as ApiResponse<TokenResponse> | null;
-  if (!res.ok || !body?.status || !body.data) {
-    throw new Error(typeof body?.error === 'string' ? body.error : 'Login failed');
+  const body = await res.json().catch(() => null);
+  if (!res.ok || !body?.data) {
+    throw new ApiError(
+      res.status,
+      res.status === 401
+        ? 'Nama pengguna atau kata sandi salah.'
+        : typeof body?.error === 'string'
+          ? body.error
+          : 'Gagal masuk.'
+    );
   }
-
-  return body.data;
+  return body.data as TokenResponse;
 }
+
+export async function logout(): Promise<void> {
+  try {
+    await api('/api/auth/logout', { method: 'POST' });
+  } finally {
+    clearSession();
+  }
+}
+
+export const getMe = () => api<Me>('/api/user/me');
+
+export const changePassword = (password_lama: string, password_baru: string) =>
+  api('/api/user/me/password', { method: 'PUT', body: { password_lama, password_baru } });
+
+export const getRiwayatMasuk = () => api<RiwayatMasuk[]>('/api/user/me/riwayat-masuk');
+
+export const keluarSesiLain = () =>
+  api('/api/user/me/keluar-sesi-lain', {
+    method: 'POST',
+    body: { refresh_token: getRefreshToken() }
+  });

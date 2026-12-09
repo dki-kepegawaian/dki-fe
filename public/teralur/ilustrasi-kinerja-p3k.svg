@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="447" height="208" viewBox="0 0 447 208" fill="none">
+<g clip-path="url(#clip0_486_13034)"><g id="Ilustrasi Â· Kinerja P3K PW">
+<rect width="513.667" height="308.2" transform="translate(-33.5 -50.0996)" fill="#E7F2EA" />
+<ellipse id="Bayangan" opacity="0.07" cx="223.209" cy="187.199" rx="73.824" ry="4.16" fill="#002266" />
+<g id="Grafik Batang">
+<g id="Kartu" filter="url(#filter0_d_486_13034)">
+<rect x="130.929" y="46.582" width="184.56" height="140.617" rx="14.0617" fill="white" />
+</g>
+<rect id="Batang" x="152.022" y="125.68" width="22.8503" height="35.1543" rx="5.27314" fill="#BFE3D6" />
+<rect id="Batang_2" x="187.176" y="104.586" width="22.8503" height="56.2469" rx="5.27314" fill="#7FD1C4" />
+<rect id="Batang_3" x="222.331" y="115.133" width="22.8503" height="45.7006" rx="5.27314" fill="#36ADA1" />
+<rect id="Batang_4" x="257.485" y="79.9785" width="22.8503" height="80.8549" rx="5.27314" fill="#299A8F" />
+<rect id="Dasar" x="144.991" y="162.592" width="156.437" height="2.63657" rx="1.31829" fill="#DDE5F0" />
+<circle id="Lencana" cx="288.245" cy="72.0696" r="13.1829" fill="#FCBD17" />
+<path id="Bintang" d="M288.245 63.2812L290.442 69.0817L296.594 69.3454L291.76 73.2123L293.43 79.1886L288.245 75.761L283.059 79.1886L284.729 73.2123L279.896 69.3454L286.048 69.0817L288.245 63.2812Z" fill="white" />
+</g>
+<ellipse id="Bayangan_2" opacity="0.07" cx="381.768" cy="187.199" rx="40.7191" ry="4.16" fill="#002266" />
+<g id="Papan Klip">
+<rect id="Papan" x="330.869" y="63.4766" width="101.798" height="123.723" rx="10.9628" fill="#A97D50" />
+<rect id="Kertas" x="340.266" y="80.7031" width="83.0042" height="97.0993" rx="6.26447" fill="white" />
+<rect id="Klip" x="362.191" y="54.0801" width="39.1529" height="20.3595" rx="6.26447" fill="#003398" />
+<circle id="Kotak" cx="355.144" cy="100.28" r="7.04753" fill="#BFE3D6" />
+<path id="Centang" d="M351.229 100.281L354.361 103.413L359.059 97.1484" stroke-width="1.95765" stroke-linecap="round" stroke-linejoin="round" stroke="#299A8F" />
+<rect id="Baris" x="368.456" y="97.9316" width="43.8513" height="4.69835" rx="2.34918" fill="#DDE5F0" />
+<circle id="Kotak_2" cx="355.144" cy="122.206" r="7.04753" fill="#BFE3D6" />
+<path id="Centang_2" d="M351.229 122.206L354.361 125.339L359.059 119.074" stroke-width="1.95765" stroke-linecap="round" stroke-linejoin="round" stroke="#299A8F" />
+<rect id="Baris_2" x="368.456" y="119.857" width="43.8513" height="4.69835" rx="2.34918" fill="#DDE5F0" />
+<circle id="Kotak_3" cx="355.144" cy="144.132" r="7.04753" fill="#BFE3D6" />
+<path id="Centang_3" d="M351.229 144.132L354.361 147.264L359.059 141" stroke-width="1.95765" stroke-linecap="round" stroke-linejoin="round" stroke="#299A8F" />
+<rect id="Baris_3" x="368.456" y="141.783" width="43.8513" height="4.69835" rx="2.34918" fill="#DDE5F0" />
+<circle id="Kotak_4" cx="355.144" cy="166.057" r="7.04753" fill="#BFE3D6" />
+<path id="Centang_4" d="M351.229 166.058L354.361 169.19L359.059 162.926" stroke-width="1.95765" stroke-linecap="round" stroke-linejoin="round" stroke="#299A8F" />
+<rect id="Baris_4" x="368.456" y="163.709" width="43.8513" height="4.69835" rx="2.34918" fill="#DDE5F0" />
+</g>
+</g>
+</g><defs>
+<filter id="filter0_d_486_13034" x="118.625" y="39.5512" width="209.168" height="165.225" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix" />
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha" />
+<feOffset dy="5.27314" />
+<feGaussianBlur stdDeviation="6.152" />
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0.13 0 0 0 0 0.4 0 0 0 0.12 0" />
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_486_13034" />
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_486_13034" result="shape" />
+</filter>
+<clipPath id="clip0_486_13034">
+<rect width="446.667" height="208" fill="white" />
+</clipPath>
+</defs>
+</svg>

@@ -1,0 +1,238 @@
+'use client';
+
+// Q2 Antrean Pensiun (staf Sudin, admin, pimpinan).
+
+import { useQuery } from '@tanstack/react-query';
+import { parseAsInteger, parseAsString, useQueryStates } from 'nuqs';
+import * as React from 'react';
+import { toast } from 'sonner';
+import { Lu } from '@/components/icons';
+import { StatusBadge } from '@/components/teralur/status-badge';
+import {
+  type ChipOption,
+  type Column,
+  EmptyState,
+  ErrorState,
+  FilterChips,
+  PageTitle,
+  Pager,
+  PersonCell,
+  RowLink,
+  StatCard,
+  TrButton,
+  TrTable
+} from '@/components/teralur/ui';
+import { useMe } from '@/features/auth/api/queries';
+import { apiDownload } from '@/lib/api';
+import { tgl, tglPanjang } from '@/lib/format';
+import { KAMUS_STATUS } from '@/lib/status';
+import { pensiunListQuery, ringkasanPensiunQuery } from '../api/queries';
+import type { Pensiun, PensiunStatus } from '../api/types';
+import { pesanGalat } from './shared';
+
+const PER_PAGE = 20;
+const STATUSES = Object.keys(KAMUS_STATUS.pensiun) as PensiunStatus[];
+const tanpaTahun = (d?: string | null) => tgl(d).replace(/ \d{4}$/, '');
+
+function Keterangan({ p }: { p: Pensiun }) {
+  const base = 'text-xs leading-[1.4]';
+  switch (p.status) {
+    case 'perlu_perbaikan':
+      return (
+        <span className={`${base} text-st-tindakan-fg`}>
+          {p.berkas_tidak_valid} berkas tidak valid
+        </span>
+      );
+    case 'terverifikasi':
+      return <span className={`${base} text-ink-2`}>Berkas {p.jumlah_berkas}/14 valid</span>;
+    case 'diusulkan_ke_bkd':
+      return <span className={`${base} text-ink-2`}>Dikirim ke BKD {tgl(p.tanggal_kirim)}</span>;
+    case 'selesai':
+      return (
+        <span className={`${base} text-ink-2`}>
+          SK pensiun diterima {tanpaTahun(p.tanggal_sk ?? p.selesai_at)}
+        </span>
+      );
+    default:
+      return <span className={`${base} text-ink-2`}>Berkas {p.jumlah_berkas}/14 terunggah</span>;
+  }
+}
+
+export function wilayah(sudin?: string | null) {
+  if (!sudin) return '';
+  return sudin.match(/(Jakarta \w+|Kepulauan Seribu)/)?.[1] ?? sudin;
+}
+
+export function AntreanPensiun() {
+  const { data: me } = useMe();
+  const bisaVerifikasi = me?.role === 'staf_sudin';
+  const [{ status, page }, setQ] = useQueryStates(
+    {
+      status: parseAsString.withDefault(''),
+      page: parseAsInteger.withDefault(1)
+    },
+    { shallow: true }
+  );
+  const ringkasan = useQuery(ringkasanPensiunQuery());
+  const list = useQuery(
+    pensiunListQuery({ status: status || undefined, page, per_page: PER_PAGE })
+  );
+  const [unduh, setUnduh] = React.useState(false);
+
+  const r = ringkasan.data;
+  const total = r ? STATUSES.reduce((s, k) => s + (r[k] ?? 0), 0) : undefined;
+  const chips: ChipOption[] = [
+    { value: '', label: 'Semua', count: total },
+    ...STATUSES.map((s) => ({
+      value: s,
+      label: KAMUS_STATUS.pensiun[s].label,
+      count: r?.[s]
+    }))
+  ];
+
+  const columns: Column<Pensiun>[] = [
+    {
+      key: 'pegawai',
+      header: 'Pegawai · nomor',
+      width: 300,
+      cell: (p) => <PersonCell name={p.pendidik?.nama} sub={p.nomor} />
+    },
+    {
+      key: 'sekolah',
+      header: 'Sekolah',
+      width: 250,
+      cell: (p) => p.sekolah?.nama
+    },
+    {
+      key: 'tmt',
+      header: 'TMT pensiun',
+      width: 260,
+      cell: (p) => (
+        <div className='flex flex-col gap-0.5'>
+          <span>{tglPanjang(p.tmt_pensiun)}</span>
+          <Keterangan p={p} />
+        </div>
+      )
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      width: 'flex',
+      cell: (p) => <StatusBadge modul='pensiun' status={p.status} />
+    },
+    {
+      key: 'aksi',
+      header: '',
+      width: 90,
+      align: 'right',
+      cell: (p) => (
+        <RowLink href={`/dashboard/pensiun/${p.id}`}>
+          {bisaVerifikasi && p.status === 'diajukan' ? 'Tinjau' : 'Buka'}
+        </RowLink>
+      )
+    }
+  ];
+
+  async function unduhRekap() {
+    setUnduh(true);
+    try {
+      await apiDownload(
+        '/api/dasbor/pengajuan/ekspor',
+        `rekap-pensiun-${new Date().toISOString().slice(0, 10)}.csv`,
+        {
+          modul: 'pensiun'
+        }
+      );
+    } catch (e) {
+      toast.error('Gagal mengunduh rekap', { description: pesanGalat(e) });
+    } finally {
+      setUnduh(false);
+    }
+  }
+
+  const w = wilayah(me?.sudin_nama);
+  const pg = list.data?.pagination;
+
+  return (
+    <>
+      <PageTitle
+        title='Antrean Pensiun'
+        description={`Pengajuan pensiun guru${w ? ` ${w}` : ''} · 14 berkas per pengajuan`}
+        action={
+          <TrButton
+            variant='secondary'
+            size='lg'
+            className='font-medium'
+            icon={<Lu.Download className='size-5' />}
+            loading={unduh}
+            loadingText='Mengunduh…'
+            onClick={unduhRekap}
+          >
+            Unduh rekap
+          </TrButton>
+        }
+      />
+      <div className='flex flex-col gap-4 md:flex-row'>
+        <StatCard
+          big
+          label='Perlu diperiksa'
+          value={r?.diajukan ?? '—'}
+          hint='Berkas lengkap menunggu verifikasi'
+        />
+        <StatCard
+          big
+          label='Menunggu perbaikan sekolah'
+          value={r?.perlu_perbaikan ?? '—'}
+          hint='Catatan sudah dikirim ke operator'
+        />
+        <StatCard
+          big
+          label='Di BKD'
+          value={r?.diusulkan_ke_bkd ?? '—'}
+          hint='Usulan dikirim, menunggu SK pensiun'
+        />
+      </div>
+      <FilterChips
+        options={chips}
+        value={status}
+        onChange={(v) => setQ({ status: v || null, page: null })}
+      />
+      {list.isError ? (
+        <div className='bg-surface border-line rounded-[14px] border'>
+          <ErrorState message={pesanGalat(list.error)} onRetry={() => list.refetch()} />
+        </div>
+      ) : (
+        <TrTable
+          columns={columns}
+          rows={list.data?.data}
+          rowKey={(p) => p.id}
+          loading={list.isPending}
+          empty={
+            <EmptyState
+              icon={<Lu.Briefcase className='size-5' />}
+              title={
+                status ? 'Tidak ada pengajuan dengan status ini' : 'Belum ada pengajuan pensiun'
+              }
+              description={
+                status
+                  ? 'Pilih status lain atau Semua untuk melihat pengajuan lainnya.'
+                  : 'Pengajuan dari sekolah di wilayah Anda akan muncul di sini.'
+              }
+            />
+          }
+          footer={
+            pg && pg.total > 0 ? (
+              <Pager
+                page={pg.page}
+                maxPage={pg.max_page}
+                total={pg.total}
+                shown={list.data?.data.length ?? 0}
+                onPage={(p) => setQ({ page: p })}
+              />
+            ) : undefined
+          }
+        />
+      )}
+    </>
+  );
+}

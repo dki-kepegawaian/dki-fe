@@ -11,6 +11,7 @@ import {
   Merriweather,
   Mulish,
   Playfair_Display,
+  Poppins,
   Noto_Sans_Mono,
   Outfit,
   Source_Code_Pro,
@@ -102,7 +103,14 @@ const fontPlayfairDisplay = Playfair_Display({
   variable: '--font-playfair-display'
 });
 
+const fontPoppins = Poppins({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-poppins'
+});
+
 export const fontVariables = cn(
+  fontPoppins.variable,
   fontSans.variable,
   fontMono.variable,
   fontGoogleSansFlex.variable,

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="268" height="112" viewBox="0 0 268 112" fill="none">
+<g clip-path="url(#clip0_486_13034)"><g id="Ilustrasi Â· Surat &amp; Arsip">
+<rect width="308.2" height="184.92" transform="translate(-20.1 -36.46)" fill="#F4EDE2" />
+<ellipse id="Bayangan" opacity="0.07" cx="85.9208" cy="100.8" rx="52.2667" ry="2.24" fill="#002266" />
+<g id="Amplop">
+<g id="Badan" filter="url(#filter0_d_486_13034)">
+<rect x="20.5874" y="6.71997" width="130.667" height="91.4667" rx="10.4533" fill="white" />
+</g>
+<path id="Penutup" d="M24.0719 10.2045L85.9208 58.9867L147.77 10.2045H24.0719Z" fill="#E3ECFB" />
+<circle id="Segel" cx="85.9207" cy="55.5022" r="10.4533" fill="#F56568" />
+</g>
+<ellipse id="Bayangan_2" opacity="0.07" cx="205.497" cy="100.8" rx="33.5322" ry="2.24" fill="#002266" />
+<g id="Kotak Arsip">
+<rect id="Badan_2" x="168.822" y="54.6932" width="73.3516" height="45.0588" rx="4.19152" fill="#A97D50" />
+<rect id="Tutup" x="163.582" y="41.0708" width="83.8304" height="16.7661" rx="4.19152" fill="#8A6338" />
+<rect id="Label" x="189.779" y="68.3157" width="31.4364" height="16.7661" rx="3.14364" fill="white" />
+<rect id="Baris" x="193.971" y="72.5072" width="23.0534" height="2.6197" rx="1.04788" fill="#DDE5F0" />
+<rect id="Baris_2" x="193.971" y="77.7466" width="15.7182" height="2.6197" rx="1.04788" fill="#DDE5F0" />
+</g>
+</g>
+</g><defs>
+<filter id="filter0_d_486_13034" x="8.39185" y="-0.248919" width="155.058" height="115.858" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix" />
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha" />
+<feOffset dy="5.22667" />
+<feGaussianBlur stdDeviation="6.09778" />
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0.13 0 0 0 0 0.4 0 0 0 0.12 0" />
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_486_13034" />
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_486_13034" result="shape" />
+</filter>
+<clipPath id="clip0_486_13034">
+<rect width="268" height="112" fill="white" />
+</clipPath>
+</defs>
+</svg>

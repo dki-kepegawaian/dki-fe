@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="268" height="112" viewBox="0 0 268 112" fill="none">
+<g clip-path="url(#clip0_486_13034)"><g id="Ilustrasi Â· Pensiun">
+<rect width="308.2" height="184.92" transform="translate(-20.1 -36.46)" fill="#E9EFF6" />
+<ellipse id="Bayangan" opacity="0.07" cx="100.956" cy="100.8" rx="47.6672" ry="2.24" fill="#002266" />
+<g id="Sertifikat">
+<g id="Kertas" filter="url(#filter0_d_486_13034)">
+<rect x="41.372" y="6.71997" width="119.168" height="87.808" rx="6.272" fill="white" />
+</g>
+<rect id="Bingkai" x="47.0168" y="12.3647" width="107.878" height="76.5184" rx="3.136" stroke-width="1.2544" stroke="#C6D1E3" />
+<rect id="Judul" x="66.46" y="21.7728" width="68.992" height="6.272" rx="2.5088" fill="#003398" />
+<rect id="Baris" x="60.188" y="36.8256" width="81.536" height="3.7632" rx="1.8816" fill="#DDE5F0" />
+<rect id="Baris_2" x="60.188" y="45.6063" width="81.536" height="3.7632" rx="1.8816" fill="#DDE5F0" />
+<rect id="Baris_3" x="72.732" y="54.3872" width="56.448" height="3.7632" rx="1.8816" fill="#DDE5F0" />
+<path id="Pita" d="M94.0568 80.7296L90.2936 98.2912L98.4472 93.9008L102.21 80.7296H94.0568Z" fill="#F56568" />
+<path id="Pita_2" d="M99.7016 80.7296L103.465 98.2912L111.618 93.9008L107.855 80.7296H99.7016Z" fill="#2D61C6" />
+<circle id="Segel" cx="100.956" cy="75.0848" r="10.6624" fill="#FCBD17" />
+<circle id="Segel dalam" cx="100.956" cy="75.0847" r="6.8992" fill="#FED74D" />
+<path id="Bintang" d="M100.956 70.0671L102.21 73.3286L105.723 73.5167L102.963 75.7747L103.904 79.1615L100.956 77.2172L98.0082 79.1615L98.949 75.7747L96.1893 73.5167L99.7016 73.3286L100.956 70.0671Z" fill="white" />
+</g>
+<ellipse id="Bayangan_2" opacity="0.07" cx="199.748" cy="100.8" rx="21.504" ry="2.24" fill="#002266" />
+<g id="Medali">
+<path id="Pita_3" d="M178.841 29.12H195.567L206.319 61.376H189.593L178.841 29.12Z" fill="#2D61C6" />
+<path id="Pita_4" d="M220.655 29.12H203.929L193.177 61.376H209.903L220.655 29.12Z" fill="#F56568" />
+<circle id="Medali_2" cx="199.748" cy="76.3093" r="18.5173" fill="#FCBD17" />
+<circle id="Dalam" cx="199.748" cy="76.3094" r="12.544" fill="#FED74D" />
+<path id="Bintang_2" d="M199.748 68.5439L201.659 73.681L207.155 73.9199L202.854 77.3247L204.288 82.5813L199.748 79.5946L195.208 82.5813L196.642 77.3247L192.341 73.9199L197.837 73.681L199.748 68.5439Z" fill="white" />
+</g>
+</g>
+</g><defs>
+<filter id="filter0_d_486_13034" x="32.5912" y="1.70237" width="136.73" height="105.37" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix" />
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha" />
+<feOffset dy="3.7632" />
+<feGaussianBlur stdDeviation="4.3904" />
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0.13 0 0 0 0 0.4 0 0 0 0.12 0" />
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_486_13034" />
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_486_13034" result="shape" />
+</filter>
+<clipPath id="clip0_486_13034">
+<rect width="268" height="112" fill="white" />
+</clipPath>
+</defs>
+</svg>

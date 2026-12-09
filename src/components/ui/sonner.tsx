@@ -17,7 +17,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
           '--normal-border': 'var(--border)'
         } as React.CSSProperties
       }
-      position='top-center'
+      position='top-right'
+      duration={5000}
+      closeButton
+      richColors={false}
       {...props}
     />
   );

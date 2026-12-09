@@ -1,5 +1,7 @@
-import { redirect } from 'next/navigation';
+import { BerandaView } from '@/features/dasbor/components/beranda-view';
 
-export default async function Dashboard() {
-  redirect('/dashboard/users');
+export const metadata = { title: 'Beranda' };
+
+export default function Page() {
+  return <BerandaView />;
 }

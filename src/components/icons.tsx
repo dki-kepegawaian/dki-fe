@@ -221,3 +221,6 @@ export const Icons = {
   galleryVerticalEnd: IconStack2,
   moreHorizontal: IconDots
 };
+
+// Ikon Lucide dipakai layar Teralur (Figma memakai Lucide resmi). Pakai: <Lu.Search className='size-4' />
+export * as Lu from 'lucide-react';

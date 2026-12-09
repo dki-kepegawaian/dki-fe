@@ -1,0 +1,135 @@
+/* Teralur v10 — token dari Figma (halaman "Teralur v10", frame "Palet v10").
+   Nama variabel mengikuti nama variabel Figma: text/primary → --tr-text-primary, dst. */
+
+:root {
+  --tr-text-primary: #10222b;
+  --tr-text-secondary: #43565e;
+  --tr-text-tertiary: #58696f;
+  --tr-text-on-action: #ffffff;
+  --tr-surface-canvas: #f4f6f7;
+  --tr-surface-base: #ffffff;
+  --tr-surface-sunken: #edf1f2;
+  --tr-surface-selected: #dceef2;
+  --tr-border-subtle: #dde3e6;
+  --tr-border-control: #70808a;
+  --tr-action-primary: #0b5c73;
+  --tr-action-primary-hover: #084759;
+  --tr-action-focus: #1b7f9c;
+
+  --tr-status-perlu-tindakan-fg: #7a4e00;
+  --tr-status-perlu-tindakan-bg: #fff4d1;
+  --tr-status-menunggu-fg: #3c4d56;
+  --tr-status-menunggu-bg: #edf1f3;
+  --tr-status-diproses-fg: #0b5c73;
+  --tr-status-diproses-bg: #dceef2;
+  --tr-status-eksternal-fg: #0b5c73;
+  --tr-status-eksternal-bg: #dceef2;
+  --tr-status-selesai-fg: #1e6b34;
+  --tr-status-selesai-bg: #e2f6e6;
+  --tr-status-ditolak-fg: #b3262f;
+  --tr-status-ditolak-bg: #fde8e9;
+  --tr-status-draf-fg: #475a63;
+  --tr-status-draf-bg: #eef1f3;
+
+  --tr-data-perlu-tindakan: #c08225;
+  --tr-data-menunggu: #74858f;
+  --tr-data-diproses: #1b7f9c;
+  --tr-data-selesai: #3a9a6e;
+  --tr-data-ditolak: #d9444f;
+
+  --tr-modul-cuti: #f56568;
+  --tr-modul-pensiun: #2d61c6;
+  --tr-modul-kenaikan-pangkat: #fcbd17;
+  --tr-modul-anjab: #36ada1;
+  --tr-modul-surat-arsip: #a97d50;
+  --tr-modul-dapodik: #60bc73;
+  --tr-modul-kinerja-p3k: #f06ba8;
+  --tr-modul-disiplin: #003398;
+}
+
+[data-theme='teralur'],
+[data-theme='teralur'].dark {
+  --background: var(--tr-surface-canvas);
+  --foreground: var(--tr-text-primary);
+  --card: var(--tr-surface-base);
+  --card-foreground: var(--tr-text-primary);
+  --popover: var(--tr-surface-base);
+  --popover-foreground: var(--tr-text-primary);
+  --primary: var(--tr-action-primary);
+  --primary-foreground: var(--tr-text-on-action);
+  --secondary: var(--tr-surface-sunken);
+  --secondary-foreground: var(--tr-text-primary);
+  --muted: var(--tr-surface-sunken);
+  --muted-foreground: var(--tr-text-secondary);
+  --accent: var(--tr-surface-selected);
+  --accent-foreground: var(--tr-action-primary);
+  --destructive: var(--tr-status-ditolak-fg);
+  --destructive-foreground: #ffffff;
+  --border: var(--tr-border-subtle);
+  --input: var(--tr-border-subtle);
+  --ring: var(--tr-action-focus);
+  --chart-1: var(--tr-data-diproses);
+  --chart-2: var(--tr-data-perlu-tindakan);
+  --chart-3: var(--tr-data-selesai);
+  --chart-4: var(--tr-data-menunggu);
+  --chart-5: var(--tr-data-ditolak);
+  --sidebar: var(--tr-surface-base);
+  --sidebar-foreground: var(--tr-text-primary);
+  --sidebar-primary: var(--tr-action-primary);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--tr-surface-selected);
+  --sidebar-accent-foreground: var(--tr-action-primary);
+  --sidebar-border: var(--tr-border-subtle);
+  --sidebar-ring: var(--tr-action-focus);
+  --font-sans: var(--font-poppins), Poppins, sans-serif;
+  --font-serif: Georgia, serif;
+  --font-mono: var(--font-mono), monospace;
+  --radius: 0.625rem;
+  --spacing: 0.25rem;
+  color-scheme: light;
+}
+
+/* Utilitas Tailwind: bg-canvas, text-ink, text-ink-2, border-line, bg-action, bg-st-selesai-bg, dst. */
+@theme inline {
+  --color-ink: var(--tr-text-primary);
+  --color-ink-2: var(--tr-text-secondary);
+  --color-ink-3: var(--tr-text-tertiary);
+  --color-on-action: var(--tr-text-on-action);
+  --color-canvas: var(--tr-surface-canvas);
+  --color-surface: var(--tr-surface-base);
+  --color-sunken: var(--tr-surface-sunken);
+  --color-selected: var(--tr-surface-selected);
+  --color-line: var(--tr-border-subtle);
+  --color-control: var(--tr-border-control);
+  --color-action: var(--tr-action-primary);
+  --color-action-hover: var(--tr-action-primary-hover);
+  --color-focus: var(--tr-action-focus);
+
+  --color-st-tindakan-fg: var(--tr-status-perlu-tindakan-fg);
+  --color-st-tindakan-bg: var(--tr-status-perlu-tindakan-bg);
+  --color-st-menunggu-fg: var(--tr-status-menunggu-fg);
+  --color-st-menunggu-bg: var(--tr-status-menunggu-bg);
+  --color-st-diproses-fg: var(--tr-status-diproses-fg);
+  --color-st-diproses-bg: var(--tr-status-diproses-bg);
+  --color-st-selesai-fg: var(--tr-status-selesai-fg);
+  --color-st-selesai-bg: var(--tr-status-selesai-bg);
+  --color-st-ditolak-fg: var(--tr-status-ditolak-fg);
+  --color-st-ditolak-bg: var(--tr-status-ditolak-bg);
+  --color-st-draf-fg: var(--tr-status-draf-fg);
+  --color-st-draf-bg: var(--tr-status-draf-bg);
+
+  --color-data-tindakan: var(--tr-data-perlu-tindakan);
+  --color-data-menunggu: var(--tr-data-menunggu);
+  --color-data-diproses: var(--tr-data-diproses);
+  --color-data-selesai: var(--tr-data-selesai);
+  --color-data-ditolak: var(--tr-data-ditolak);
+
+  --color-modul-cuti: var(--tr-modul-cuti);
+  --color-modul-pensiun: var(--tr-modul-pensiun);
+  --color-modul-kp: var(--tr-modul-kenaikan-pangkat);
+  --color-modul-anjab: var(--tr-modul-anjab);
+  --color-modul-surat: var(--tr-modul-surat-arsip);
+  --color-modul-dapodik: var(--tr-modul-dapodik);
+  --color-modul-kinerja: var(--tr-modul-kinerja-p3k);
+  --color-modul-disiplin: var(--tr-modul-disiplin);
+}
