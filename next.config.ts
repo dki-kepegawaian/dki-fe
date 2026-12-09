@@ -8,6 +8,16 @@ const baseConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: 'https',
+        hostname: 'api-dki.aksara.blog',
+        port: ''
+      },
+      {
+        protocol: 'https',
+        hostname: 'dki.aksara.blog',
+        port: ''
+      },
+      {
+        protocol: 'https',
         hostname: 'api.slingacademy.com',
         port: ''
       }

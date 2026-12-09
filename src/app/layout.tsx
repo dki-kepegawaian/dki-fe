@@ -15,9 +15,7 @@ const META_THEME_COLORS = {
 };
 
 export const metadata: Metadata = {
-  ...(process.env.NEXT_PUBLIC_APP_URL
-    ? { metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL) }
-    : {}),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://dki.aksara.blog'),
   title: {
     default: 'Teralur · Kepegawaian Guru DKI',
     template: '%s · Teralur'
