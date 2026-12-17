@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation';
 import * as React from 'react';
 import { toast } from 'sonner';
 import { Lu } from '@/components/icons';
-import { StatusBadge } from '@/components/teralur/status-badge';
+import { Badge, StatusBadge } from '@/components/teralur/status-badge';
 import {
   type Column,
   EmptyState,
@@ -71,13 +71,18 @@ export function DisiplinListView() {
       header: peran === 'pimpinan' ? 'Sekolah' : 'Pegawai · sekolah',
       width: 'flex',
       cell: (r) =>
-        r.pendidik ? (
+        r.terkunci ? (
+          <PersonCell
+            name={r.sekolah?.nama ?? 'Laporan terlindungi'}
+            sub='Detail & status terkunci · masukkan PIN'
+          />
+        ) : r.pendidik ? (
           <PersonCell name={r.pendidik.nama} sub={r.sekolah?.nama} />
         ) : (
           <PersonCell name={r.sekolah?.nama ?? '—'} sub={r.jenis_pelanggaran_label} />
         )
     },
-    { key: 'tahap', header: 'Tahap', width: 230, cell: (r) => r.tahap },
+    { key: 'tahap', header: 'Tahap', width: 230, cell: (r) => (r.terkunci ? '••••••' : r.tahap) },
     {
       key: 'tenggat',
       header: 'Tenggat',
@@ -89,7 +94,15 @@ export function DisiplinListView() {
       header: 'Status',
       width: 190,
       align: 'right',
-      cell: (r) => <StatusBadge modul='disiplin' status={r.status} />
+      cell: (r) =>
+        r.terkunci ? (
+          <Badge tone='menunggu'>
+            <Lu.Lock className='size-3' />
+            ••••••
+          </Badge>
+        ) : (
+          <StatusBadge modul='disiplin' status={r.status} />
+        )
     }
   ];
 
@@ -165,31 +178,33 @@ export function DisiplinListView() {
         </div>
       )}
 
-      <FilterChips<Chip>
-        value={chip}
-        onChange={(v) => {
-          setChip(v);
-          setPage(1);
-        }}
-        options={[
-          { value: 'semua', label: 'Semua', count: ringkasan.data ? total : undefined },
-          {
-            value: 'perlu',
-            label: 'Perlu tindakan',
-            count: ringkasan.data ? hitung('perlu') : undefined
-          },
-          {
-            value: 'berjalan',
-            label: 'Berjalan',
-            count: ringkasan.data ? hitung('berjalan') : undefined
-          },
-          {
-            value: 'selesai',
-            label: 'Selesai',
-            count: ringkasan.data ? hitung('selesai') : undefined
-          }
-        ]}
-      />
+      {peran !== 'operator' && (
+        <FilterChips<Chip>
+          value={chip}
+          onChange={(v) => {
+            setChip(v);
+            setPage(1);
+          }}
+          options={[
+            { value: 'semua', label: 'Semua', count: ringkasan.data ? total : undefined },
+            {
+              value: 'perlu',
+              label: 'Perlu tindakan',
+              count: ringkasan.data ? hitung('perlu') : undefined
+            },
+            {
+              value: 'berjalan',
+              label: 'Berjalan',
+              count: ringkasan.data ? hitung('berjalan') : undefined
+            },
+            {
+              value: 'selesai',
+              label: 'Selesai',
+              count: ringkasan.data ? hitung('selesai') : undefined
+            }
+          ]}
+        />
+      )}
 
       {list.isError ? (
         <div className='bg-surface border-line rounded-[14px] border'>

@@ -3,7 +3,6 @@
 // Layar operator sekolah: DS3 Lengkapi laporan kasus, DS8 Status kasus sekolah.
 
 import * as React from 'react';
-import { toast } from 'sonner';
 import { Lu } from '@/components/icons';
 import { ConfirmDialog } from '@/components/teralur/confirm-dialog';
 import {
@@ -15,13 +14,11 @@ import {
   TrButton,
   TrTextarea
 } from '@/components/teralur/ui';
-import { ApiError } from '@/lib/api';
 import { nip, tgl } from '@/lib/format';
-import { kirimLaporanPelaksanaan, lengkapiDisiplin, unduhBerkas } from '../api/service';
+import { kirimLaporanPelaksanaan, lengkapiDisiplin } from '../api/service';
 import type { Disiplin } from '../api/types';
 import { LABEL_BERKAS, tingkatLabel } from '../constants';
 import {
-  BerkasItem,
   CardTitle,
   KasusHeader,
   LaporanSekolahCard,
@@ -37,7 +34,13 @@ const BACK_OPERATOR = { href: '/dashboard/disiplin', label: 'Kembali ke Sikap Di
 
 /* ================================================================ DS3 */
 
-export function KelengkapanScreen({ d }: { d: Disiplin }) {
+export function KelengkapanScreen({
+  d,
+  onUpdate
+}: {
+  d: Disiplin;
+  onUpdate?: (res: Disiplin) => void;
+}) {
   const v = d.verifikasi;
   const [files, setFiles] = React.useState<File[]>([]);
   const [tanggapan, setTanggapan] = React.useState('');
@@ -50,7 +53,8 @@ export function KelengkapanScreen({ d }: { d: Disiplin }) {
         tanggapan: tanggapan.trim(),
         berkas: files
       }),
-    'Kelengkapan terkirim ke Sudin'
+    'Kelengkapan terkirim ke Sudin',
+    onUpdate
   );
 
   const submit = () => {
@@ -60,8 +64,6 @@ export function KelengkapanScreen({ d }: { d: Disiplin }) {
     setErr(e);
     if (!Object.keys(e).length) m.mutate(undefined);
   };
-
-  const sudah = berkasJenis(d, 'kelengkapan');
 
   return (
     <div className='flex w-full flex-col gap-5'>
@@ -86,9 +88,9 @@ export function KelengkapanScreen({ d }: { d: Disiplin }) {
                   {v.catatan}
                 </div>
               )}
-              {sudah.map((b) => (
-                <BerkasItem key={b.id} berkas={b} />
-              ))}
+              <p className='text-ink-2 text-xs leading-[1.5]'>
+                Dokumen yang sudah diunggah tersimpan aman dan hanya dapat diakses oleh Sudin.
+              </p>
               {files.map((f, i) => (
                 <UploadRow
                   key={i}
@@ -161,22 +163,29 @@ export function KelengkapanScreen({ d }: { d: Disiplin }) {
 
 /* ================================================================ DS8 */
 
-export function StatusSekolahScreen({ d }: { d: Disiplin }) {
+export function StatusSekolahScreen({
+  d,
+  onUpdate
+}: {
+  d: Disiplin;
+  onUpdate?: (res: Disiplin) => void;
+}) {
   const h = d.hukuman;
   const laporan = berkasJenis(d, 'laporan_pelaksanaan');
-  const salinan = berkasJenis(d, 'salinan_keputusan').at(-1);
-  const tugas = d.status === 'tindak_lanjut' && laporan.length === 0;
+  const tugas = d.status === 'tindak_lanjut' && !d.pelaksanaan_at && laporan.length === 0;
   const [file, setFile] = React.useState<File | null>(null);
   const [catatan, setCatatan] = React.useState('');
   const [err, setErr] = React.useState<{ file?: string; catatan?: string }>({});
   const [confirm, setConfirm] = React.useState(false);
-  const [unduh, setUnduh] = React.useState(false);
 
   const m = useKasusMutation(
     d,
     () => kirimLaporanPelaksanaan(d.id, { catatan: catatan.trim(), berkas: file! }),
     'Laporan pelaksanaan terkirim',
-    () => setConfirm(false)
+    (res) => {
+      setConfirm(false);
+      onUpdate?.(res);
+    }
   );
 
   const submit = () => {
@@ -273,7 +282,7 @@ export function StatusSekolahScreen({ d }: { d: Disiplin }) {
               )
             )}
 
-            {!tugas && laporan.length > 0 && (
+            {!tugas && (d.pelaksanaan_at || d.catatan_pelaksanaan) && (
               <Panel className='flex flex-col gap-4'>
                 <CardTitle
                   action={
@@ -284,9 +293,9 @@ export function StatusSekolahScreen({ d }: { d: Disiplin }) {
                 >
                   Laporan pelaksanaan
                 </CardTitle>
-                {laporan.map((b) => (
-                  <BerkasItem key={b.id} berkas={b} title={LABEL_BERKAS.laporan_pelaksanaan} />
-                ))}
+                <p className='text-ink-2 text-xs leading-[1.5]'>
+                  Berkas laporan pelaksanaan tersimpan aman dan hanya dapat diakses oleh Sudin.
+                </p>
                 {d.catatan_pelaksanaan && (
                   <p className='text-ink text-[13px] leading-[1.6] whitespace-pre-line'>
                     {d.catatan_pelaksanaan}
@@ -322,30 +331,9 @@ export function StatusSekolahScreen({ d }: { d: Disiplin }) {
                   label='Jenis hukuman'
                   value={`Hukuman disiplin ${tingkatLabel(h.tingkat).toLowerCase()} · ${h.jenis_hukuman_label}`}
                 />
-                {salinan && (
-                  <div className='flex justify-end'>
-                    <TrButton
-                      variant='secondary'
-                      loading={unduh}
-                      loadingText='Mengunduh…'
-                      icon={<Lu.Download className='size-4' />}
-                      onClick={async () => {
-                        setUnduh(true);
-                        try {
-                          await unduhBerkas(salinan.url, salinan.nama_asli);
-                        } catch (e) {
-                          toast.error('Salinan gagal diunduh', {
-                            description: e instanceof ApiError ? e.message : undefined
-                          });
-                        } finally {
-                          setUnduh(false);
-                        }
-                      }}
-                    >
-                      Unduh salinan keputusan
-                    </TrButton>
-                  </div>
-                )}
+                <p className='text-ink-2 text-xs leading-[1.5]'>
+                  Salinan berkas keputusan hanya dapat diakses dan diunduh oleh Sudin.
+                </p>
               </Panel>
             )}
 

@@ -124,13 +124,18 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   };
 
   return (
-    <div className='flex h-full flex-col gap-1 px-4 pt-6 pb-5'>
-      <Brand />
-      <div className='bg-sunken flex flex-col gap-0.5 rounded-[12px] px-3 py-2.5 leading-[1.4]'>
-        <p className='text-ink text-[13px] font-medium'>{role ? ROLE_LABEL[role] : '…'}</p>
-        <p className='text-ink-2 truncate text-xs'>{scope ?? '…'}</p>
+    <div className='flex h-full flex-col gap-1 px-4 pt-5 pb-4'>
+      <div className='shrink-0'>
+        <Brand />
+        <div className='bg-sunken flex flex-col gap-0.5 rounded-[12px] px-3 py-2.5 leading-[1.4]'>
+          <p className='text-ink text-[13px] font-medium'>{role ? ROLE_LABEL[role] : '…'}</p>
+          <p className='text-ink-2 truncate text-xs'>{scope ?? '…'}</p>
+        </div>
       </div>
-      <nav className='flex flex-col gap-1 pt-3' aria-label='Menu utama'>
+      <nav
+        className='-mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 pt-3 pb-2'
+        aria-label='Menu utama'
+      >
         {groups.map((g, gi) => (
           <div key={gi} className={cn('flex flex-col gap-1', gi > 0 && 'pt-3')}>
             {g.label && (
@@ -169,40 +174,57 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           </div>
         ))}
       </nav>
-      <div className='min-h-2.5 flex-1' />
-      <Link
-        href='/dashboard/bantuan'
-        onClick={onNavigate}
-        className={cn(
-          'text-ink hover:bg-sunken flex items-center gap-2.5 rounded-[10px] px-3 py-[9px] text-sm leading-[1.4] font-medium',
-          pathname === '/dashboard/bantuan' && 'bg-selected text-action font-semibold'
-        )}
-      >
-        <Lu.CircleQuestionMark className='size-4' />
-        Bantuan &amp; kontak Sudin
-      </Link>
-      <DropdownMenu>
-        <DropdownMenuTrigger className='border-line hover:bg-sunken mt-1 flex w-full cursor-pointer items-center gap-2.5 rounded-b-[10px] border-t px-2 pt-3 pb-1 text-left outline-none'>
-          <span className='bg-sunken text-ink-2 flex size-9 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold'>
-            {initials(me?.name)}
-          </span>
-          <span className='flex min-w-0 flex-1 flex-col leading-[1.4]'>
-            <span className='text-ink truncate text-[13px] font-medium'>{me?.name ?? '…'}</span>
-            <span className='text-ink-2 text-xs'>{accountSub}</span>
-          </span>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent side='top' align='start' className='w-56'>
-          <DropdownMenuItem onClick={() => router.push('/dashboard/profil')}>
-            <Lu.UserRound className='size-4' />
-            Profil akun
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={onLogout}>
-            <Lu.LogOut className='size-4' />
-            Keluar
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <div className='border-line mt-1 flex shrink-0 flex-col gap-1 border-t pt-2'>
+        <Link
+          href='/dashboard/bantuan'
+          onClick={onNavigate}
+          className={cn(
+            'text-ink hover:bg-sunken flex items-center gap-2.5 rounded-[10px] px-3 py-[9px] text-sm leading-[1.4] font-medium',
+            pathname === '/dashboard/bantuan' && 'bg-selected text-action font-semibold'
+          )}
+        >
+          <Lu.CircleQuestionMark className='size-4' />
+          Bantuan &amp; kontak Sudin
+        </Link>
+        <DropdownMenu>
+          <DropdownMenuTrigger className='hover:bg-sunken data-popup-open:bg-selected/60 flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left transition-colors outline-none'>
+            <span className='bg-sunken text-ink-2 flex size-9 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold'>
+              {initials(me?.name)}
+            </span>
+            <span className='flex min-w-0 flex-1 flex-col leading-[1.4]'>
+              <span className='text-ink truncate text-[13px] font-medium'>{me?.name ?? '…'}</span>
+              <span className='text-ink-2 truncate text-xs'>{accountSub}</span>
+            </span>
+            <Lu.ChevronsUpDown className='text-ink-3 size-4 shrink-0' />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            side='top'
+            align='start'
+            sideOffset={8}
+            className='border-control/25 bg-surface w-56 rounded-[12px] border p-1.5 shadow-[0_12px_32px_-4px_rgba(16,34,43,0.18),0_4px_12px_-2px_rgba(16,34,43,0.08)] ring-0'
+          >
+            <DropdownMenuItem
+              onClick={() => {
+                onNavigate?.();
+                router.push('/dashboard/profil');
+              }}
+              className='text-ink focus:bg-selected focus:text-action cursor-pointer gap-2 rounded-[8px] px-2.5 py-2 text-sm font-medium'
+            >
+              <Lu.UserRound className='size-4' />
+              Profil akun
+            </DropdownMenuItem>
+            <DropdownMenuSeparator className='bg-line my-1' />
+            <DropdownMenuItem
+              variant='destructive'
+              onClick={onLogout}
+              className='text-st-ditolak-fg focus:bg-st-ditolak-bg focus:text-st-ditolak-fg cursor-pointer gap-2 rounded-[8px] px-2.5 py-2 text-sm font-medium'
+            >
+              <Lu.LogOut className='size-4' />
+              Keluar
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
     </div>
   );
 }
@@ -280,7 +302,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <CrumbContext.Provider value={setCrumbStable}>
       <div className='bg-canvas flex min-h-screen w-full'>
-        <aside className='bg-surface border-line sticky top-0 hidden h-screen w-[248px] shrink-0 overflow-y-auto border-r lg:block'>
+        <aside className='bg-surface border-line sticky top-0 hidden h-screen w-[248px] shrink-0 overflow-hidden border-r lg:block'>
           <SidebarContent />
         </aside>
         <Sheet open={open} onOpenChange={setOpen}>

@@ -5,7 +5,16 @@
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import * as React from 'react';
+import { toast } from 'sonner';
 import { Lu } from '@/components/icons';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
+} from '@/components/ui/dialog';
 import {
   DetailLayout,
   Field,
@@ -144,11 +153,20 @@ export function LaporForm() {
   const [pendukung, setPendukung] = React.useState<File[]>([]);
   const [pernyataan, setPernyataan] = React.useState(false);
   const [errors, setErrors] = React.useState<Errors>({});
+  const [hasilPin, setHasilPin] = React.useState<{
+    id: string;
+    nomor: string;
+    pin: string;
+  } | null>(null);
   const pendukungRef = React.useRef<HTMLInputElement>(null);
 
-  const kirim = useKasusMutation(undefined, laporDisiplin, 'Laporan terkirim', (res) =>
-    router.push(`/dashboard/disiplin/${res.id}`)
-  );
+  const kirim = useKasusMutation(undefined, laporDisiplin, 'Laporan terkirim', (res) => {
+    if (res.pin) {
+      setHasilPin({ id: res.id, nomor: res.nomor, pin: res.pin });
+      return;
+    }
+    router.push(`/dashboard/disiplin/${res.id}`);
+  });
 
   const setBaris = (i: number, patch: Partial<Kronologi>) =>
     setKronologi((k) => k.map((x, j) => (j === i ? { ...x, ...patch } : x)));
@@ -343,6 +361,62 @@ export function LaporForm() {
           />
         }
       />
+      <Dialog
+        open={hasilPin !== null}
+        onOpenChange={(open) => {
+          if (!open && hasilPin) {
+            setHasilPin(null);
+            router.push('/dashboard/disiplin');
+          }
+        }}
+      >
+        <DialogContent className='sm:max-w-md'>
+          <DialogHeader>
+            <DialogTitle className='flex items-center gap-2 text-base font-semibold'>
+              <Lu.KeyRound className='text-action size-5' />
+              Simpan PIN akses status kasus
+            </DialogTitle>
+            <DialogDescription className='text-ink-2 text-[13px] leading-[1.5]'>
+              Laporan <span className='text-ink font-medium'>{hasilPin?.nomor}</span> sudah
+              diterima Sudin. Status laporan disamarkan dan seluruh berkas hanya dapat diakses oleh
+              Sudin.
+            </DialogDescription>
+          </DialogHeader>
+          <div className='bg-sunken border-line flex flex-col items-center gap-2 rounded-[12px] border p-4 text-center'>
+            <span className='text-ink-2 text-xs'>PIN akses (6 digit)</span>
+            <span className='text-ink font-mono text-3xl font-bold tracking-[0.28em]'>
+              {hasilPin?.pin}
+            </span>
+            <TrButton
+              variant='secondary'
+              size='sm'
+              icon={<Lu.Copy className='size-3.5' />}
+              onClick={async () => {
+                if (!hasilPin) return;
+                await navigator.clipboard?.writeText(hasilPin.pin).catch(() => undefined);
+                toast.success('PIN disalin ke papan klip');
+              }}
+            >
+              Salin PIN
+            </TrButton>
+          </div>
+          <p className='text-st-tindakan-fg bg-st-tindakan-bg rounded-[10px] px-3 py-2 text-xs leading-[1.5]'>
+            PIN ini hanya ditampilkan <strong>satu kali</strong>. Catat atau simpan dengan aman;
+            jika lupa, hubungi Staf Sudin untuk reset PIN.
+          </p>
+          <DialogFooter>
+            <TrButton
+              className='w-full sm:w-auto'
+              onClick={() => {
+                setHasilPin(null);
+                router.push('/dashboard/disiplin');
+              }}
+            >
+              Saya sudah menyimpan PIN
+            </TrButton>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

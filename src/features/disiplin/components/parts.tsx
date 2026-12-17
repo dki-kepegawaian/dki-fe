@@ -6,6 +6,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import { toast } from 'sonner';
 import { Lu } from '@/components/icons';
+import { ConfirmDialog } from '@/components/teralur/confirm-dialog';
 import { StatusBadge } from '@/components/teralur/status-badge';
 import {
   FileRow,
@@ -18,12 +19,21 @@ import {
   controlCls,
   formatSize
 } from '@/components/teralur/ui';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
+} from '@/components/ui/dialog';
+import { useMe } from '@/features/auth/api/queries';
 import { ApiError } from '@/lib/api';
 import { nip, tgl, tglJam } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { disiplinKeys } from '../api/queries';
-import { lihatBerkas } from '../api/service';
-import type { Berkas, Disiplin, DisiplinStatus } from '../api/types';
+import { lihatBerkas, resetPinDisiplin } from '../api/service';
+import type { Berkas, Disiplin, DisiplinStatus, ResetPinResponse } from '../api/types';
 import type { Peran } from '../constants';
 
 /* ---------------------------------------------------------------- Lencana */
@@ -297,6 +307,93 @@ export function DateInput({
 
 /* ---------------------------------------------------------------- Kolom samping */
 
+export function ResetPinPanel({ d }: { d: Disiplin }) {
+  const [confirm, setConfirm] = React.useState(false);
+  const [hasil, setHasil] = React.useState<ResetPinResponse | null>(null);
+  const m = useMutation({
+    mutationFn: () => resetPinDisiplin(d.id),
+    onSuccess: (res) => {
+      setConfirm(false);
+      setHasil(res);
+      toast.success('PIN baru dibuat', { description: res.nomor });
+    },
+    onError: (e) => {
+      toast.error('Gagal mereset PIN', {
+        description: e instanceof ApiError ? e.message : 'Coba lagi beberapa saat lagi.'
+      });
+    }
+  });
+
+  return (
+    <>
+      <Panel className='flex flex-col gap-3 p-5'>
+        <CardTitle>Akses PIN sekolah</CardTitle>
+        <p className='text-ink-2 text-xs leading-[1.5]'>
+          Jika operator sekolah lupa PIN untuk melihat status kasus, buat PIN baru dan sampaikan ke
+          sekolah.
+        </p>
+        <TrButton
+          variant='secondary'
+          size='sm'
+          icon={<Lu.KeyRound className='size-3.5' />}
+          onClick={() => setConfirm(true)}
+        >
+          Reset PIN sekolah
+        </TrButton>
+      </Panel>
+      <ConfirmDialog
+        open={confirm}
+        onOpenChange={setConfirm}
+        title='Reset PIN akses sekolah?'
+        items={[
+          { label: 'Kasus', value: [d.nomor, d.pendidik?.nama].filter(Boolean).join(' · ') },
+          { label: 'Sekolah', value: d.sekolah?.nama }
+        ]}
+        consequence='PIN lama tidak akan berlaku lagi dan digantikan dengan PIN 6 digit baru.'
+        confirmLabel='Ya, buat PIN baru'
+        loadingText='Memproses…'
+        loading={m.isPending}
+        onConfirm={() => m.mutate()}
+      />
+      <Dialog open={hasil !== null} onOpenChange={(o) => !o && setHasil(null)}>
+        <DialogContent className='sm:max-w-md'>
+          <DialogHeader>
+            <DialogTitle className='flex items-center gap-2 text-base font-semibold'>
+              <Lu.KeyRound className='text-action size-5' />
+              PIN baru kasus {hasil?.nomor}
+            </DialogTitle>
+            <DialogDescription className='text-ink-2 text-[13px] leading-[1.5]'>
+              Berikan PIN 6 digit ini kepada operator sekolah. PIN tidak disimpan dalam bentuk asli
+              dan hanya tampil satu kali.
+            </DialogDescription>
+          </DialogHeader>
+          <div className='bg-sunken border-line flex flex-col items-center gap-2 rounded-[12px] border p-4 text-center'>
+            <span className='text-ink-2 text-xs'>PIN baru (6 digit)</span>
+            <span className='text-ink font-mono text-3xl font-bold tracking-[0.28em]'>
+              {hasil?.pin}
+            </span>
+            <TrButton
+              variant='secondary'
+              size='sm'
+              icon={<Lu.Copy className='size-3.5' />}
+              onClick={async () => {
+                if (!hasil) return;
+                await navigator.clipboard?.writeText(hasil.pin).catch(() => undefined);
+                toast.success('PIN disalin ke papan klip');
+              }}
+            >
+              Salin PIN
+            </TrButton>
+          </div>
+          <DialogFooter>
+            <TrButton onClick={() => setHasil(null)}>Selesai</TrButton>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
 export function RingkasanPegawai({
   d,
   title = 'Ringkasan',
@@ -306,20 +403,24 @@ export function RingkasanPegawai({
   title?: string;
   extra?: { label: React.ReactNode; value: React.ReactNode }[];
 }) {
+  const { data: me } = useMe();
   const p = d.pendidik;
   return (
-    <SummaryPanel
-      title={title}
-      items={[
-        { label: 'NIP', value: nip(p?.nip) },
-        {
-          label: 'Pangkat/golongan',
-          value: [p?.golongan, p?.pangkat].filter(Boolean).join(' · ')
-        },
-        { label: 'Unit kerja', value: d.sekolah?.nama },
-        ...extra
-      ]}
-    />
+    <>
+      <SummaryPanel
+        title={title}
+        items={[
+          { label: 'NIP', value: nip(p?.nip) },
+          {
+            label: 'Pangkat/golongan',
+            value: [p?.golongan, p?.pangkat].filter(Boolean).join(' · ')
+          },
+          { label: 'Unit kerja', value: d.sekolah?.nama },
+          ...extra
+        ]}
+      />
+      {me?.role === 'staf_sudin' && <ResetPinPanel d={d} />}
+    </>
   );
 }
 
@@ -339,7 +440,8 @@ const POSISI: Record<DisiplinStatus, number> = {
   sanksi_ditetapkan: 4,
   tindak_lanjut: 4,
   selesai: 5,
-  tidak_dilanjutkan: 5
+  tidak_dilanjutkan: 5,
+  terkunci: 0
 };
 
 /** Siapa yang memegang langkah sekarang. */
@@ -459,9 +561,15 @@ export function LaporanSekolahCard({
           </p>
         </div>
       )}
-      {awal.map((b) => (
-        <BerkasItem key={b.id} berkas={b} title={b.nama_asli} meta={labelBerkasMeta(b)} />
-      ))}
+      {awal.length > 0 ? (
+        awal.map((b) => (
+          <BerkasItem key={b.id} berkas={b} title={b.nama_asli} meta={labelBerkasMeta(b)} />
+        ))
+      ) : (
+        <p className='text-ink-2 text-xs leading-[1.5]'>
+          Berkas laporan tersimpan aman dan hanya dapat diakses oleh Sudin.
+        </p>
+      )}
     </Panel>
   );
 }

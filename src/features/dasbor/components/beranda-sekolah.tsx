@@ -88,7 +88,9 @@ export function BerandaSekolah() {
         <PersonCell
           large
           name={r.pegawai ?? r.sekolah}
-          sub={`${r.nomor} · ${labelModul(r.modul, r.modul_label)}`}
+          sub={
+            r.modul === 'disiplin' ? undefined : `${r.nomor} · ${labelModul(r.modul, r.modul_label)}`
+          }
         />
       )
     },
@@ -120,7 +122,9 @@ export function BerandaSekolah() {
         <PersonCell
           large
           name={r.pegawai ?? r.sekolah}
-          sub={`${r.nomor} · ${labelModul(r.modul, r.modul_label)}`}
+          sub={
+            r.modul === 'disiplin' ? undefined : `${r.nomor} · ${labelModul(r.modul, r.modul_label)}`
+          }
         />
       )
     },

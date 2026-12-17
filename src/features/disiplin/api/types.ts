@@ -8,7 +8,8 @@ export type DisiplinStatus =
   | 'sanksi_ditetapkan'
   | 'tindak_lanjut'
   | 'selesai'
-  | 'tidak_dilanjutkan';
+  | 'tidak_dilanjutkan'
+  | 'terkunci';
 
 export type Tingkat = 'ringan' | 'sedang' | 'berat';
 
@@ -138,6 +139,8 @@ export interface Disiplin {
   nomor: string;
   status: DisiplinStatus;
   tahap: string;
+  terkunci?: boolean;
+  pin?: string;
   tenggat: string | null;
   jenis_pelanggaran: string;
   jenis_pelanggaran_label: string;
@@ -163,6 +166,12 @@ export interface Disiplin {
   riwayat?: Riwayat[];
   created_at: string;
   updated_at: string;
+}
+
+export interface ResetPinResponse {
+  id: string;
+  nomor: string;
+  pin: string;
 }
 
 export interface DisiplinRingkasan {
