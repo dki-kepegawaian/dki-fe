@@ -197,7 +197,7 @@ function FormAjukan({ me }: { me: Me }) {
         main={
           <>
             <Panel className='flex flex-col gap-4'>
-              <h2 className='text-ink text-base leading-[1.4] font-semibold'>Data guru</h2>
+              <h2 className='text-ink text-[15px] leading-[1.4] font-semibold'>Data guru</h2>
               <div className='flex flex-col gap-1.5'>
                 <FieldLabel htmlFor='nip' required>
                   NIP guru
@@ -217,7 +217,7 @@ function FormAjukan({ me }: { me: Me }) {
                   </div>
                   <TrButton
                     variant='secondary'
-                    className='rounded-[12px] px-4 text-[15px]'
+                    className='rounded-[12px] px-4 text-sm'
                     icon={<Lu.Search className='size-4' />}
                     loading={mencari}
                     loadingText='Mencari…'
@@ -242,7 +242,7 @@ function FormAjukan({ me }: { me: Me }) {
                     <Lu.CircleCheck className='size-4' />
                     Data ditemukan · diisi otomatis
                   </p>
-                  <p className='text-ink text-[15px] font-semibold'>
+                  <p className='text-ink text-sm font-semibold'>
                     {pk.pendidik.nama}
                     {pk.pendidik.jabatan ? ` · ${pk.pendidik.jabatan}` : ''}
                   </p>
@@ -300,13 +300,13 @@ function FormAjukan({ me }: { me: Me }) {
                 <p className='text-ink-2 min-w-[200px] flex-1 text-[13px] leading-[1.4]'>
                   {pesanKaki}
                 </p>
-                <TrButton variant='ghost' className='text-[15px]' onClick={simpanDraf}>
+                <TrButton variant='ghost' className='text-sm' onClick={simpanDraf}>
                   Simpan draf
                 </TrButton>
                 <TrButton
                   variant={lengkap && pk && !adaKendala ? 'primary' : 'secondary'}
                   className={cn(
-                    'text-[15px]',
+                    'text-sm',
                     !(lengkap && pk && !adaKendala) && 'bg-sunken text-ink-2 border-transparent'
                   )}
                   icon={<Lu.Send className='size-4' />}

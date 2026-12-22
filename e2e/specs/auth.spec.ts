@@ -29,6 +29,21 @@ test.describe('Masuk & Sesi', () => {
     }
   );
 
+  test(
+    'AUTH-POS-08 tanpa "Ingat saya", sesi berakhir saat browser ditutup',
+    { tag: '@regression' },
+    async ({ page }) => {
+      const m = new HalamanMasuk(page);
+      const kedaluwarsa = async () =>
+        (await page.context().cookies()).find((c) => c.name === 'access_token')?.expires;
+      await m.bukaMasuk();
+      await m.centang(/Ingat saya/).click();
+      await m.masuk(AKUN.operator, sandiDemo());
+      await expect(page).toHaveURL(/\/dashboard$/);
+      expect(await kedaluwarsa()).toBe(-1);
+    }
+  );
+
   test('AUTH-POS-03 keluar dari aplikasi', { tag: '@sanity' }, async ({ api, masuk }) => {
     // Keluar mencabut semua sesi akun, jadi memakai akun sendiri.
     const a = await api.akun('admin');

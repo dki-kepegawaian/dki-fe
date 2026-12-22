@@ -2,9 +2,10 @@ import { Lu } from '@/components/icons';
 import { cn } from '@/lib/utils';
 import { type Modul, type StatusTone, statusDef } from '@/lib/status';
 
-// Teralur / StatusBadge (Figma 486:13274): ikon 14 + teks 12 medium, rounded 6, pl-8 pr-10 py-4.
+// Teralur / StatusBadge (Figma 486:13274). Ikon hanya penanda arti; jangan pakai ikon pemuat
+// (LoaderCircle) di sini karena tampak seperti proses yang macet.
 const TONE: Record<StatusTone, { cls: string; Icon: typeof Lu.Clock3 }> = {
-  diproses: { cls: 'bg-st-diproses-bg text-st-diproses-fg', Icon: Lu.LoaderCircle },
+  diproses: { cls: 'bg-st-diproses-bg text-st-diproses-fg', Icon: Lu.CircleEllipsis },
   tindakan: { cls: 'bg-st-tindakan-bg text-st-tindakan-fg', Icon: Lu.CircleAlert },
   menunggu: { cls: 'bg-st-menunggu-bg text-st-menunggu-fg', Icon: Lu.Clock3 },
   eksternal: { cls: 'bg-st-diproses-bg text-st-diproses-fg', Icon: Lu.Send },
@@ -15,18 +16,22 @@ const TONE: Record<StatusTone, { cls: string; Icon: typeof Lu.Clock3 }> = {
 
 export function Badge({
   tone,
+  icon,
   children,
   className
 }: {
   tone: StatusTone;
+  /** Pengganti ikon bawaan tone. */
+  icon?: typeof Lu.Clock3;
   children: React.ReactNode;
   className?: string;
 }) {
-  const { cls, Icon } = TONE[tone];
+  const { cls } = TONE[tone];
+  const Icon = icon ?? TONE[tone].Icon;
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center gap-1.5 rounded-[6px] py-1 pr-2.5 pl-2 text-xs leading-[18px] font-medium whitespace-nowrap',
+        'inline-flex shrink-0 items-center gap-1 rounded-full py-[3px] pr-2.5 pl-2 text-xs leading-[18px] font-medium whitespace-nowrap',
         cls,
         className
       )}

@@ -75,21 +75,21 @@ test.describe('Data Pendidik', () => {
     await expect(p.baris(pns.nama)).toBeVisible();
     await expect(p.baris(pppk.nama)).toBeVisible();
 
-    await p.tab(/^PPPK\s*\d+$/).click();
+    await p.saring('Status', /^PPPK\s*\d+$/);
     await expect(p.baris(pppk.nama)).toBeVisible();
     await expect(p.baris(pns.nama)).toHaveCount(0);
 
-    await p.tab(/^Semua/).click();
+    await p.saring('Status', /^Semua/);
     await p.cari.fill(pns.nip.slice(0, 15));
     await expect(p.baris(pns.nama)).toBeVisible();
     await expect(p.baris(pppk.nama)).toHaveCount(0);
 
     // "Hapus saringan" hanya ada saat hasil kosong.
-    await p.tab(/^KKI/).click();
+    await p.saring('Status', /^KKI/);
     await p.tombol('Hapus saringan').click();
     await expect(p.cari).toHaveValue('');
     await expect(p.page).not.toHaveURL(/search=|status=/);
-    await expect(p.tab(/^Semua/)).toHaveAttribute('aria-selected', 'true');
+    await expect(p.saringan('Status')).toContainText('Semua');
   });
 
   test('GURU-NEG-01 NIP sudah dipakai', { tag: '@regression' }, async ({ api, masuk }) => {

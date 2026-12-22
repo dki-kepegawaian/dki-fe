@@ -158,20 +158,13 @@ export function BerandaPimpinan() {
       </Panel>
 
       <div className='grid w-full grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4'>
+        <StatCard label='Pengajuan bulan ini' value={r ? r.semua.total : '…'} hint={delta?.teks} />
         <StatCard
-          big
-          label='Pengajuan bulan ini'
-          value={r ? r.semua.total : '…'}
-          hint={delta?.teks}
-        />
-        <StatCard
-          big
           label='Selesai bulan ini'
           value={r ? r.semua.selesai : '…'}
           hint={r ? `${persen}% dari pengajuan masuk` : undefined}
         />
         <StatCard
-          big
           label='Rata-rata waktu proses'
           value={
             r ? (r.semua.rata_hari === null ? '—' : `${desimal(r.semua.rata_hari)} hari`) : '…'
@@ -179,7 +172,6 @@ export function BerandaPimpinan() {
           hint='Target 7 hari kerja'
         />
         <StatCard
-          big
           label='Sekolah Anjab ditetapkan'
           value={r ? (anjab ? `${anjab.ditetapkan}/${anjab.total}` : '—') : '…'}
           hint={
@@ -220,7 +212,9 @@ export function BerandaPimpinan() {
         </Panel>
 
         <Panel className='flex w-full shrink-0 flex-col gap-3.5 xl:w-[360px]'>
-          <h2 className='text-ink text-base leading-[1.4] font-semibold'>Anjab belum ditetapkan</h2>
+          <h2 className='text-ink text-[15px] leading-[1.4] font-semibold'>
+            Anjab belum ditetapkan
+          </h2>
           {periode.isPending || belum.isLoading ? (
             <div className='flex flex-col gap-5'>
               {Array.from({ length: 4 }).map((_, i) => (

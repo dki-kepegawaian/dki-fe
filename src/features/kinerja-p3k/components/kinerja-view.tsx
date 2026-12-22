@@ -175,7 +175,9 @@ function PilihPegawai({ sekolah }: { sekolah?: string }) {
       </Panel>
 
       <div className='flex w-full flex-col gap-3'>
-        <h2 className='text-ink text-base leading-[1.4] font-semibold'>Pegawai P3K Paruh Waktu</h2>
+        <h2 className='text-ink text-[15px] leading-[1.4] font-semibold'>
+          Pegawai P3K Paruh Waktu
+        </h2>
         {list.isError ? (
           <Panel>
             <ErrorState message={list.error.message} onRetry={() => list.refetch()} />
@@ -280,7 +282,7 @@ function AntreanTtd({ bisaFinal }: { bisaFinal: boolean }) {
         main={
           <>
             <div className='flex w-full flex-col gap-3'>
-              <h2 className='text-ink text-base leading-[1.4] font-semibold'>
+              <h2 className='text-ink text-[15px] leading-[1.4] font-semibold'>
                 Antrean Menunggu TTD
               </h2>
               <Panel className='px-4 pt-3 pb-4'>

@@ -50,7 +50,7 @@ function KartuPerbaikan({ p }: { p: Pensiun }) {
     <Panel className='flex flex-col gap-4 p-5'>
       <div className='flex items-start gap-3'>
         <div className='flex min-w-0 flex-1 flex-col gap-0.5 leading-[1.4]'>
-          <p className='text-ink text-[15px] font-semibold'>{p.pendidik?.nama}</p>
+          <p className='text-ink text-sm font-semibold'>{p.pendidik?.nama}</p>
           <p className='text-ink-2 text-xs'>
             {[p.nomor, nipLabel(p.pendidik?.nip), `diajukan ${tgl(p.created_at)}`]
               .filter(Boolean)
@@ -167,7 +167,7 @@ function KartuBerjalan({ p }: { p: Pensiun }) {
     <Panel className='flex flex-col gap-5'>
       <div className='flex items-start gap-3'>
         <div className='flex min-w-0 flex-1 flex-col gap-0.5 leading-[1.4]'>
-          <p className='text-ink text-[15px] font-semibold'>{p.pendidik?.nama}</p>
+          <p className='text-ink text-sm font-semibold'>{p.pendidik?.nama}</p>
           <p className='text-ink-2 text-xs'>
             {[p.nomor, nipLabel(p.pendidik?.nip), pangkatGol(p.pendidik)]
               .filter(Boolean)
@@ -304,7 +304,7 @@ export function StatusSekolah() {
         </>
       )}
       {list.isError ? (
-        <div className='bg-surface border-line rounded-[14px] border'>
+        <div className='bg-surface border-line rounded-[16px] border'>
           <ErrorState message={pesanGalat(list.error)} onRetry={() => list.refetch()} />
         </div>
       ) : (

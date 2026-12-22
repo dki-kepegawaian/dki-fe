@@ -62,7 +62,7 @@ export function BerkasUnggahRow({
         {input}
         <DocIcon tone='error' />
         <div className='flex min-w-0 flex-1 flex-col gap-0.5 leading-[1.4]'>
-          <p className='text-ink text-[15px] font-medium'>{label}</p>
+          <p className='text-ink text-sm font-medium'>{label}</p>
           <p className='text-st-ditolak-fg truncate text-xs'>
             {s.gagal.nama} · {s.gagal.pesan}
           </p>
@@ -70,7 +70,7 @@ export function BerkasUnggahRow({
         <TrButton
           variant='secondary'
           size='sm'
-          className='px-4 py-2 text-[15px]'
+          className='px-4 py-2 text-sm'
           icon={<Lu.Upload className='size-4' />}
           aria-label={`Unggah ulang ${label}`}
           onClick={open}
@@ -89,7 +89,7 @@ export function BerkasUnggahRow({
         {input}
         <DocIcon />
         <div className='flex min-w-0 flex-1 flex-col gap-0.5 leading-[1.4]'>
-          <p className='text-ink text-[15px] font-medium'>{label}</p>
+          <p className='text-ink text-sm font-medium'>{label}</p>
           <p className='text-ink-2 truncate text-xs'>
             {s.dokumen.nama_asli} · {formatMb(s.dokumen.ukuran)}
           </p>
@@ -97,7 +97,7 @@ export function BerkasUnggahRow({
         <button
           type='button'
           onClick={() => s.dokumen && apiOpen(s.dokumen.url)}
-          className='text-action inline-flex cursor-pointer items-center gap-1.5 px-2 text-[15px] font-medium hover:underline'
+          className='text-action inline-flex cursor-pointer items-center gap-1.5 px-2 text-sm font-medium hover:underline'
         >
           <Lu.Eye className='size-4' />
           Lihat
@@ -119,7 +119,7 @@ export function BerkasUnggahRow({
       {input}
       <DocIcon tone='upload' />
       <div className='flex min-w-0 flex-1 flex-col gap-0.5 leading-[1.4]'>
-        <p className='text-ink text-[15px] font-medium'>{label}</p>
+        <p className='text-ink text-sm font-medium'>{label}</p>
         {catatan ? (
           <p className='text-st-tindakan-fg text-xs'>{catatan}</p>
         ) : (
@@ -130,7 +130,7 @@ export function BerkasUnggahRow({
       <TrButton
         variant='secondary'
         size='sm'
-        className='px-4 py-2 text-[15px]'
+        className='px-4 py-2 text-sm'
         loading={s.uploading}
         loadingText='Mengunggah…'
         aria-label={`Pilih file ${label}`}

@@ -64,7 +64,7 @@ export const NADA: Record<NadaNotif, { cls: string; Icon: typeof Lu.Clock3 }> = 
   jadwal: { cls: 'bg-st-draf-bg text-st-draf-fg', Icon: Lu.CalendarDays },
   diproses: {
     cls: 'bg-st-diproses-bg text-st-diproses-fg',
-    Icon: Lu.LoaderCircle
+    Icon: Lu.CircleEllipsis
   }
 };
 

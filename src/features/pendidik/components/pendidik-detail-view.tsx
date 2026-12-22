@@ -68,7 +68,7 @@ function RiwayatLayanan({ p }: { p: Pendidik }) {
   );
   return (
     <Panel className='flex flex-col gap-3 p-5'>
-      <h2 className='text-ink text-base leading-[1.4] font-semibold'>Riwayat layanan</h2>
+      <h2 className='text-ink text-[15px] leading-[1.4] font-semibold'>Riwayat layanan</h2>
       {riwayat.isPending ? (
         <div className='flex flex-col gap-3'>
           <Skeleton className='h-2.5 w-2/3' />
@@ -166,7 +166,7 @@ export function PendidikDetailView({ id }: { id: string }) {
           {initials(p.nama)}
         </span>
         <div className='flex min-w-0 flex-1 flex-col gap-1 leading-[1.4]'>
-          <h1 className='text-ink text-[22px] leading-[1.3] font-semibold'>{p.nama}</h1>
+          <h1 className='text-ink text-lg leading-[1.3] font-semibold'>{p.nama}</h1>
           <p className='text-ink-2 text-[13px]'>
             {[identitas(p, nip), [s?.nama, s?.kecamatan].filter(Boolean).join(', ')]
               .filter(Boolean)

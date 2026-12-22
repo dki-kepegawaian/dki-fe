@@ -268,7 +268,7 @@ function AjukanForm({ jenis }: { jenis: DapodikJenis }) {
                   Tiket bisa dikirim setelah semua lampiran wajib terunggah.
                 </Callout>
               )}
-              <div className='flex justify-end gap-3'>
+              <div className='flex flex-wrap justify-end gap-3'>
                 <TrButton variant='secondary' onClick={() => router.push('/dashboard/dapodik')}>
                   Batal
                 </TrButton>

@@ -203,7 +203,7 @@ export function BerandaSekolah() {
           <Link
             key={p.href}
             href={p.href}
-            className='bg-surface border-line group focus-visible:ring-focus flex items-center gap-3 rounded-[14px] border p-4 outline-none hover:shadow-sm focus-visible:ring-2'
+            className='tekan tekan-kartu bg-surface border-line group focus-visible:ring-focus hover:border-focus/50 flex items-center gap-3 rounded-[16px] border p-4 shadow-[0_1px_2px_rgba(0,34,102,0.04)] outline-none hover:shadow-[0_6px_18px_-6px_rgba(0,34,102,0.18)] focus-visible:ring-2'
           >
             <span className='bg-selected text-action flex size-9 shrink-0 items-center justify-center rounded-[10px]'>
               <p.icon className='size-[18px]' />

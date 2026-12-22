@@ -1,39 +1,40 @@
-/* Teralur v10 — token dari Figma (halaman "Teralur v10", frame "Palet v10").
+/* Warna mengikuti situs Sudin (disdik.jakarta.go.id/jb1): biru #003399, navy #002266, aksen kuning.
+   Teralur v10 — nama token dari Figma (halaman "Teralur v10", frame "Palet v10").
    Nama variabel mengikuti nama variabel Figma: text/primary → --tr-text-primary, dst. */
 
 :root {
-  --tr-text-primary: #10222b;
-  --tr-text-secondary: #43565e;
-  --tr-text-tertiary: #58696f;
+  --tr-text-primary: #0f172a;
+  --tr-text-secondary: #475569;
+  --tr-text-tertiary: #5b6880;
   --tr-text-on-action: #ffffff;
-  --tr-surface-canvas: #f4f6f7;
+  --tr-surface-canvas: #f5f8fd;
   --tr-surface-base: #ffffff;
-  --tr-surface-sunken: #edf1f2;
-  --tr-surface-selected: #dceef2;
-  --tr-border-subtle: #dde3e6;
-  --tr-border-control: #70808a;
-  --tr-action-primary: #0b5c73;
-  --tr-action-primary-hover: #084759;
-  --tr-action-focus: #1b7f9c;
+  --tr-surface-sunken: #eef3fa;
+  --tr-surface-selected: #e6eeff;
+  --tr-border-subtle: #dfe6f1;
+  --tr-border-control: #76839b;
+  --tr-action-primary: #003399;
+  --tr-action-primary-hover: #002266;
+  --tr-action-focus: #3366cc;
 
   --tr-status-perlu-tindakan-fg: #7a4e00;
   --tr-status-perlu-tindakan-bg: #fff4d1;
-  --tr-status-menunggu-fg: #3c4d56;
-  --tr-status-menunggu-bg: #edf1f3;
-  --tr-status-diproses-fg: #0b5c73;
-  --tr-status-diproses-bg: #dceef2;
-  --tr-status-eksternal-fg: #0b5c73;
-  --tr-status-eksternal-bg: #dceef2;
+  --tr-status-menunggu-fg: #45526a;
+  --tr-status-menunggu-bg: #edf1f7;
+  --tr-status-diproses-fg: #003399;
+  --tr-status-diproses-bg: #e6eeff;
+  --tr-status-eksternal-fg: #003399;
+  --tr-status-eksternal-bg: #e6eeff;
   --tr-status-selesai-fg: #1e6b34;
   --tr-status-selesai-bg: #e2f6e6;
   --tr-status-ditolak-fg: #b3262f;
   --tr-status-ditolak-bg: #fde8e9;
-  --tr-status-draf-fg: #475a63;
-  --tr-status-draf-bg: #eef1f3;
+  --tr-status-draf-fg: #4a5870;
+  --tr-status-draf-bg: #eef2f7;
 
   --tr-data-perlu-tindakan: #c08225;
-  --tr-data-menunggu: #74858f;
-  --tr-data-diproses: #1b7f9c;
+  --tr-data-menunggu: #7d8ba3;
+  --tr-data-diproses: #3366cc;
   --tr-data-selesai: #3a9a6e;
   --tr-data-ditolak: #d9444f;
 
@@ -81,7 +82,7 @@
   --sidebar-accent-foreground: var(--tr-action-primary);
   --sidebar-border: var(--tr-border-subtle);
   --sidebar-ring: var(--tr-action-focus);
-  --font-sans: var(--font-poppins), Poppins, sans-serif;
+  --font-sans: var(--font-inter), Inter, sans-serif;
   --font-serif: Georgia, serif;
   --font-mono: var(--font-mono), monospace;
   --radius: 0.625rem;
@@ -91,6 +92,9 @@
 
 /* Utilitas Tailwind: bg-canvas, text-ink, text-ink-2, border-line, bg-action, bg-st-selesai-bg, dst. */
 @theme inline {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
   --color-ink: var(--tr-text-primary);
   --color-ink-2: var(--tr-text-secondary);
   --color-ink-3: var(--tr-text-tertiary);
@@ -132,4 +136,68 @@
   --color-modul-dapodik: var(--tr-modul-dapodik);
   --color-modul-kinerja: var(--tr-modul-kinerja-p3k);
   --color-modul-disiplin: var(--tr-modul-disiplin);
+}
+
+/* Micro interaction. Hanya transform, opacity, dan warna; gerakan dimatikan bila pengguna memintanya. */
+@layer components {
+  /* Semua yang bisa ditekan memberi balasan yang sama. */
+  .tekan {
+    transition:
+      transform 140ms cubic-bezier(0.23, 1, 0.32, 1),
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease,
+      box-shadow 150ms ease;
+  }
+  .tekan:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .tekan-kartu:active:not(:disabled) {
+    transform: scale(0.985);
+  }
+
+  .lembar-masuk {
+    animation: lembar-masuk 600ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+  .lembar-masuk:nth-child(2) {
+    animation-delay: 210ms;
+  }
+  .lembar-masuk:nth-child(3) {
+    animation-delay: 80ms;
+  }
+  .lembar-masuk:nth-child(4) {
+    animation-delay: 140ms;
+  }
+
+  /* Pesan yang isinya berganti di tempat. */
+  .ganti-isi {
+    transition:
+      opacity 180ms ease,
+      transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+
+    @starting-style {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tekan:active:not(:disabled),
+    .tekan-kartu:active:not(:disabled) {
+      transform: none;
+    }
+    .lembar-masuk {
+      animation: none;
+    }
+    .ganti-isi {
+      transition: opacity 180ms ease;
+    }
+  }
+}
+
+@keyframes lembar-masuk {
+  from {
+    opacity: 0;
+    transform: translate(-1.5px, 3px);
+  }
 }

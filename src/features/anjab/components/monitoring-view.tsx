@@ -210,13 +210,13 @@ function MonitoringBody({
       />
 
       <Panel className='flex flex-col overflow-hidden p-0 md:flex-row'>
-        <div className='from-selected relative flex min-h-[160px] items-center justify-center bg-gradient-to-r to-transparent md:w-[420px] md:shrink-0'>
+        <div className='bg-canvas relative flex min-h-[160px] items-center justify-center md:w-[300px] md:shrink-0'>
           <Image
             src='/teralur/ilustrasi-anjab.svg'
             alt=''
-            width={300}
-            height={140}
-            className='h-auto w-[280px]'
+            width={240}
+            height={160}
+            className='h-[150px] w-auto'
             priority
           />
         </div>
@@ -305,7 +305,7 @@ function MonitoringBody({
 function Tile({ value, label, className }: { value: string; label: string; className?: string }) {
   return (
     <div className={cn('flex flex-col gap-1 rounded-[14px] px-4 py-3.5', className)}>
-      <p className='text-[24px] leading-[1.2] font-semibold'>{value}</p>
+      <p className='text-xl leading-[1.25] font-semibold'>{value}</p>
       <p className='text-[13px] leading-[1.4]'>{label}</p>
     </div>
   );

@@ -290,18 +290,20 @@ function Pantau({
         action={
           <>
             {periodeList.length > 1 && (
-              <TrSelect
-                aria-label='Periode'
-                value={periode.id}
-                onChange={(e) => onPeriode(e.target.value)}
-                className='py-2 text-sm'
-              >
-                {periodeList.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    Periode {x.tahun_ajaran}
-                  </option>
-                ))}
-              </TrSelect>
+              <div className='w-full sm:w-[190px]'>
+                <TrSelect
+                  aria-label='Periode'
+                  value={periode.id}
+                  onChange={(e) => onPeriode(e.target.value)}
+                  className='py-2 text-sm'
+                >
+                  {periodeList.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      Periode {x.tahun_ajaran}
+                    </option>
+                  ))}
+                </TrSelect>
+              </div>
             )}
             {periode.terkunci && (
               <LinkButton
@@ -379,10 +381,10 @@ function Pantau({
                     Progres
                   </PanelTitle>
                   <div className='flex items-baseline gap-3'>
-                    <span className='text-ink text-[36px] leading-none font-semibold'>
+                    <span className='text-ink text-[28px] leading-none font-semibold'>
                       {terkirim(p)}
                     </span>
-                    <span className='text-ink-2 text-[15px]'>
+                    <span className='text-ink-2 text-sm'>
                       dari {p.total} sekolah sudah mengirim
                     </span>
                   </div>
@@ -623,10 +625,10 @@ function TenggatDialog({
         showCloseButton={false}
         className='bg-surface flex w-[480px] max-w-[calc(100%-2rem)] flex-col gap-5 rounded-[20px] p-7 ring-0 sm:max-w-[480px]'
       >
-        <DialogTitle className='text-ink text-[22px] leading-[1.3] font-semibold'>
+        <DialogTitle className='text-ink text-lg leading-[1.3] font-semibold'>
           Perpanjang tenggat
         </DialogTitle>
-        <DialogDescription className='text-ink-2 text-[15px] leading-[1.5]'>
+        <DialogDescription className='text-ink-2 text-sm leading-[1.5]'>
           Tenggat saat ini {tglPanjang(periode.tanggal_tutup)}. Sekolah yang belum mengirim menerima
           notifikasi tenggat baru.
         </DialogDescription>
@@ -642,7 +644,7 @@ function TenggatDialog({
             }}
           />
         </Field>
-        <div className='flex justify-end gap-3'>
+        <div className='flex flex-wrap justify-end gap-3'>
           <TrButton
             variant='secondary'
             disabled={save.isPending}

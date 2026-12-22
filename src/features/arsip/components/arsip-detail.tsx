@@ -112,7 +112,7 @@ function Detail({ a }: { a: Arsip }) {
         main={
           <Panel className='flex flex-col gap-4 p-5'>
             <div className='flex flex-wrap items-center gap-3'>
-              <h2 className='text-ink min-w-0 flex-1 truncate text-[15px] leading-[1.4] font-semibold'>
+              <h2 className='text-ink min-w-0 flex-1 truncate text-sm leading-[1.4] font-semibold'>
                 {v?.dokumen?.nama_asli ?? a.jenis_dokumen}
               </h2>
               <TrButton
@@ -162,7 +162,7 @@ function Detail({ a }: { a: Arsip }) {
             />
             <Panel className='flex flex-col gap-4 p-5'>
               <div className='flex items-center justify-between'>
-                <h2 className='text-ink text-base leading-[1.4] font-semibold'>Riwayat versi</h2>
+                <h2 className='text-ink text-[15px] leading-[1.4] font-semibold'>Riwayat versi</h2>
                 <span className='text-ink-2 text-xs'>{a.versi?.length ?? 0} versi</span>
               </div>
               <ul className='flex flex-col gap-2'>

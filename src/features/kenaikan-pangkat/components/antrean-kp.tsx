@@ -70,6 +70,12 @@ export function AntreanKP() {
   const n = (s: KPStatus) => (r ? r[s] : undefined);
   const semua = r ? AKTIF.reduce((a, s) => a + r[s], 0) : undefined;
 
+  /** Kartu ringkasan menyaring antrean; klik lagi untuk kembali ke semua. */
+  const pintasan = (s: KPStatus) => ({
+    active: chip === s,
+    onClick: () => setQ({ status: chip === s ? 'semua' : s, page: 1 })
+  });
+
   const columns: Column<KenaikanPangkat>[] = [
     {
       key: 'pegawai',
@@ -127,21 +133,24 @@ export function AntreanKP() {
           ) : undefined
         }
       />
-      <div className='flex w-full flex-col gap-4 md:flex-row'>
+      <div className='flex w-full flex-col gap-3 md:flex-row'>
         <StatCard
           label='Perlu diverifikasi'
           value={n('diajukan') ?? '–'}
           hint='Berkas usulan baru dari sekolah'
+          {...pintasan('diajukan')}
         />
         <StatCard
           label='Menunggu perbaikan sekolah'
           value={n('perlu_perbaikan') ?? '–'}
           hint='Catatan sudah dikirim ke operator'
+          {...pintasan('perlu_perbaikan')}
         />
         <StatCard
           label='Siap diusulkan ke BKD'
           value={n('terverifikasi') ?? '–'}
           hint='Terverifikasi, belum dikirim'
+          {...pintasan('terverifikasi')}
         />
       </div>
       <FilterChips<Chip>
@@ -159,7 +168,7 @@ export function AntreanKP() {
         ]}
       />
       {list.isError ? (
-        <div className='bg-surface border-line w-full rounded-[14px] border'>
+        <div className='bg-surface border-line w-full rounded-[16px] border'>
           <ErrorState message={list.error.message} onRetry={() => list.refetch()} />
         </div>
       ) : (

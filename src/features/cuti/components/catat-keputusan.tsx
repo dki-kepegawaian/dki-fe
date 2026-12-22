@@ -220,7 +220,7 @@ export function CatatKeputusan({ cuti: c }: { cuti: Cuti }) {
                 ? 'Periksa alasan penolakan sebelum menyimpan.'
                 : 'Periksa nomor dan tanggal surat sebelum menyimpan.'}
             </Callout>
-            <div className='flex items-center justify-end gap-3'>
+            <div className='flex flex-wrap items-center justify-end gap-3'>
               <TrButton variant='secondary' onClick={() => router.push('/dashboard/cuti')}>
                 Kembali
               </TrButton>

@@ -5,6 +5,7 @@
 import Link from 'next/link';
 import * as React from 'react';
 import { Lu } from '@/components/icons';
+import { LembarTeralur } from '@/components/teralur/lembar';
 import { Badge } from '@/components/teralur/status-badge';
 import {
   DropdownMenu,
@@ -129,31 +130,24 @@ export function Sambutan({
   action?: { href: string; label: string };
 }) {
   return (
-    <section className='bg-surface border-line flex w-full overflow-hidden rounded-[14px] border lg:h-[236px]'>
-      <div className='flex min-w-0 flex-1 flex-col gap-3 px-6 pt-7 pb-6 lg:pt-8 lg:pr-2 lg:pb-7 lg:pl-8'>
-        <h1 className='text-ink text-[24px] leading-[1.2] font-semibold lg:text-[28px]'>{title}</h1>
-        <p className='text-ink-2 max-w-[380px] text-sm leading-[1.4]'>{sentence}</p>
-        <p className='text-ink-3 text-xs leading-[1.4]'>{meta}</p>
-        <div className='min-h-2 flex-1' />
+    <section className='relative flex w-full overflow-hidden rounded-[16px] bg-[#002266] text-white'>
+      <div className='relative flex min-w-0 flex-1 flex-col gap-1 p-5 sm:pr-[260px] md:px-6'>
+        <p className='text-xs leading-[1.4] text-white/75'>{meta}</p>
+        <h1 className='text-xl leading-[1.25] font-semibold tracking-[-0.01em] text-balance lg:text-[22px]'>
+          {title}
+        </h1>
+        <p className='max-w-[60ch] text-sm leading-[1.5] text-white/85'>{sentence}</p>
         {action && (
           <Link
             href={action.href}
-            className='bg-action text-on-action hover:bg-action-hover focus-visible:ring-focus inline-flex w-fit items-center gap-2 rounded-full py-[11px] pr-3.5 pl-[18px] text-sm leading-[1.4] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2'
+            className='tekan mt-3 inline-flex w-fit items-center gap-1.5 rounded-[9px] bg-[#ffc93c] py-2 pr-2.5 pl-3.5 text-[13px] leading-[1.4] font-semibold text-[#002266] outline-none hover:bg-[#ffd668] focus-visible:ring-2 focus-visible:ring-white'
           >
             {action.label}
             <Lu.ChevronRight className='size-4' />
           </Link>
         )}
       </div>
-      <div className='relative hidden w-[420px] shrink-0 overflow-hidden lg:block' aria-hidden>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src='/teralur/ilustrasi-sambutan.svg'
-          alt=''
-          className='absolute top-[-27.9px] left-[-31.5px] h-[289.8px] w-[483px] max-w-none'
-        />
-        <div className='absolute top-[-2px] bottom-[-2px] left-[-1px] w-[294px] bg-linear-to-r from-white via-white/75 via-35% to-white/0' />
-      </div>
+      <LembarTeralur className='pointer-events-none absolute top-1/2 right-2 hidden size-[250px] -translate-y-[46%] sm:block' />
     </section>
   );
 }
@@ -174,24 +168,20 @@ export function KartuModul({
   return (
     <Link
       href={href}
-      className='bg-surface border-line group focus-visible:ring-focus flex min-w-0 flex-col overflow-hidden rounded-[14px] border outline-none hover:shadow-sm focus-visible:ring-2'
+      className='tekan tekan-kartu bg-surface border-line group focus-visible:ring-focus hover:border-focus/50 flex min-w-0 items-center gap-1 rounded-[16px] border py-4 pr-3 pl-5 shadow-[0_1px_2px_rgba(0,34,102,0.04)] outline-none hover:shadow-[0_6px_18px_-6px_rgba(0,34,102,0.18)] focus-visible:ring-2'
     >
-      <div className='relative h-[112px] w-full overflow-hidden' aria-hidden>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={`/teralur/${ilustrasi}`}
-          alt=''
-          className='absolute top-[-36.46px] left-1/2 h-[184.92px] w-[308.2px] max-w-none -translate-x-1/2'
-        />
-        <div className='absolute right-[-2px] bottom-[-1px] left-[-2px] h-[62px] bg-linear-to-b from-white/0 via-white/70 via-70% to-white' />
+      <div className='flex min-w-0 flex-1 flex-col gap-1 leading-[1.4]'>
+        <p className='text-ink text-sm font-semibold'>{title}</p>
+        <p className='text-ink-2 text-xs'>{sub}</p>
       </div>
-      <div className='flex w-full items-center gap-2 px-4 pt-3.5 pb-4'>
-        <div className='flex min-w-0 flex-1 flex-col gap-0.5 leading-[1.4]'>
-          <p className='text-ink truncate text-base font-semibold'>{title}</p>
-          <p className='text-ink-2 truncate text-xs'>{sub}</p>
-        </div>
-        <Lu.ChevronRight className='text-ink size-4 shrink-0 transition-transform group-hover:translate-x-0.5' />
-      </div>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={`/teralur/${ilustrasi}`}
+        alt=''
+        width={99}
+        height={66}
+        className='h-[66px] w-[99px] shrink-0 transition-transform duration-200 ease-out group-hover:-translate-y-0.5 motion-reduce:transition-none'
+      />
     </Link>
   );
 }
@@ -273,7 +263,7 @@ export function PilihMenu({
           .join(', ');
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className='bg-surface border-control text-ink hover:bg-sunken focus-visible:ring-focus inline-flex max-w-full cursor-pointer items-center gap-2 rounded-[10px] border px-3.5 py-2 text-[13px] leading-[1.4] font-medium outline-none focus-visible:ring-2'>
+      <DropdownMenuTrigger className='tekan bg-surface border-line text-ink hover:bg-sunken focus-visible:ring-focus inline-flex h-9 max-w-full cursor-pointer items-center gap-2 rounded-[9px] border px-3 text-[13px] leading-[1.4] font-medium outline-none focus-visible:ring-2'>
         <span className='truncate'>
           {prefix}: {label}
         </span>

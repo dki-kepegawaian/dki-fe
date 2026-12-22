@@ -262,7 +262,7 @@ function RingkasanArsip({ pendidikId }: { pendidikId: string }) {
   const isi = KATEGORI.filter((k) => (q.data?.per_kategori[k] ?? 0) > 0);
   return (
     <Panel className='flex w-full shrink-0 flex-col gap-4 p-5 xl:w-[340px]'>
-      <h2 className='text-ink text-base leading-[1.4] font-semibold'>Ringkasan arsip</h2>
+      <h2 className='text-ink text-[15px] leading-[1.4] font-semibold'>Ringkasan arsip</h2>
       {q.isLoading ? (
         <SkeletonRows columns={2} rows={3} />
       ) : q.isError ? (

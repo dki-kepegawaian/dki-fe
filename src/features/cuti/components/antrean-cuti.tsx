@@ -87,6 +87,12 @@ export function AntreanCuti() {
     }
   };
 
+  /** Kartu ringkasan menyaring antrean; klik lagi untuk kembali ke semua. */
+  const pintasan = (s: StatusCuti) => ({
+    active: status === s,
+    onClick: () => setQ({ status: status === s ? null : s, page: null })
+  });
+
   const columns: Column<Cuti>[] = [
     {
       key: 'pegawai',
@@ -154,21 +160,24 @@ export function AntreanCuti() {
         }
       />
 
-      <div className='flex w-full flex-col gap-4 md:flex-row'>
+      <div className='flex w-full flex-col gap-3 md:flex-row'>
         <StatCard
           label='Perlu diperiksa'
           value={ringkasan.isLoading ? '…' : (r.diajukan ?? 0)}
           hint='Berkas digital baru dari sekolah'
+          {...pintasan('diajukan')}
         />
         <StatCard
           label='Menunggu surat fisik'
           value={ringkasan.isLoading ? '…' : (r.menunggu_surat_fisik ?? 0)}
           hint='Surat bertanda tangan belum diterima'
+          {...pintasan('menunggu_surat_fisik')}
         />
         <StatCard
           label='Menunggu keputusan'
           value={ringkasan.isLoading ? '…' : (r.diproses_sudin ?? 0)}
           hint='Di meja pejabat penanda tangan'
+          {...pintasan('diproses_sudin')}
         />
       </div>
 
@@ -179,7 +188,7 @@ export function AntreanCuti() {
       />
 
       {list.isError ? (
-        <div className='bg-surface border-line w-full rounded-[14px] border'>
+        <div className='bg-surface border-line w-full rounded-[16px] border'>
           <ErrorState message={list.error.message} onRetry={() => list.refetch()} />
         </div>
       ) : (

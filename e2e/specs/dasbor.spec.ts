@@ -51,7 +51,7 @@ test.describe('Dasbor, Tugas & Rekap', () => {
     };
     const d = new HalamanDasbor(await masuk(staf.sesi));
     await d.buka('/dashboard/pengajuan', 'Daftar Pengajuan');
-    await d.tab(new RegExp(`^${label[milik.kelompok]}\\s*\\d+$`)).click();
+    await d.saring('Status', new RegExp(`^${label[milik.kelompok]}\\s*\\d+$`));
     await d.tombol(/^Layanan/).click();
     for (const l of ['Cuti', 'Layanan Dapodik'])
       await d.page.getByRole('menuitemcheckbox', { name: l }).click();
@@ -66,9 +66,10 @@ test.describe('Dasbor, Tugas & Rekap', () => {
       });
       const { data, pagination } = await res.json();
       await expect(d.isiTabel).toHaveCount(data.length);
-      await expect(
-        d.tab(new RegExp(`^${label[milik.kelompok]}\\s*${pagination.total}$`))
-      ).toHaveAttribute('aria-selected', 'true', { timeout: 2000 });
+      await expect(d.saringan('Status')).toHaveText(
+        new RegExp(`^Status: ${label[milik.kelompok]}\\s*${pagination.total}$`),
+        { timeout: 2000 }
+      );
     }).toPass();
     for (const baris of await d.isiTabel.all()) await expect(baris).toContainText(/Cuti|Dapodik/);
   });

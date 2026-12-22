@@ -139,7 +139,7 @@ export function TugasView() {
         />
       </div>
       {q.isError ? (
-        <div className='bg-surface border-line rounded-[14px] border'>
+        <div className='bg-surface border-line rounded-[16px] border'>
           <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
         </div>
       ) : (

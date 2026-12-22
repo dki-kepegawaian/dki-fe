@@ -148,7 +148,7 @@ function PilihLayanan() {
       </Panel>
 
       <div className='flex w-full flex-col gap-3'>
-        <h2 className='text-ink text-base leading-[1.4] font-semibold'>Tiket saya</h2>
+        <h2 className='text-ink text-[15px] leading-[1.4] font-semibold'>Tiket saya</h2>
         {list.isError ? (
           <Panel>
             <ErrorState message={list.error.message} onRetry={() => list.refetch()} />
@@ -337,9 +337,9 @@ function AntreanTiket({ sudin, staf }: { sudin?: string; staf: boolean }) {
           }))}
           value={saring}
           onChange={(v) => setQ({ status: v, page: null })}
-          className='flex-1 [&>button]:rounded-full'
+          className='flex-1'
         />
-        <label className='bg-surface border-control focus-within:border-focus flex h-10 w-full items-center gap-2 rounded-[10px] border px-3.5 sm:w-[288px]'>
+        <label className='bg-surface border-control focus-within:border-focus flex h-9 w-full items-center gap-2 rounded-[10px] border px-3.5 sm:w-[288px]'>
           <Lu.Search className='text-ink-2 size-4 shrink-0' />
           <span className='sr-only'>Cari tiket</span>
           <input
@@ -393,25 +393,29 @@ function AntreanTiket({ sudin, staf }: { sudin?: string; staf: boolean }) {
       )}
 
       {pg && pg.total > 0 && (
-        <div className='flex w-full items-center gap-3'>
+        <div className='flex w-full flex-wrap items-center gap-3'>
           <p className='text-ink-2 flex-1 text-xs leading-[1.4]'>
             {pg.total} tiket{saring === 'semua' ? '' : ` ${SARING_LABEL[saring]}`} · urut menurut
             tenggat
           </p>
-          <TrButton
-            variant='secondary'
-            disabled={q.page <= 1}
-            onClick={() => setQ({ page: q.page - 1 })}
-          >
-            Sebelumnya
-          </TrButton>
-          <TrButton
-            variant='secondary'
-            disabled={q.page >= pg.max_page}
-            onClick={() => setQ({ page: q.page + 1 })}
-          >
-            Berikutnya
-          </TrButton>
+          {pg.max_page > 1 && (
+            <>
+              <TrButton
+                variant='secondary'
+                disabled={q.page <= 1}
+                onClick={() => setQ({ page: q.page - 1 })}
+              >
+                Sebelumnya
+              </TrButton>
+              <TrButton
+                variant='secondary'
+                disabled={q.page >= pg.max_page}
+                onClick={() => setQ({ page: q.page + 1 })}
+              >
+                Berikutnya
+              </TrButton>
+            </>
+          )}
         </div>
       )}
     </>

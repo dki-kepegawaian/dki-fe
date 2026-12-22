@@ -124,13 +124,13 @@ test.describe('Layanan Dapodik', () => {
     await expect(d.baris(baru.nomor)).toBeVisible();
     await expect(d.baris(selesai.nomor)).toHaveCount(0);
     await d.cari.fill(selesai.nomor);
-    await d.tab(/^Selesai/).click();
+    await d.saring('Status', /^Selesai/);
     await expect(d.baris(selesai.nomor)).toBeVisible();
     await expect(d.baris(baru.nomor)).toHaveCount(0);
 
     // Urutan baris mengikuti tenggat.
     await d.cari.fill('');
-    await d.tab(/^Semua/).click();
+    await d.saring('Status', /^Semua/);
     await expect(async () => {
       const data: { nomor: string; tenggat: string }[] = await api.ok(
         staf.sesi,

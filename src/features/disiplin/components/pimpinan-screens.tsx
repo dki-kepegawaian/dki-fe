@@ -355,7 +355,7 @@ export function KeputusanListView() {
       />
       <Panel className='flex flex-col gap-4'>
         <div className='flex flex-wrap items-center gap-3'>
-          <h2 className='text-ink text-base leading-[1.4] font-semibold'>Keputusan</h2>
+          <h2 className='text-ink text-[15px] leading-[1.4] font-semibold'>Keputusan</h2>
           <AksesTerbatas />
           <div className='flex-1' />
           {pg && <span className='text-ink-2 text-xs'>{pg.total} kasus disiplin</span>}

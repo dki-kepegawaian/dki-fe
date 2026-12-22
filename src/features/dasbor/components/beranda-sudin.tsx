@@ -108,7 +108,7 @@ export function BerandaSudin() {
     },
     {
       key: 'info',
-      header: 'Informasi penting',
+      header: 'Status',
       width: 230,
       cell: (r) => <StatusBadge modul={modulStatus(r.modul)} status={r.status} />
     },
@@ -224,7 +224,7 @@ export function BerandaSudin() {
           )}
         </Panel>
         <Panel className='flex w-full shrink-0 flex-col gap-3.5 xl:w-[360px]'>
-          <h2 className='text-ink text-base leading-[1.4] font-semibold'>Status {bulanIni}</h2>
+          <h2 className='text-ink text-[15px] leading-[1.4] font-semibold'>Status {bulanIni}</h2>
           {kini ? (
             <BatangStatus
               items={[

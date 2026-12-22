@@ -4,6 +4,9 @@ import { JS, buatOperator, buatStaf, buatTiket } from '../support/navigasi';
 import { expect, test } from '../support/test';
 
 test.describe('Notifikasi', () => {
+  // Semua tes di sini membuat tiket di wilayah yang sama; paralel membuat hitungannya saling bertambah.
+  test.describe.configure({ mode: 'default' });
+
   test(
     'NOTIF-POS-01 buka notifikasi menuju data terkait',
     { tag: '@sanity' },
@@ -22,7 +25,25 @@ test.describe('Notifikasi', () => {
       await expect(n.page).toHaveURL(new RegExp(`/dashboard/dapodik/${tiket.id}$`));
       await expect(n.judul(`Tinjau tiket ${tiket.nomor}`)).toBeVisible();
       await expect.poll(belum).toBe(sebelum - 1);
-      await expect(n.tombolAtas).toHaveText(`Notifikasi${sebelum - 1}`);
+      await expect(n.tombolAtas).toHaveAccessibleName(`Notifikasi ${sebelum - 1}`);
+    }
+  );
+
+  test(
+    'NAV-POS-20 klik badge baris membuka detail, breadcrumb kembali ke daftar',
+    { tag: '@regression' },
+    async ({ api, masuk }) => {
+      const op = await buatOperator(api, JS);
+      const tiket = await buatTiket(api, op.sesi);
+      const n = new HalamanNotifikasi(await masuk(op.sesi));
+      await n.buka('/dashboard/dapodik');
+      await n.baris(tiket.nomor).getByText('Baru', { exact: true }).click();
+      await expect(n.page).toHaveURL(new RegExp(`/dashboard/dapodik/${tiket.id}$`));
+      const jejak = n.page.getByRole('navigation', { name: 'Breadcrumb' });
+      await jejak.getByRole('link', { name: 'Layanan Dapodik' }).click();
+      await expect(n.page).toHaveURL(/\/dashboard\/dapodik$/);
+      await jejak.getByRole('link', { name: 'Teralur' }).click();
+      await expect(n.page).toHaveURL(/\/dashboard$/);
     }
   );
 
@@ -35,7 +56,7 @@ test.describe('Notifikasi', () => {
     await expect(n.tandaiSemua).toBeEnabled();
     await n.tandaiSemua.click();
     await expect(n.toast('Semua notifikasi ditandai dibaca')).toBeVisible();
-    await expect(n.tombolAtas).toHaveText('Notifikasi0');
+    await expect(n.tombolAtas).toHaveAccessibleName('Notifikasi 0');
     await expect(n.tandaiSemua).toBeDisabled();
   });
 

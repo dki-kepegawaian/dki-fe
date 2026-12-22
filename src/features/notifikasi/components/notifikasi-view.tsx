@@ -10,6 +10,7 @@ import { Lu } from '@/components/icons';
 import {
   EmptyState,
   ErrorState,
+  FilterChips,
   PageTitle,
   Panel,
   Skeleton,
@@ -199,31 +200,15 @@ export function NotifikasiView() {
       />
 
       {operator && (
-        <div className='flex flex-wrap items-center gap-2' role='tablist'>
-          {(
-            [
-              ['semua', 'Semua'],
-              ['belum', `Belum dibaca (${belum})`],
-              ['tindakan', 'Perlu tindakan']
-            ] as [Filter, string][]
-          ).map(([v, label]) => (
-            <button
-              key={v}
-              type='button'
-              role='tab'
-              aria-selected={filter === v}
-              onClick={() => setFilter(v)}
-              className={cn(
-                'cursor-pointer rounded-full border px-3.5 py-2 text-[13px] leading-[1.4] font-medium transition-colors',
-                filter === v
-                  ? 'border-action bg-selected text-ink'
-                  : 'border-line bg-surface text-ink hover:bg-sunken'
-              )}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <FilterChips<Filter>
+          options={[
+            { value: 'semua', label: 'Semua' },
+            { value: 'belum', label: 'Belum dibaca', count: belum },
+            { value: 'tindakan', label: 'Perlu tindakan' }
+          ]}
+          value={filter}
+          onChange={setFilter}
+        />
       )}
 
       <div className='flex w-full flex-col items-start gap-4 xl:flex-row'>
@@ -341,7 +326,7 @@ function BelumDibacaPanel({
 
   return (
     <Panel className='flex flex-col gap-3.5'>
-      <h2 className='text-ink text-base leading-[1.4] font-semibold'>Belum dibaca</h2>
+      <h2 className='text-ink text-[15px] leading-[1.4] font-semibold'>Belum dibaca</h2>
       {loading ? (
         <Skeleton className='h-2.5 w-2/3' />
       ) : rekap.length === 0 ? (

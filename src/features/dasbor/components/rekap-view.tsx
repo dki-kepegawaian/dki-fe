@@ -58,10 +58,10 @@ function KartuRekap({
     .map(([st, n]) => ({ st, n, def: statusDef(modul, st) }))
     .toSorted((a, b) => b.n - a.n);
   return (
-    <div className='bg-surface border-line flex min-w-0 flex-col gap-3 rounded-[14px] border p-5'>
+    <div className='bg-surface border-line flex min-w-0 flex-col gap-3 rounded-[16px] border p-5'>
       <h2 className='text-ink text-sm leading-[1.4] font-semibold'>{title}</h2>
       <p className='flex items-baseline gap-2'>
-        <span className='text-ink text-[28px] leading-[1.2] font-semibold'>{total}</span>
+        <span className='text-ink text-[22px] leading-[1.25] font-semibold'>{total}</span>
         <span className='text-ink-2 text-[13px]'>{satuan}</span>
       </p>
       <p className='text-st-selesai-fg text-[13px] leading-[1.4] font-medium'>
@@ -158,7 +158,7 @@ export function RekapView() {
       />
 
       {q.isError ? (
-        <div className='bg-surface border-line rounded-[14px] border'>
+        <div className='bg-surface border-line rounded-[16px] border'>
           <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
         </div>
       ) : !r ? (
@@ -166,7 +166,7 @@ export function RekapView() {
           {Array.from({ length: 8 }).map((_, i) => (
             <div
               key={i}
-              className='bg-surface border-line flex flex-col gap-4 rounded-[14px] border p-5'
+              className='bg-surface border-line flex flex-col gap-4 rounded-[16px] border p-5'
             >
               <Skeleton className='h-2.5 w-24' />
               <Skeleton className='h-5 w-16' />
@@ -208,7 +208,7 @@ export function RekapView() {
           <div className='bg-sunken border-line flex min-w-0 flex-col gap-3 rounded-[14px] border p-5'>
             <h2 className='text-ink text-sm leading-[1.4] font-semibold'>Semua pengajuan</h2>
             <p className='flex items-baseline gap-2'>
-              <span className='text-ink text-[28px] leading-[1.2] font-semibold'>
+              <span className='text-ink text-[22px] leading-[1.25] font-semibold'>
                 {r.semua.total}
               </span>
               <span className='text-ink-2 text-[13px]'>{kini ? 'bulan ini' : 'pengajuan'}</span>

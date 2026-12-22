@@ -243,7 +243,7 @@ function PratinjauDokumen({ p }: { p: Penilaian }) {
 export function FinalHero({ p }: { p: Penilaian }) {
   const doc = p.dokumen_ttd ?? p.dokumen_sistem;
   return (
-    <div className='border-line from-surface to-st-selesai-bg/60 relative flex w-full items-center gap-6 overflow-hidden rounded-[14px] border bg-gradient-to-r p-6'>
+    <div className='border-line bg-surface relative flex w-full items-center gap-6 overflow-hidden rounded-[14px] border bg-gradient-to-r p-6'>
       <div className='flex min-w-0 flex-1 flex-col gap-3'>
         <div className='flex flex-wrap items-center gap-2.5'>
           <Lu.CircleCheck className='text-st-selesai-fg size-5' />
@@ -276,7 +276,7 @@ export function FinalHero({ p }: { p: Penilaian }) {
       <img
         src='/teralur/ilustrasi-kinerja-p3k.svg'
         alt=''
-        className='hidden h-auto w-[280px] shrink-0 md:block'
+        className='hidden h-[130px] w-auto shrink-0 md:block'
       />
     </div>
   );

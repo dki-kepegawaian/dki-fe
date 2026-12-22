@@ -215,12 +215,14 @@ export function AkunView() {
       />
       <div className='flex w-full flex-wrap items-center gap-2'>
         <FilterChips
+          label='Peran'
+          menu
           options={chips}
           value={f.role}
           onChange={(v) => setF({ role: v || null, page: null })}
           className='flex-1'
         />
-        <label className='bg-surface border-line focus-within:border-focus flex h-10 w-full items-center gap-2 rounded-[10px] border pr-3 pl-3.5 sm:w-[240px]'>
+        <label className='bg-surface border-line focus-within:border-focus flex h-9 w-full items-center gap-2 rounded-[10px] border pr-3 pl-3.5 sm:w-[240px]'>
           <Lu.Search className='text-ink-2 size-4 shrink-0' />
           <input
             value={q}
@@ -237,7 +239,7 @@ export function AkunView() {
             aria-label='Saring status akun'
             className={cn(
               controlCls(),
-              'border-line h-10 cursor-pointer rounded-[10px] py-0 text-[13px] font-medium'
+              'border-line h-9 cursor-pointer rounded-[10px] py-0 text-[13px] font-medium'
             )}
           >
             <option value=''>Status: semua</option>

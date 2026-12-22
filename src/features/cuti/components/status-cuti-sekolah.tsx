@@ -15,6 +15,7 @@ import {
   type Column,
   EmptyState,
   ErrorState,
+  FilterChips,
   PageTitle,
   PersonCell,
   RowLink,
@@ -82,8 +83,8 @@ function UnduhSuratIzin({ id }: { id: string }) {
 
 function RingkasCard({ n, status }: { n: number | string; status: StatusCuti }) {
   return (
-    <div className='bg-surface border-line flex min-w-0 flex-1 flex-col items-start gap-3 rounded-[14px] border p-5'>
-      <p className='text-ink text-[28px] leading-[1.2] font-semibold'>{n}</p>
+    <div className='bg-surface border-line flex min-w-0 flex-1 flex-col items-start gap-3 rounded-[16px] border p-5'>
+      <p className='text-ink text-[22px] leading-[1.25] font-semibold'>{n}</p>
       <StatusBadge modul='cuti' status={status} />
     </div>
   );
@@ -215,31 +216,14 @@ export function StatusCutiSekolah() {
       </div>
 
       <div className='flex w-full flex-wrap items-center gap-2'>
-        <div className='flex flex-wrap items-center gap-2' role='tablist'>
-          {(Object.keys(TAB) as TabKey[]).map((k) => {
-            const active = k === tabKey;
-            return (
-              <button
-                key={k}
-                type='button'
-                role='tab'
-                aria-selected={active}
-                onClick={() => {
-                  setPerPage(LANGKAH);
-                  setQ({ tab: k === 'semua' ? null : k });
-                }}
-                className={cn(
-                  'cursor-pointer rounded-full border px-3.5 py-2 text-[13px] leading-[1.4] font-medium whitespace-nowrap transition-colors',
-                  active
-                    ? 'bg-selected border-action text-action'
-                    : 'bg-surface border-line text-ink hover:bg-sunken'
-                )}
-              >
-                {TAB[k].label}
-              </button>
-            );
-          })}
-        </div>
+        <FilterChips
+          options={(Object.keys(TAB) as TabKey[]).map((k) => ({ value: k, label: TAB[k].label }))}
+          value={tabKey}
+          onChange={(k) => {
+            setPerPage(LANGKAH);
+            setQ({ tab: k === 'semua' ? null : k });
+          }}
+        />
         <div className='flex-1' />
         <label className='bg-surface border-line flex w-full items-center gap-2 rounded-full border px-3.5 py-2 sm:w-[204px]'>
           <Lu.Search className='text-ink-2 size-4 shrink-0' />
@@ -254,7 +238,7 @@ export function StatusCutiSekolah() {
       </div>
 
       {list.isError ? (
-        <div className='bg-surface border-line w-full rounded-[14px] border'>
+        <div className='bg-surface border-line w-full rounded-[16px] border'>
           <ErrorState message={list.error.message} onRetry={() => list.refetch()} />
         </div>
       ) : (

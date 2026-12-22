@@ -164,7 +164,7 @@ export function ArsipView() {
             grup.map(([k, items]) => (
               <section key={k} className='flex flex-col gap-3'>
                 <h2 className='flex items-baseline gap-2'>
-                  <span className='text-ink text-base leading-[1.4] font-semibold'>
+                  <span className='text-ink text-[15px] leading-[1.4] font-semibold'>
                     {periodeLabel(parsePeriode(k)!)}
                   </span>
                   <span className='text-ink-2 text-[13px]'>{items.length} dokumen</span>
@@ -198,7 +198,7 @@ export function ArsipView() {
                   value={cari}
                   onChange={(e) => setCari(e.target.value)}
                   placeholder='Cari nama pegawai'
-                  className='text-ink placeholder:text-ink-3 w-full bg-transparent text-[15px] outline-none'
+                  className='text-ink placeholder:text-ink-3 w-full bg-transparent text-sm outline-none'
                 />
               </label>
             </Field>

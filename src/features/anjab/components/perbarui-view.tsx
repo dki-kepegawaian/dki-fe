@@ -797,7 +797,7 @@ function TambahGuruDialog({
         showCloseButton={false}
         className='bg-surface flex max-h-[90vh] w-[560px] max-w-[calc(100%-2rem)] flex-col gap-5 overflow-y-auto rounded-[20px] p-7 ring-0 sm:max-w-[560px]'
       >
-        <DialogTitle className='text-ink text-[22px] leading-[1.3] font-semibold'>
+        <DialogTitle className='text-ink text-lg leading-[1.3] font-semibold'>
           Tambah guru
         </DialogTitle>
         <Field
@@ -893,7 +893,7 @@ function TambahGuruDialog({
             />
           </Field>
         </div>
-        <div className='flex justify-end gap-3'>
+        <div className='flex flex-wrap justify-end gap-3'>
           <TrButton
             variant='secondary'
             disabled={save.isPending}

@@ -198,7 +198,7 @@ export function AjukanCuti() {
                 <div className='bg-sunken flex flex-col gap-4 rounded-[12px] px-[18px] py-4'>
                   <div className='flex flex-wrap items-start gap-3'>
                     <div className='flex min-w-0 flex-1 flex-col gap-0.5 leading-[1.4]'>
-                      <p className='text-ink text-[15px] font-medium'>{pendidik.nama}</p>
+                      <p className='text-ink text-sm font-medium'>{pendidik.nama}</p>
                       <p className='text-ink-2 text-xs'>
                         {[pendidik.jabatan, pendidik.jabatan_dapodik].filter(Boolean).join(' ')}
                         {pendidik.sekolah?.nama ? ` · ${pendidik.sekolah.nama}` : ''}
@@ -209,19 +209,19 @@ export function AjukanCuti() {
                   <dl className='grid grid-cols-2 gap-4 sm:grid-cols-[180px_180px_1fr]'>
                     <div className='flex flex-col gap-1 leading-[1.4]'>
                       <dt className='text-ink-2 text-xs'>Pangkat/gol.</dt>
-                      <dd className='text-ink text-[15px] font-medium'>
+                      <dd className='text-ink text-sm font-medium'>
                         {[pendidik.pangkat, pendidik.golongan].filter(Boolean).join(', ') || '—'}
                       </dd>
                     </div>
                     <div className='flex flex-col gap-1 leading-[1.4]'>
                       <dt className='text-ink-2 text-xs'>Status</dt>
-                      <dd className='text-ink text-[15px] font-medium'>
+                      <dd className='text-ink text-sm font-medium'>
                         {pendidik.status_kepegawaian.replace('_', ' ')}
                       </dd>
                     </div>
                     <div className='flex flex-col gap-1 leading-[1.4]'>
                       <dt className='text-ink-2 text-xs'>Sisa cuti tahunan {tahun}</dt>
-                      <dd className='text-ink text-[15px] font-medium'>
+                      <dd className='text-ink text-sm font-medium'>
                         {sisa.isLoading ? '…' : sisa.data ? `${sisa.data.sisa} hari kerja` : '—'}
                       </dd>
                     </div>
@@ -263,7 +263,7 @@ export function AjukanCuti() {
                     }}
                   />
                 </Field>
-                <div className='bg-selected text-action shrink-0 self-start rounded-[10px] px-3.5 py-3 text-[15px] leading-[1.4] font-semibold whitespace-nowrap sm:mt-[29px]'>
+                <div className='bg-selected text-action shrink-0 self-start rounded-[10px] px-3.5 py-3 text-sm leading-[1.4] font-semibold whitespace-nowrap sm:mt-[29px]'>
                   {hariKerja} hari kerja
                 </div>
               </div>
@@ -332,7 +332,7 @@ export function AjukanCuti() {
                 />
                 {errors.kepsek && <p className='text-st-ditolak-fg text-xs'>{errors.kepsek}</p>}
               </div>
-              <div className='flex items-center justify-end gap-3'>
+              <div className='flex flex-wrap items-center justify-end gap-3'>
                 <TrButton
                   variant='secondary'
                   disabled={mut.isPending}

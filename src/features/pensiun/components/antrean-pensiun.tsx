@@ -100,6 +100,12 @@ export function AntreanPensiun() {
     }))
   ];
 
+  /** Kartu ringkasan menyaring antrean; klik lagi untuk kembali ke semua. */
+  const pintasan = (s: PensiunStatus) => ({
+    active: status === s,
+    onClick: () => setQ({ status: status === s ? null : s, page: null })
+  });
+
   const columns: Column<Pensiun>[] = [
     {
       key: 'pegawai',
@@ -171,9 +177,7 @@ export function AntreanPensiun() {
         action={
           <TrButton
             variant='secondary'
-            size='lg'
-            className='font-medium'
-            icon={<Lu.Download className='size-5' />}
+            icon={<Lu.Download className='size-4' />}
             loading={unduh}
             loadingText='Mengunduh…'
             onClick={unduhRekap}
@@ -182,24 +186,24 @@ export function AntreanPensiun() {
           </TrButton>
         }
       />
-      <div className='flex flex-col gap-4 md:flex-row'>
+      <div className='flex flex-col gap-3 md:flex-row'>
         <StatCard
-          big
           label='Perlu diperiksa'
           value={r?.diajukan ?? '—'}
           hint='Berkas lengkap menunggu verifikasi'
+          {...pintasan('diajukan')}
         />
         <StatCard
-          big
           label='Menunggu perbaikan sekolah'
           value={r?.perlu_perbaikan ?? '—'}
           hint='Catatan sudah dikirim ke operator'
+          {...pintasan('perlu_perbaikan')}
         />
         <StatCard
-          big
           label='Di BKD'
           value={r?.diusulkan_ke_bkd ?? '—'}
           hint='Usulan dikirim, menunggu SK pensiun'
+          {...pintasan('diusulkan_ke_bkd')}
         />
       </div>
       <FilterChips
@@ -208,7 +212,7 @@ export function AntreanPensiun() {
         onChange={(v) => setQ({ status: v || null, page: null })}
       />
       {list.isError ? (
-        <div className='bg-surface border-line rounded-[14px] border'>
+        <div className='bg-surface border-line rounded-[16px] border'>
           <ErrorState message={pesanGalat(list.error)} onRetry={() => list.refetch()} />
         </div>
       ) : (

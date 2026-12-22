@@ -77,7 +77,7 @@ function DaftarBerkasDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className='bg-surface flex max-h-[85vh] w-[520px] max-w-[calc(100%-2rem)] flex-col gap-4 overflow-y-auto rounded-[20px] p-7 ring-0 sm:max-w-[520px]'>
-        <DialogTitle className='text-ink text-[22px] leading-[1.3] font-semibold'>
+        <DialogTitle className='text-ink text-lg leading-[1.3] font-semibold'>
           {list.length} berkas yang dibutuhkan
         </DialogTitle>
         <p className='text-ink-2 text-[13px] leading-[1.5]'>
@@ -131,7 +131,7 @@ function KartuGuru({ d, sekolah }: { d: Perkiraan; sekolah?: string | null }) {
           {inisial(p.nama)}
         </span>
         <div className='flex min-w-0 flex-1 flex-col gap-0.5 leading-[1.4]'>
-          <p className='text-ink text-[15px] font-medium'>{p.nama}</p>
+          <p className='text-ink text-sm font-medium'>{p.nama}</p>
           <p className='text-ink-2 text-xs'>
             {[p.jabatan, d.sekolah?.nama ?? sekolah].filter(Boolean).join(' · ')}
           </p>
@@ -146,14 +146,14 @@ function KartuGuru({ d, sekolah }: { d: Perkiraan; sekolah?: string | null }) {
         ].map(([l, v]) => (
           <div key={l} className='flex flex-col gap-0.5 leading-[1.4]'>
             <span className='text-ink-2 text-xs'>{l}</span>
-            <span className='text-ink text-[15px] font-medium'>{v || '—'}</span>
+            <span className='text-ink text-sm font-medium'>{v || '—'}</span>
           </div>
         ))}
       </div>
       {d.tmt_pensiun_bup && (
         <div className='bg-surface flex items-center gap-3 rounded-[10px] px-5 py-3'>
           <Lu.CalendarDays className='text-action size-[18px] shrink-0' />
-          <p className='text-ink text-[15px] leading-[1.4] font-semibold'>
+          <p className='text-ink text-sm leading-[1.4] font-semibold'>
             TMT pensiun {tglPanjang(d.tmt_pensiun_bup)} (batas usia {d.batas_usia} tahun)
           </p>
         </div>

@@ -10,6 +10,7 @@ import {
   type Column,
   EmptyState,
   ErrorState,
+  FilterChips,
   Field,
   PageTitle,
   Panel,
@@ -22,7 +23,6 @@ import {
 } from '@/components/teralur/ui';
 import { useMe } from '@/features/auth/api/queries';
 import { jam, tgl } from '@/lib/format';
-import { cn } from '@/lib/utils';
 import { akunOpsiQuery, logQuery } from '../api/queries';
 import { eksporLog } from '../api/service';
 import type { ArsipAksi, ArsipLog, LogFilter } from '../api/types';
@@ -192,7 +192,7 @@ export function ArsipLogView() {
                 value={f.dari}
                 max={f.sampai || undefined}
                 onChange={(e) => setF({ dari: e.target.value, page: 1 })}
-                className='py-2.5 text-sm'
+                className='min-w-0 px-2 sm:px-3.5'
               />
               <span className='text-ink-2'>–</span>
               <TrInput
@@ -201,7 +201,7 @@ export function ArsipLogView() {
                 value={f.sampai}
                 min={f.dari || undefined}
                 onChange={(e) => setF({ sampai: e.target.value, page: 1 })}
-                className='py-2.5 text-sm'
+                className='min-w-0 px-2 sm:px-3.5'
               />
             </div>
           </Field>
@@ -233,31 +233,16 @@ export function ArsipLogView() {
             </div>
           </Field>
         </div>
-        <div className='flex flex-wrap items-center gap-2' role='tablist'>
-          <span className='text-ink-2 text-xs'>Aksi:</span>
-          {aksiOpts.map((a, i) => {
-            const active = a === f.aksi;
-            const n = hitung[i]?.data?.pagination.total;
-            return (
-              <button
-                key={a || 'semua'}
-                type='button'
-                role='tab'
-                aria-selected={active}
-                onClick={() => setF({ aksi: a, page: 1 })}
-                className={cn(
-                  'inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-[13px] leading-[1.4] font-medium transition-colors',
-                  active
-                    ? 'border-action bg-selected text-action'
-                    : 'border-line bg-surface text-ink hover:bg-sunken'
-                )}
-              >
-                {a ? AKSI_LABEL[a] : 'Semua'}
-                {n !== undefined && <span className='text-ink-2 text-xs font-normal'>{n}</span>}
-              </button>
-            );
-          })}
-        </div>
+        <FilterChips
+          label='Aksi'
+          options={aksiOpts.map((a, i) => ({
+            value: a,
+            label: a ? AKSI_LABEL[a] : 'Semua',
+            count: hitung[i]?.data?.pagination.total
+          }))}
+          value={f.aksi as '' | ArsipAksi}
+          onChange={(aksi) => setF({ aksi, page: 1 })}
+        />
       </Panel>
 
       {q.isError ? (
@@ -284,21 +269,25 @@ export function ArsipLogView() {
             Menampilkan {from}–{from + shown - 1} dari {pg.total} aktivitas
           </TableFooter>
           <div className='flex-1' />
-          <TrButton
-            variant='secondary'
-            disabled={pg.page <= 1}
-            onClick={() => setF({ page: pg.page - 1 })}
-          >
-            Sebelumnya
-          </TrButton>
-          <TrButton
-            variant='secondary'
-            disabled={pg.page >= pg.max_page}
-            onClick={() => setF({ page: pg.page + 1 })}
-          >
-            Berikutnya
-            <Lu.ChevronRight className='size-4' />
-          </TrButton>
+          {pg.max_page > 1 && (
+            <>
+              <TrButton
+                variant='secondary'
+                disabled={pg.page <= 1}
+                onClick={() => setF({ page: pg.page - 1 })}
+              >
+                Sebelumnya
+              </TrButton>
+              <TrButton
+                variant='secondary'
+                disabled={pg.page >= pg.max_page}
+                onClick={() => setF({ page: pg.page + 1 })}
+              >
+                Berikutnya
+                <Lu.ChevronRight className='size-4' />
+              </TrButton>
+            </>
+          )}
         </div>
       )}
     </>

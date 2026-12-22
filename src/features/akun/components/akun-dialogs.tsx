@@ -46,7 +46,7 @@ function Shell({
         className='bg-surface flex max-h-[calc(100dvh-2rem)] flex-col gap-5 overflow-y-auto rounded-[20px] p-7 ring-0 sm:max-w-none'
       >
         <div className='flex flex-col gap-1'>
-          <DialogTitle className='text-ink text-[22px] leading-[1.3] font-semibold'>
+          <DialogTitle className='text-ink text-lg leading-[1.3] font-semibold'>
             {title}
           </DialogTitle>
           {description && (
@@ -273,7 +273,7 @@ export function AkunFormDialog({
             />
           </Field>
         )}
-        <div className='flex items-center justify-end gap-3 pt-1'>
+        <div className='flex flex-wrap items-center justify-end gap-3 pt-1'>
           <TrButton
             variant='secondary'
             disabled={mutation.isPending}
@@ -363,7 +363,7 @@ export function ResetPasswordDialog({
             invalid={!!errors.ulang}
           />
         </Field>
-        <div className='flex items-center justify-end gap-3 pt-1'>
+        <div className='flex flex-wrap items-center justify-end gap-3 pt-1'>
           <TrButton
             variant='secondary'
             disabled={mutation.isPending}

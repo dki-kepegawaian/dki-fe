@@ -72,7 +72,7 @@ function validate(f: PendidikPayload): Errors {
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <fieldset className='flex flex-col gap-3'>
-      <legend className='text-ink pb-1 text-[15px] leading-[1.4] font-semibold'>{title}</legend>
+      <legend className='text-ink pb-1 text-sm leading-[1.4] font-semibold'>{title}</legend>
       <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>{children}</div>
     </fieldset>
   );
@@ -159,7 +159,7 @@ export function PendidikFormDialog({
         showCloseButton={false}
         className='bg-surface flex max-h-[calc(100dvh-2rem)] w-[680px] max-w-[calc(100%-2rem)] flex-col gap-5 overflow-y-auto rounded-[20px] p-7 ring-0 sm:max-w-[680px]'
       >
-        <DialogTitle className='text-ink text-[22px] leading-[1.3] font-semibold'>
+        <DialogTitle className='text-ink text-lg leading-[1.3] font-semibold'>
           {pendidik ? 'Ubah data pendidik' : 'Tambah pendidik'}
         </DialogTitle>
         <form onSubmit={submit} className='flex flex-col gap-6' noValidate>
@@ -234,7 +234,7 @@ export function PendidikFormDialog({
             {input('alamat_domisili', 'Alamat domisili', { maxLength: 500 })}
             {input('kota_domisili', 'Kota domisili', { maxLength: 100 })}
           </Group>
-          <div className='flex items-center justify-end gap-3'>
+          <div className='flex flex-wrap items-center justify-end gap-3'>
             <TrButton
               variant='secondary'
               disabled={mutation.isPending}

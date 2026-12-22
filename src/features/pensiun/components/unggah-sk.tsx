@@ -95,7 +95,7 @@ export function UnggahSk({ p }: { p: Pensiun }) {
             <Panel className='flex flex-col gap-4 p-5'>
               <div className='flex items-start gap-3'>
                 <div className='flex min-w-0 flex-1 flex-col gap-0.5 leading-[1.4]'>
-                  <p className='text-ink text-[15px] font-medium'>{p.pendidik?.nama}</p>
+                  <p className='text-ink text-sm font-medium'>{p.pendidik?.nama}</p>
                   <p className='text-ink-2 text-xs'>
                     {[p.nomor, p.sekolah?.nama, nipLabel(p.pendidik?.nip)]
                       .filter(Boolean)
@@ -107,13 +107,13 @@ export function UnggahSk({ p }: { p: Pensiun }) {
               <div className='bg-sunken grid grid-cols-1 gap-4 rounded-[12px] px-4 py-3.5 sm:grid-cols-[auto_1fr] sm:gap-20'>
                 <div className='flex flex-col gap-0.5 leading-[1.4]'>
                   <span className='text-ink-2 text-xs'>Diusulkan ke BKD sejak</span>
-                  <span className='text-ink text-[15px] font-medium'>
+                  <span className='text-ink text-sm font-medium'>
                     {tgl(p.tanggal_kirim)} · {hari} hari
                   </span>
                 </div>
                 <div className='flex flex-col gap-0.5 leading-[1.4]'>
                   <span className='text-ink-2 text-xs'>Surat pengantar</span>
-                  <span className='text-ink text-[15px] font-medium break-all'>
+                  <span className='text-ink text-sm font-medium break-all'>
                     {p.nomor_surat_pengantar}
                   </span>
                 </div>
@@ -173,7 +173,7 @@ export function UnggahSk({ p }: { p: Pensiun }) {
               <Callout tone='success' title='Setelah disimpan'>
                 Status menjadi Selesai, SK diarsipkan, dan operator {sekolah} dapat mengunduhnya.
               </Callout>
-              <div className='flex items-center justify-end gap-3'>
+              <div className='flex flex-wrap items-center justify-end gap-3'>
                 <LinkButton href='/dashboard/pensiun' variant='secondary'>
                   Batal
                 </LinkButton>

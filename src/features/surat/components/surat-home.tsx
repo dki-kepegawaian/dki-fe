@@ -34,16 +34,16 @@ function JenisCard({ j }: { j: JenisSurat }) {
   return (
     <Link
       href={`/dashboard/surat/baru?jenis=${j.kode}`}
-      className='bg-surface border-line hover:border-action group flex flex-col gap-3 rounded-[14px] border p-5 transition-colors'
+      className='bg-surface border-line tekan tekan-kartu group focus-visible:ring-focus hover:border-focus/50 flex flex-col gap-3 rounded-[16px] border p-5 shadow-[0_1px_2px_rgba(0,34,102,0.04)] outline-none hover:shadow-[0_6px_18px_-6px_rgba(0,34,102,0.18)] focus-visible:ring-2'
     >
       <span className='bg-selected text-action flex size-10 items-center justify-center rounded-[10px]'>
         <Icon className='size-[18px]' />
       </span>
-      <span className='text-ink text-base leading-[1.4] font-semibold'>{j.label}</span>
+      <span className='text-ink text-[15px] leading-[1.4] font-semibold'>{j.label}</span>
       <span className='text-ink-2 flex-1 text-[13px] leading-[1.5]'>{j.deskripsi}</span>
-      <span className='text-action inline-flex items-center gap-1 self-end px-5 text-sm font-medium group-hover:underline'>
+      <span className='text-action inline-flex items-center gap-1 text-[13px] font-medium'>
         Pilih
-        <Lu.ChevronRight className='size-4' />
+        <Lu.ChevronRight className='size-4 transition-transform duration-150 ease-out group-hover:translate-x-0.5' />
       </span>
     </Link>
   );
@@ -58,7 +58,7 @@ export function JenisGrid() {
         ? Array.from({ length: 5 }).map((_, i) => (
             <div
               key={i}
-              className='bg-surface border-line flex flex-col gap-3 rounded-[14px] border p-5'
+              className='bg-surface border-line flex flex-col gap-3 rounded-[16px] border p-5'
             >
               <Skeleton className='size-10 rounded-[10px]' />
               <Skeleton className='h-3 w-48' />
@@ -79,7 +79,11 @@ const columns: Column<Surat>[] = [
     header: 'Nomor surat',
     width: 230,
     cell: (s) => (
-      <Link href={`/dashboard/surat/${s.id}`} className='hover:text-action hover:underline'>
+      <Link
+        href={`/dashboard/surat/${s.id}`}
+        data-row-link=''
+        className='hover:text-action wrap-anywhere hover:underline'
+      >
         {s.nomor || '—'}
       </Link>
     )
@@ -161,7 +165,7 @@ export function SuratHome() {
       {kelola && <JenisGrid />}
 
       <div className='flex w-full items-center justify-between pt-4'>
-        <h2 className='text-ink text-base leading-[1.4] font-semibold'>Surat terakhir</h2>
+        <h2 className='text-ink text-[15px] leading-[1.4] font-semibold'>Surat terakhir</h2>
         <RowLink href='/dashboard/surat/daftar'>Lihat semua</RowLink>
       </div>
       {list.isError ? (

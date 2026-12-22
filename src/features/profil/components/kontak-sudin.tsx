@@ -132,7 +132,7 @@ export function KontakSudinDialog({
         showCloseButton={false}
         className='bg-surface flex w-[520px] max-w-[calc(100%-2rem)] flex-col gap-5 rounded-[20px] p-7 ring-0 sm:max-w-[520px]'
       >
-        <DialogTitle className='text-ink text-[22px] leading-[1.3] font-semibold'>
+        <DialogTitle className='text-ink text-lg leading-[1.3] font-semibold'>
           Ubah kontak Sudin {sudin?.nama}
         </DialogTitle>
         <form onSubmit={submit} className='flex flex-col gap-4' noValidate>
@@ -167,7 +167,7 @@ export function KontakSudinDialog({
               invalid={!!errors.jam_layanan}
             />
           </Field>
-          <div className='flex items-center justify-end gap-3 pt-1'>
+          <div className='flex flex-wrap items-center justify-end gap-3 pt-1'>
             <TrButton
               variant='secondary'
               disabled={mutation.isPending}

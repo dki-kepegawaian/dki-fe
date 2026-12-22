@@ -203,7 +203,7 @@ export function NilaiBesar({
 }) {
   return (
     <p className='flex items-baseline gap-2.5'>
-      <span className='text-ink text-[40px] leading-[1.1] font-semibold'>{desimal(nilai)}</span>
+      <span className='text-ink text-[32px] leading-[1.1] font-semibold'>{desimal(nilai)}</span>
       {predikat && <span className='text-st-selesai-fg text-sm font-semibold'>{predikat}</span>}
     </p>
   );

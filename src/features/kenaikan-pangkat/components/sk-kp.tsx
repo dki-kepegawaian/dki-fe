@@ -124,7 +124,7 @@ export function SkKP({ data, staf }: { data: KenaikanPangkat; staf: boolean }) {
               </Callout>
             )}
             <Panel className='flex flex-col gap-4'>
-              <h2 className='text-ink text-base leading-[1.4] font-semibold'>Data SK dari BKD</h2>
+              <h2 className='text-ink text-[15px] leading-[1.4] font-semibold'>Data SK dari BKD</h2>
               <Field label='Nomor SK' required error={errors.nomor_sk}>
                 <TrInput
                   value={nomor}
@@ -170,7 +170,7 @@ export function SkKP({ data, staf }: { data: KenaikanPangkat; staf: boolean }) {
             </Panel>
 
             <Panel className='flex flex-col gap-4'>
-              <h2 className='text-ink text-base leading-[1.4] font-semibold'>
+              <h2 className='text-ink text-[15px] leading-[1.4] font-semibold'>
                 Perubahan data induk
               </h2>
               <div className='w-full overflow-x-auto'>
@@ -195,7 +195,7 @@ export function SkKP({ data, staf }: { data: KenaikanPangkat; staf: boolean }) {
                 {staf && (
                   <TrButton
                     variant='secondary'
-                    className='mr-auto text-[15px]'
+                    className='mr-auto text-sm'
                     icon={<Lu.X className='size-4' />}
                     onClick={() => setTolak(true)}
                   >
@@ -204,12 +204,12 @@ export function SkKP({ data, staf }: { data: KenaikanPangkat; staf: boolean }) {
                 )}
                 <Link
                   href={KP_BASE}
-                  className='text-action px-4 py-2.5 text-[15px] font-medium hover:underline'
+                  className='text-action px-4 py-2.5 text-sm font-medium hover:underline'
                 >
                   Batal
                 </Link>
                 <TrButton
-                  className='text-[15px]'
+                  className='text-sm'
                   icon={<Lu.Save className='size-4' />}
                   disabled={lewatAdmin}
                   onClick={lanjut}

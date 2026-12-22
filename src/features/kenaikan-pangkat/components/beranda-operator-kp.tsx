@@ -52,7 +52,7 @@ export function PersyaratanDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className='bg-surface flex w-[480px] max-w-[calc(100%-2rem)] flex-col gap-4 rounded-[20px] p-7 sm:max-w-[480px]'>
-        <DialogTitle className='text-ink text-[22px] leading-[1.3] font-semibold'>
+        <DialogTitle className='text-ink text-lg leading-[1.3] font-semibold'>
           Persyaratan berkas
         </DialogTitle>
         <DialogDescription className='text-ink-2 text-sm'>
@@ -166,7 +166,7 @@ export function BerandaOperatorKP() {
     <>
       <div className='flex w-full flex-wrap items-end gap-3'>
         <div className='flex min-w-0 flex-1 flex-col gap-1'>
-          <h1 className='text-ink text-[28px] leading-[1.2] font-semibold'>Kenaikan pangkat</h1>
+          <h1 className='text-ink text-[22px] leading-[1.25] font-semibold'>Kenaikan pangkat</h1>
           <p className='text-ink-2 text-[13px] leading-[1.4]'>
             {me.data?.sekolah_nama ?? sekolah.data?.nama}
             {sekolah.data?.npsn ? ` · NPSN ${sekolah.data.npsn}` : ''}
@@ -174,20 +174,20 @@ export function BerandaOperatorKP() {
         </div>
         <Link
           href={`${KP_BASE}/ajukan`}
-          className='bg-action text-on-action hover:bg-action-hover inline-flex items-center gap-2 rounded-[10px] px-5 py-3 text-[15px] leading-[1.4] font-medium'
+          className='bg-action text-on-action hover:bg-action-hover inline-flex items-center gap-2 rounded-[9px] px-3.5 py-2 text-[13px] leading-[1.4] font-medium'
         >
-          <Lu.Plus className='size-[18px]' />
+          <Lu.Plus className='size-4' />
           Buat pengajuan
         </Link>
       </div>
 
       {/* Hero periode */}
-      <div className='border-line relative flex w-full overflow-hidden rounded-[14px] border bg-[linear-gradient(90deg,#ffffff_0%,#ffffff_45%,#fdf3e1_100%)]'>
-        <div className='relative z-10 flex flex-col gap-3 p-8'>
-          <h2 className='text-ink text-[22px] leading-[1.3] font-semibold'>
+      <div className='border-line relative flex w-full overflow-hidden rounded-[14px] border bg-surface shadow-[0_1px_2px_rgba(0,34,102,0.04)]'>
+        <div className='relative z-10 flex flex-col gap-2.5 p-6'>
+          <h2 className='text-ink text-lg leading-[1.3] font-semibold'>
             Periode kenaikan pangkat {per}
           </h2>
-          <p className='text-ink-2 max-w-[460px] text-[15px] leading-[1.5]'>
+          <p className='text-ink-2 max-w-[460px] text-sm leading-[1.5]'>
             Guru yang sudah 4 tahun atau lebih di golongan sekarang dapat diusulkan.
           </p>
           <button
@@ -207,9 +207,9 @@ export function BerandaOperatorKP() {
         <Image
           src='/teralur/ilustrasi-kenaikan-pangkat.svg'
           alt=''
-          width={340}
-          height={170}
-          className='pointer-events-none absolute right-4 bottom-0 hidden h-[170px] w-auto lg:block'
+          width={240}
+          height={160}
+          className='pointer-events-none absolute top-1/2 right-6 hidden h-[160px] w-auto -translate-y-1/2 lg:block'
         />
       </div>
 
@@ -283,7 +283,7 @@ export function BerandaOperatorKP() {
 
         <aside className='flex w-full shrink-0 flex-col gap-5 xl:w-[340px]'>
           <Panel className='flex flex-col gap-4 p-5'>
-            <h2 className='text-ink text-base leading-[1.4] font-semibold'>Perlu tindakan</h2>
+            <h2 className='text-ink text-[15px] leading-[1.4] font-semibold'>Perlu tindakan</h2>
             {perbaikan.isLoading ? (
               <Skeleton className='h-16 w-full rounded-[12px]' />
             ) : perluPerbaikan.length === 0 ? (
@@ -324,7 +324,7 @@ export function BerandaOperatorKP() {
 function HeroStat({ value, label }: { value: React.ReactNode; label: string }) {
   return (
     <div className='flex flex-col gap-1 leading-[1.4]'>
-      <p className='text-ink text-[22px] font-semibold'>{value ?? '–'}</p>
+      <p className='text-ink text-lg font-semibold'>{value ?? '–'}</p>
       <p className='text-ink-2 text-xs'>{label}</p>
     </div>
   );

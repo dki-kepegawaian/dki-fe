@@ -244,7 +244,7 @@ function LainCard({ d }: { d: KenaikanPangkat }) {
           <div className='flex justify-end'>
             <Link
               href={`${KP_BASE}/${d.id}`}
-              className='bg-surface border-line text-ink hover:bg-sunken inline-flex items-center gap-2 rounded-[10px] border px-[18px] py-2.5 text-[15px] font-medium'
+              className='bg-surface border-line text-ink hover:bg-sunken inline-flex items-center gap-2 rounded-[10px] border px-[18px] py-2.5 text-sm font-medium'
             >
               <Lu.Upload className='size-4' />
               Perbaiki berkas

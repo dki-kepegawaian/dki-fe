@@ -213,7 +213,7 @@ function UnitInput({
         onChange={(e) => onChange(e.target.value)}
         className='pr-28'
       />
-      <span className='text-ink-2 pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-[15px]'>
+      <span className='text-ink-2 pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-sm'>
         {unit}
       </span>
     </div>
@@ -239,7 +239,7 @@ function DateInput({
     <div className='relative w-full'>
       <Lu.CalendarDays className='text-ink-2 pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2' />
       {prefix && (
-        <span className='text-ink pointer-events-none absolute top-1/2 left-10 -translate-y-1/2 text-[15px]'>
+        <span className='text-ink pointer-events-none absolute top-1/2 left-10 -translate-y-1/2 text-sm'>
           {prefix}
         </span>
       )}
@@ -593,7 +593,7 @@ function PeriodeForm({
                     Periksa dulu sebelum menyimpan. Perubahan nanti butuh penghitungan ulang semua
                     sekolah.
                   </Callout>
-                  <div className='flex justify-end gap-3'>
+                  <div className='flex flex-wrap justify-end gap-3'>
                     <TrButton
                       variant='secondary'
                       size='lg'

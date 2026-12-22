@@ -70,7 +70,7 @@ function SearchBox({
   return (
     <label
       className={cn(
-        'bg-surface border-line focus-within:border-focus flex h-10 items-center gap-2 rounded-[10px] border pr-3 pl-3.5',
+        'bg-surface border-line focus-within:border-focus flex h-9 items-center gap-2 rounded-[10px] border pr-3 pl-3.5',
         className
       )}
     >
@@ -148,7 +148,7 @@ function DataPendidik({ role }: { role: string }) {
             <span className='bg-sunken text-ink-2 flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold'>
               {initials(p.nama)}
             </span>
-            <div className='flex min-w-0 flex-col gap-1.5'>
+            <div className='flex min-w-0 flex-col items-start gap-1.5'>
               <PersonCell large name={p.nama} sub={identitas(p, nip)} />
               {k.kosong.length > 0 && <Badge tone='tindakan'>Perlu dilengkapi</Badge>}
             </div>
@@ -219,6 +219,7 @@ function DataPendidik({ role }: { role: string }) {
       />
       <div className='flex w-full flex-wrap items-center gap-2'>
         <FilterChips
+          menu
           options={chips}
           value={f.status}
           onChange={(v) => setF({ status: v || null, page: null })}
@@ -236,7 +237,7 @@ function DataPendidik({ role }: { role: string }) {
             aria-label='Saring sekolah'
             className={cn(
               controlCls(),
-              'h-10 cursor-pointer rounded-[10px] border-line py-0 text-[13px] font-medium'
+              'h-9 cursor-pointer rounded-[10px] border-line py-0 text-[13px] font-medium'
             )}
           >
             <option value=''>Sekolah: semua</option>
@@ -319,38 +320,6 @@ function DataPendidik({ role }: { role: string }) {
 
 /* ------------------------------------------------------------ H3 */
 
-function PillChips({
-  options,
-  value,
-  onChange
-}: {
-  options: { value: string; label: string }[];
-  value: string;
-  onChange: (v: string) => void;
-}) {
-  return (
-    <div className='flex flex-1 flex-wrap items-center gap-2' role='tablist'>
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type='button'
-          role='tab'
-          aria-selected={o.value === value}
-          onClick={() => onChange(o.value)}
-          className={cn(
-            'cursor-pointer rounded-full border px-3.5 py-2 text-[13px] leading-[1.4] font-medium transition-colors',
-            o.value === value
-              ? 'border-action bg-selected text-ink'
-              : 'border-line bg-surface text-ink hover:bg-sunken'
-          )}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 function DataGuruSekolah() {
   const { data: me } = useMe();
   const [f, setF] = useFilters();
@@ -382,12 +351,13 @@ function DataGuruSekolah() {
     .map((p) => p.nama.replace(/,.*$/, ''));
 
   const chips = [
-    { value: '', label: `Semua (${counts.data?.semua ?? '…'})` },
+    { value: '', label: 'Semua', count: counts.data?.semua },
     ...(Object.keys(STATUS_KEPEGAWAIAN) as (keyof typeof STATUS_KEPEGAWAIAN)[])
       .filter((s) => (counts.data?.[s] ?? 0) > 0 || f.status === s)
       .map((s) => ({
         value: s as string,
-        label: `${STATUS_KEPEGAWAIAN[s]} (${counts.data?.[s] ?? 0})`
+        label: STATUS_KEPEGAWAIAN[s],
+        count: counts.data?.[s] ?? 0
       }))
   ];
 
@@ -463,7 +433,9 @@ function DataGuruSekolah() {
         />
       )}
       <div className='flex w-full flex-wrap items-center gap-2'>
-        <PillChips
+        <FilterChips
+          menu
+          className='flex-1'
           options={chips}
           value={f.status}
           onChange={(v) => setF({ status: v || null, page: null })}
@@ -471,7 +443,7 @@ function DataGuruSekolah() {
         <SearchBox
           value={f.search}
           onChange={(v) => setF({ search: v || null, page: null })}
-          className='w-full rounded-full sm:w-[200px]'
+          className='w-full sm:w-[220px]'
         />
       </div>
       {list.isError ? (

@@ -11,6 +11,7 @@ import {
   type Column,
   EmptyState,
   ErrorState,
+  FilterChips,
   PageTitle,
   RowLink,
   SkeletonRows,
@@ -162,31 +163,15 @@ function ArsipOperator({ sekolahNama }: { sekolahNama: string }) {
             className='py-2.5 pl-10 text-sm'
           />
         </div>
-        <div className='flex flex-wrap items-center gap-2' role='tablist'>
-          {chips.map((c) => {
-            const active = c.value === f.kategori;
-            return (
-              <button
-                key={c.value}
-                type='button'
-                role='tab'
-                aria-selected={active}
-                onClick={() => {
-                  setF({ kategori: c.value });
-                  setJumlah(LANGKAH);
-                }}
-                className={cn(
-                  'cursor-pointer rounded-full border px-4 py-2 text-[13px] leading-[1.4] font-medium transition-colors',
-                  active
-                    ? 'border-action bg-selected text-action max-md:bg-ink max-md:border-ink max-md:text-on-action'
-                    : 'border-line bg-surface text-ink hover:bg-sunken'
-                )}
-              >
-                {c.label}
-              </button>
-            );
-          })}
-        </div>
+        <FilterChips
+          label='Kategori'
+          options={chips}
+          value={f.kategori}
+          onChange={(kategori) => {
+            setF({ kategori });
+            setJumlah(LANGKAH);
+          }}
+        />
       </div>
 
       {q.isError ? (
@@ -204,7 +189,7 @@ function ArsipOperator({ sekolahNama }: { sekolahNama: string }) {
             />
           </div>
           {/* Mobile: daftar (MH4) */}
-          <div className='bg-surface border-line w-full overflow-hidden rounded-[14px] border md:hidden'>
+          <div className='bg-surface border-line w-full overflow-hidden rounded-[16px] border md:hidden'>
             {q.isLoading ? (
               <SkeletonRows columns={1} />
             ) : shown === 0 ? (
@@ -217,7 +202,7 @@ function ArsipOperator({ sekolahNama }: { sekolahNama: string }) {
                   className='border-line flex items-center gap-3 border-t px-4 py-3.5 first:border-t-0'
                 >
                   <span className='flex min-w-0 flex-1 flex-col gap-0.5 leading-[1.4]'>
-                    <span className='text-ink text-[15px] font-medium'>{a.jenis_dokumen}</span>
+                    <span className='text-ink text-sm font-medium'>{a.jenis_dokumen}</span>
                     <span className='text-ink-2 truncate text-xs'>
                       {[a.nomor, a.pendidik_nama].filter(Boolean).join(' · ')}
                     </span>

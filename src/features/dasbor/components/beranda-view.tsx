@@ -15,7 +15,7 @@ export function BerandaView() {
   if (isPending)
     return (
       <TrPage crumb='Beranda'>
-        <Skeleton className='h-[236px] w-full rounded-[14px]' />
+        <Skeleton className='h-[168px] w-full rounded-[14px]' />
       </TrPage>
     );
   if (isError || !me)
@@ -27,18 +27,18 @@ export function BerandaView() {
 
   if (me.role === 'operator_sekolah')
     return (
-      <TrPage crumb='Beranda' className='gap-6'>
+      <TrPage crumb='Beranda'>
         <BerandaSekolah />
       </TrPage>
     );
   if (me.role === 'pimpinan')
     return (
-      <TrPage crumb='Beranda' className='gap-6'>
+      <TrPage crumb='Beranda'>
         <BerandaPimpinan />
       </TrPage>
     );
   return (
-    <TrPage crumb='Beranda Sudin' className='gap-6'>
+    <TrPage crumb='Beranda Sudin'>
       <BerandaSudin />
     </TrPage>
   );

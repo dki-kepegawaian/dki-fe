@@ -58,7 +58,7 @@ export function ConfirmDialog({
             {consequence}
           </DialogDescription>
         )}
-        <div className='flex items-center justify-end gap-3'>
+        <div className='flex flex-wrap items-center justify-end gap-3'>
           <TrButton variant='secondary' disabled={loading} onClick={() => onOpenChange(false)}>
             {cancelLabel}
           </TrButton>

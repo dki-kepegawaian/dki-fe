@@ -420,7 +420,7 @@ function Impor({ periode, canEdit }: { periode: Periode; canEdit: boolean }) {
 function Angka({ value, label, className }: { value: number; label: string; className?: string }) {
   return (
     <div className={cn('flex flex-col gap-1 rounded-[14px] px-4 py-3.5', className)}>
-      <p className='text-[24px] leading-[1.2] font-semibold'>{angka(value)}</p>
+      <p className='text-xl leading-[1.25] font-semibold'>{angka(value)}</p>
       <p className='text-[13px] leading-[1.4]'>{label}</p>
     </div>
   );

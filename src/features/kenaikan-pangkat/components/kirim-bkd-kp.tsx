@@ -242,7 +242,9 @@ export function KirimBkdKP() {
 
             <Panel className='flex flex-col gap-4'>
               <div className='flex flex-col gap-3'>
-                <h2 className='text-ink text-base leading-[1.4] font-semibold'>Catat pengiriman</h2>
+                <h2 className='text-ink text-[15px] leading-[1.4] font-semibold'>
+                  Catat pengiriman
+                </h2>
                 <p className='text-ink-2 text-[13px]'>
                   Tujuan: Badan Kepegawaian Daerah Provinsi DKI Jakarta
                 </p>
@@ -283,7 +285,7 @@ export function KirimBkdKP() {
                 </p>
                 <TrButton
                   variant='ghost'
-                  className='text-[15px]'
+                  className='text-sm'
                   icon={<Lu.Download className='size-4' />}
                   disabled={n === 0}
                   onClick={() => unduhCsv(dipilih)}
@@ -291,7 +293,7 @@ export function KirimBkdKP() {
                   Unduh daftar usulan
                 </TrButton>
                 <TrButton
-                  className='text-[15px]'
+                  className='text-sm'
                   icon={<Lu.Send className='size-4' />}
                   disabled={!staf || n === 0}
                   onClick={lanjut}

@@ -25,14 +25,14 @@ export function CutiTerkirim({ id }: { id: string }) {
   return (
     <>
       {c && <Crumb trail={`Cuti / ${c.nomor}`} />}
-      <div className='bg-surface border-line flex w-full flex-col overflow-hidden rounded-[14px] border'>
-        <div className='flex h-[232px] items-end justify-center bg-gradient-to-b from-[#fbeeed] to-white'>
+      <div className='bg-surface border-line flex w-full flex-col overflow-hidden rounded-[16px] border'>
+        <div className='bg-canvas border-line flex h-[176px] items-center justify-center border-b'>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src='/teralur/ilustrasi-cuti.svg' alt='' className='h-[200px] w-auto' />
+          <img src='/teralur/ilustrasi-cuti.svg' alt='' className='h-[140px] w-auto' />
         </div>
         <div className='flex flex-col gap-5 px-7 pt-5 pb-7'>
           <div className='flex flex-col gap-3'>
-            <h1 className='text-ink flex items-center gap-3 text-[28px] leading-[1.2] font-semibold'>
+            <h1 className='text-ink flex items-center gap-3 text-[22px] leading-[1.25] font-semibold'>
               <Lu.CircleCheck className='text-st-selesai-fg size-6 shrink-0' />
               Pengajuan cuti terkirim
             </h1>

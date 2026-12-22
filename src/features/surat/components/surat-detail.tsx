@@ -200,9 +200,7 @@ function Pratinjau({ s }: { s: Surat }) {
       <DetailLayout
         main={
           <Panel className='flex flex-col gap-4 p-5'>
-            <h2 className='text-ink text-[15px] leading-[1.4] font-semibold'>
-              {s.jenis_label}.pdf
-            </h2>
+            <h2 className='text-ink text-sm leading-[1.4] font-semibold'>{s.jenis_label}.pdf</h2>
             <PdfFrame
               url={url}
               title={`Pratinjau ${s.jenis_label}`}
@@ -494,7 +492,7 @@ function MenungguLain({ currentId }: { currentId: string }) {
   const rows = q.data?.data.filter((s) => s.id !== currentId).slice(0, 5);
   return (
     <div className='flex flex-col gap-3 pt-2'>
-      <h2 className='text-ink text-base leading-[1.4] font-semibold'>
+      <h2 className='text-ink text-[15px] leading-[1.4] font-semibold'>
         Surat lain yang menunggu tanda tangan
       </h2>
       {q.isError ? (
@@ -541,7 +539,7 @@ function SuratFinal({ s }: { s: Surat }) {
         main={
           <>
             <Panel className='flex flex-col overflow-hidden p-0 md:flex-row'>
-              <div className='flex items-center justify-center bg-gradient-to-r from-[#f6efe6] to-transparent px-4 py-5 md:w-[322px]'>
+              <div className='flex items-center justify-center bg-canvas px-4 py-5 md:w-[322px]'>
                 <Image
                   src='/teralur/ilustrasi-surat-arsip.svg'
                   alt=''

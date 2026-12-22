@@ -1,6 +1,6 @@
 'use client';
 
-// Grafik tren 6 bulan (Figma "Plot" D02/B1): garis gradasi #FF8C90 → #6C96F0, area biru memudar,
+// Grafik tren 6 bulan (Figma "Plot" D02/B1): garis biru, area biru memudar,
 // titik putih bergaris, titik terakhir penuh, label nilai di atas dan bulan di bawah.
 
 import * as React from 'react';
@@ -74,17 +74,6 @@ export function TrendChart({
       >
         <defs>
           <linearGradient
-            id={`garis-${id}`}
-            x1={PAD}
-            x2={w - PAD}
-            y1='0'
-            y2='0'
-            gradientUnits='userSpaceOnUse'
-          >
-            <stop stopColor='#FF8C90' />
-            <stop offset='1' stopColor='#6C96F0' />
-          </linearGradient>
-          <linearGradient
             id={`area-${id}`}
             x1='0'
             x2='0'
@@ -92,15 +81,15 @@ export function TrendChart({
             y2={BASE}
             gradientUnits='userSpaceOnUse'
           >
-            <stop stopColor='#7BA1F2' stopOpacity='0.28' />
-            <stop offset='1' stopColor='#7BA1F2' stopOpacity='0' />
+            <stop stopColor='var(--tr-data-diproses)' stopOpacity='0.28' />
+            <stop offset='1' stopColor='var(--tr-data-diproses)' stopOpacity='0' />
           </linearGradient>
         </defs>
         <path d={area} fill={`url(#area-${id})`} />
         <path
           d={line}
           fill='none'
-          stroke={`url(#garis-${id})`}
+          stroke='var(--tr-data-diproses)'
           strokeWidth={3}
           strokeLinecap='round'
         />
@@ -109,9 +98,23 @@ export function TrendChart({
           return (
             <g key={p.bulan}>
               {akhir ? (
-                <circle cx={p.x} cy={p.y} r={4.5} fill='#6C96F0' stroke='#6C96F0' strokeWidth={3} />
+                <circle
+                  cx={p.x}
+                  cy={p.y}
+                  r={4.5}
+                  fill='var(--tr-data-diproses)'
+                  stroke='var(--tr-data-diproses)'
+                  strokeWidth={3}
+                />
               ) : (
-                <circle cx={p.x} cy={p.y} r={3} fill='white' stroke='#6C96F0' strokeWidth={2} />
+                <circle
+                  cx={p.x}
+                  cy={p.y}
+                  r={3}
+                  fill='white'
+                  stroke='var(--tr-data-diproses)'
+                  strokeWidth={2}
+                />
               )}
               <text
                 x={p.x}

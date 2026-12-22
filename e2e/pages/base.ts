@@ -9,6 +9,8 @@ export class Halaman {
   tombol = (nama: string | RegExp) => this.page.getByRole('button', { name: nama });
   tautan = (nama: string | RegExp) => this.page.getByRole('link', { name: nama });
   tab = (nama: string | RegExp) => this.page.getByRole('tab', { name: nama });
+  /** Tombol saringan bentuk menu, mis. "Status: Semua 12". */
+  saringan = (label: string) => this.page.getByRole('button', { name: new RegExp(`^${label}: `) });
   pilihan = (nama: string | RegExp) => this.page.getByRole('radio', { name: nama });
   centang = (nama: string | RegExp) => this.page.getByRole('checkbox', { name: nama });
   baris = (teks: string | RegExp) => this.page.getByRole('row').filter({ hasText: teks });
@@ -36,6 +38,11 @@ export class Halaman {
 
   async unggah(label: string | RegExp, berkas: Berkas | Berkas[], dalam?: Page | Locator) {
     await this.kotak(label, dalam).locator('input[type=file]').setInputFiles(berkas);
+  }
+
+  async saring(label: string, pilihan: string | RegExp) {
+    await this.saringan(label).click();
+    await this.page.getByRole('menuitemradio', { name: pilihan }).click();
   }
 
   async buka(path: string, judul?: string | RegExp) {

@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import * as React from 'react';
 import { toast } from 'sonner';
@@ -106,6 +107,14 @@ export function NilaiBaruView() {
       <EmptyState
         title='Pegawai belum dipilih'
         description='Pilih pegawai dari daftar Kinerja P3K PW.'
+        action={
+          <Link
+            href='/dashboard/kinerja-p3k'
+            className='text-action text-sm font-medium hover:underline'
+          >
+            Buka daftar pegawai
+          </Link>
+        }
       />
     );
   if (q.isLoading) return <Memuat />;

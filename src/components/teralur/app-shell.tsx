@@ -1,7 +1,6 @@
 'use client';
 
-// Kerangka aplikasi Teralur v10: sidebar 248px + top bar (breadcrumb, cari, notifikasi).
-// Ukuran mengikuti frame D02/H1/B1 di Figma.
+// Kerangka aplikasi Teralur v10: sidebar 232px + top bar (breadcrumb, cari, lonceng notifikasi).
 
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -13,6 +12,7 @@ import { useMe } from '@/features/auth/api/queries';
 import { logout } from '@/features/auth/api/service';
 import { apiPage } from '@/lib/api';
 import { ErrorState } from './ui';
+import { getRole } from '@/features/auth/utils/session';
 import { cn } from '@/lib/utils';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import {
@@ -27,7 +27,7 @@ const ICONS: Record<NavIcon, typeof Lu.House> = {
   beranda: Lu.LayoutDashboard,
   tugas: Lu.ListChecks,
   pengajuan: Lu.Files,
-  notifikasi: Lu.Clock3,
+  notifikasi: Lu.Bell,
   cuti: Lu.CalendarDays,
   pensiun: Lu.BriefcaseBusiness,
   kenaikan: Lu.ChartNoAxesCombined,
@@ -82,11 +82,11 @@ function useCounters(role: string | undefined) {
 
 function Brand() {
   return (
-    <Link href='/dashboard' className='flex items-center gap-2.5 pb-5 pl-2'>
+    <Link href='/dashboard' className='flex items-center gap-2.5 pb-4 pl-2'>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src='/teralur/logo.svg' alt='' className='size-9' />
+      <img src='/teralur/logo.svg' alt='' className='size-8' />
       <span className='flex flex-col leading-[1.4] whitespace-nowrap'>
-        <span className='text-ink text-lg font-semibold'>Teralur</span>
+        <span className='text-ink text-base font-semibold'>Teralur</span>
         <span className='text-ink-2 text-xs'>Kepegawaian DKI</span>
       </span>
     </Link>
@@ -125,22 +125,30 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   };
 
   return (
-    <div className='flex h-full flex-col gap-1 px-4 pt-5 pb-4'>
+    <div className='flex h-full flex-col gap-1 px-3 pt-4 pb-3'>
       <div className='shrink-0'>
         <Brand />
-        <div className='bg-sunken flex flex-col gap-0.5 rounded-[12px] px-3 py-2.5 leading-[1.4]'>
+        <div className='bg-sunken flex flex-col rounded-[10px] px-3 py-2 leading-[1.4]'>
           <p className='text-ink text-[13px] font-medium'>{role ? ROLE_LABEL[role] : '…'}</p>
           <p className='text-ink-2 truncate text-xs'>{scope ?? '…'}</p>
         </div>
       </div>
       <nav
-        className='-mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1 pt-3 pb-2'
+        className='-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1 pt-2.5 pb-2'
         aria-label='Menu utama'
       >
         {groups.map((g, gi) => (
-          <div key={gi} className={cn('flex flex-col gap-1', gi > 0 && 'pt-3')}>
+          <div
+            key={gi}
+            className={cn(
+              'flex flex-col gap-0.5',
+              gi > 0 && 'pt-2.5 [@media(max-height:760px)]:pt-1.5'
+            )}
+          >
             {g.label && (
-              <p className='text-ink-3 pb-1 pl-3 text-xs leading-[1.4] font-medium'>{g.label}</p>
+              <p className='text-ink-3 pb-1 pl-3 text-xs [@media(max-height:760px)]:pb-0.5 leading-[1.4] font-medium'>
+                {g.label}
+              </p>
             )}
             {g.items.map((it) => {
               const active = isActive(it.url, it.match);
@@ -152,15 +160,16 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                   href={it.url}
                   onClick={onNavigate}
                   aria-current={active ? 'page' : undefined}
+                  ref={active ? gulirKeAktif : undefined}
                   className={cn(
-                    'relative flex items-center gap-2.5 rounded-[10px] px-3 py-[9px] text-sm leading-[1.4] transition-colors',
+                    'relative flex items-center gap-2.5 rounded-[8px] px-3 py-[7px] text-[13px] leading-[1.4] transition-colors [@media(max-height:760px)]:py-[5px]',
                     active
                       ? 'bg-selected text-action font-semibold'
                       : 'text-ink hover:bg-sunken font-medium'
                   )}
                 >
                   {active && (
-                    <span className='bg-action absolute top-2.5 left-0 h-[18px] w-[3px] rounded-[2px]' />
+                    <span className='bg-action absolute inset-y-[7px] left-0 w-[3px] rounded-[2px]' />
                   )}
                   <Icon className='size-4 shrink-0' strokeWidth={2} />
                   <span className='min-w-0 flex-1 truncate'>{it.title}</span>
@@ -180,16 +189,16 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           href='/dashboard/bantuan'
           onClick={onNavigate}
           className={cn(
-            'text-ink hover:bg-sunken flex items-center gap-2.5 rounded-[10px] px-3 py-[9px] text-sm leading-[1.4] font-medium',
+            'text-ink hover:bg-sunken flex items-center gap-2.5 rounded-[8px] px-3 py-[7px] text-[13px] leading-[1.4] font-medium',
             pathname === '/dashboard/bantuan' && 'bg-selected text-action font-semibold'
           )}
         >
           <Lu.CircleQuestionMark className='size-4' />
-          Bantuan &amp; kontak Sudin
+          Bantuan &amp; kontak
         </Link>
         <DropdownMenu>
           <DropdownMenuTrigger className='hover:bg-sunken data-popup-open:bg-selected/60 flex w-full cursor-pointer items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left transition-colors outline-none'>
-            <span className='bg-sunken text-ink-2 flex size-9 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold'>
+            <span className='bg-sunken text-ink-2 flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold'>
               {initials(me?.name)}
             </span>
             <span className='flex min-w-0 flex-1 flex-col leading-[1.4]'>
@@ -202,7 +211,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             side='top'
             align='start'
             sideOffset={8}
-            className='border-control/25 bg-surface w-56 rounded-[12px] border p-1.5 shadow-[0_12px_32px_-4px_rgba(16,34,43,0.18),0_4px_12px_-2px_rgba(16,34,43,0.08)] ring-0'
+            className='border-control/25 bg-surface w-56 rounded-[12px] border p-1.5 shadow-[0_12px_32px_-4px_rgba(0,34,102,0.18),0_4px_12px_-2px_rgba(0,34,102,0.08)] ring-0'
           >
             <DropdownMenuItem
               onClick={() => {
@@ -230,6 +239,9 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
+/** Menu yang sedang dibuka selalu terlihat walau daftar menu harus digulir. */
+const gulirKeAktif = (el: HTMLAnchorElement | null) => el?.scrollIntoView({ block: 'nearest' });
+
 /** Teks breadcrumb top bar, mis. "Teralur / Cuti". Halaman mengaturnya lewat <Crumb>. */
 const CrumbContext = React.createContext<(c: string) => void>(() => undefined);
 
@@ -237,6 +249,82 @@ export function Crumb({ trail }: { trail: string }) {
   const set = React.useContext(CrumbContext);
   React.useEffect(() => set(trail), [trail, set]);
   return null;
+}
+
+/** Halaman induk untuk tiap nama di breadcrumb. */
+const RUTE_CRUMB: Record<string, string> = {
+  Cuti: '/dashboard/cuti',
+  Pensiun: '/dashboard/pensiun',
+  'Kenaikan Pangkat': '/dashboard/kenaikan-pangkat',
+  'Sikap Disiplin': '/dashboard/disiplin',
+  'Keputusan menunggu': '/dashboard/keputusan',
+  'Analisis Jabatan': '/dashboard/anjab',
+  'Surat & Arsip': '/dashboard/surat',
+  'Generator surat': '/dashboard/surat',
+  'Layanan Dapodik': '/dashboard/dapodik',
+  'Kinerja P3K PW': '/dashboard/kinerja-p3k',
+  'Data sekolah & guru': '/dashboard/pendidik',
+  'Data Pendidik': '/dashboard/pendidik',
+  'Data guru sekolah': '/dashboard/pendidik'
+};
+
+function Breadcrumb({ trail, operator }: { trail: string; operator: boolean }) {
+  const pathname = usePathname();
+  const bagian = trail.split(' / ');
+  const akhir = bagian.length - 1;
+  // Nomor pengajuan di tengah (mis. ".../<id>/berkas") menuju detail pengajuannya.
+  const detail = pathname.match(/^(\/dashboard\/[^/]+\/[0-9a-f-]{36})\/./)?.[1];
+  const rute = (b: string, i: number) => {
+    if (i === akhir) return undefined;
+    // Operator tidak punya Generator Surat; bagian Surat & Arsip miliknya adalah arsip.
+    if (operator && b === 'Surat & Arsip') return '/dashboard/arsip';
+    return RUTE_CRUMB[b] ?? (i === akhir - 1 ? detail : undefined);
+  };
+  return (
+    <nav aria-label='Breadcrumb' className='min-w-0 flex-1'>
+      <ol className='text-ink-2 flex min-w-0 items-center gap-1 text-[13px] leading-[1.4]'>
+        <li className='hidden shrink-0 sm:block'>
+          <Link href='/dashboard' className='hover:text-action hover:underline'>
+            Teralur
+          </Link>
+        </li>
+        {bagian.map((b, i) => {
+          const href = rute(b, i);
+          return (
+            <li
+              key={`${i}-${b}`}
+              className={cn(
+                'flex min-w-0 items-center gap-1',
+                // Di HP cukup dua bagian terakhir supaya nama halaman tetap terbaca.
+                i < akhir - 1 && 'hidden sm:flex',
+                i < akhir && 'sm:shrink-0'
+              )}
+            >
+              <Lu.ChevronRight
+                aria-hidden
+                className={cn(
+                  'text-ink-3 size-3.5 shrink-0',
+                  i === Math.max(0, akhir - 1) && 'hidden sm:block'
+                )}
+              />
+              {href ? (
+                <Link href={href} className='hover:text-action truncate hover:underline'>
+                  {b}
+                </Link>
+              ) : (
+                <span
+                  aria-current={i === akhir ? 'page' : undefined}
+                  className={cn('truncate', i === akhir && 'text-ink font-medium')}
+                >
+                  {b}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
 }
 
 function TopBar({ crumb, onMenu }: { crumb: string; onMenu: () => void }) {
@@ -250,12 +338,14 @@ function TopBar({ crumb, onMenu }: { crumb: string; onMenu: () => void }) {
     e.preventDefault();
     const s = q.trim();
     if (!s) return;
-    const base = isOperator ? '/dashboard/pendidik' : '/dashboard/pengajuan';
+    // Peran tersimpan dipakai bila profil belum selesai dimuat saat pengguna menekan Enter.
+    const peran = me?.role ?? getRole();
+    const base = peran === 'operator_sekolah' ? '/dashboard/pendidik' : '/dashboard/pengajuan';
     router.push(`${base}?search=${encodeURIComponent(s)}`);
   };
 
   return (
-    <header className='flex w-full items-center gap-3 px-4 py-3.5 md:px-8'>
+    <header className='flex w-full items-center gap-3 px-4 py-3 md:px-6'>
       <button
         type='button'
         aria-label='Buka menu'
@@ -264,12 +354,10 @@ function TopBar({ crumb, onMenu }: { crumb: string; onMenu: () => void }) {
       >
         <Lu.Menu className='size-5' />
       </button>
-      <p className='text-ink-2 min-w-0 flex-1 truncate text-[13px] leading-[1.4]'>
-        Teralur / {crumb}
-      </p>
+      <Breadcrumb trail={crumb} operator={isOperator} />
       <form
         onSubmit={submit}
-        className='bg-surface border-line focus-within:border-focus hidden h-10 w-[340px] items-center gap-2 rounded-[10px] border pr-4 pl-3.5 md:flex'
+        className='bg-surface border-line focus-within:border-focus hidden h-9 w-[320px] items-center gap-2 rounded-[9px] border px-3 md:flex'
         role='search'
       >
         <Lu.Search className='text-ink-2 size-4 shrink-0' />
@@ -277,19 +365,27 @@ function TopBar({ crumb, onMenu }: { crumb: string; onMenu: () => void }) {
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder={
-            isOperator ? 'Cari NIP atau nama guru' : 'Cari NIP, nama guru, atau nomor registrasi'
+            isOperator ? 'Cari NIP atau nama guru' : 'Cari NIP, nama, atau nomor registrasi'
           }
+          aria-label='Cari'
           className='text-ink placeholder:text-ink-3 w-full bg-transparent text-[13px] outline-none'
         />
       </form>
       <Link
         href='/dashboard/notifikasi'
-        className='bg-surface border-line hover:bg-sunken flex items-center gap-2 rounded-[10px] border py-2 pr-2 pl-3.5'
+        title='Notifikasi'
+        className='bg-surface border-line text-ink hover:bg-sunken tekan focus-visible:ring-focus relative flex size-9 shrink-0 items-center justify-center rounded-[9px] border outline-none focus-visible:ring-2'
       >
-        <span className='text-ink text-[13px] leading-[1.4] font-medium'>Notifikasi</span>
-        <span className='bg-action text-on-action rounded-full px-[7px] text-xs leading-[1.4] font-semibold'>
-          {counters.notifikasi}
-        </span>
+        <Lu.Bell className='size-[18px]' />
+        <span className='sr-only'>Notifikasi {counters.notifikasi}</span>
+        {counters.notifikasi > 0 && (
+          <span
+            aria-hidden
+            className='bg-st-ditolak-fg ring-canvas absolute -top-1.5 -right-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[11px] leading-none font-semibold text-white tabular-nums ring-2'
+          >
+            {counters.notifikasi > 99 ? '99+' : counters.notifikasi}
+          </span>
+        )}
       </Link>
     </header>
   );
@@ -304,7 +400,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <CrumbContext.Provider value={setCrumbStable}>
       <div className='bg-canvas flex min-h-screen w-full'>
-        <aside className='bg-surface border-line sticky top-0 hidden h-screen w-[248px] shrink-0 overflow-hidden border-r lg:block'>
+        <aside className='bg-surface border-line sticky top-0 hidden h-screen w-[232px] shrink-0 overflow-hidden border-r lg:block'>
           <SidebarContent />
         </aside>
         <Sheet open={open} onOpenChange={setOpen}>
@@ -318,7 +414,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <main id='main-content' className='flex w-full flex-1 flex-col'>
             {/* Halaman menunggu data akun; tanpa ini, server yang putus tampil sebagai kerangka abu selamanya. */}
             {me.isError && !me.data ? (
-              <div className='p-4 md:p-8'>
+              <div className='p-4 md:p-6'>
                 <ErrorState message={me.error.message} onRetry={() => void me.refetch()} />
               </div>
             ) : (

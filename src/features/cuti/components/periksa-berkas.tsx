@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import * as React from 'react';
 import { toast } from 'sonner';
 import { Lu } from '@/components/icons';
+import { Crumb } from '@/components/teralur/app-shell';
 import { StatusBadge } from '@/components/teralur/status-badge';
 import {
   DetailLayout,
@@ -94,6 +95,7 @@ export function PeriksaBerkas({ cuti: c }: { cuti: Cuti }) {
 
   return (
     <>
+      <Crumb trail={`Cuti / ${c.nomor}`} />
       <PageTitle
         back={{ href: '/dashboard/cuti', label: 'Kembali ke antrean cuti' }}
         title='Periksa berkas cuti'
@@ -174,7 +176,7 @@ export function PeriksaBerkas({ cuti: c }: { cuti: Cuti }) {
                   }}
                 />
               </Field>
-              <div className='flex items-center justify-end gap-3'>
+              <div className='flex flex-wrap items-center justify-end gap-3'>
                 <TrButton
                   variant='secondary'
                   disabled={mut.isPending}

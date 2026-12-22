@@ -75,7 +75,7 @@ test.describe('Cuti', () => {
       await m.isi({ mulai: senin(), selesai: hariKerja(1, senin()), berkas: pdf('surat.pdf') });
       await m.kirim.click();
       await expect(m.judul('Pengajuan cuti terkirim')).toBeVisible();
-      await expect(m.page.getByText(/^CUT-\d{4}-\d{4,}$/)).toBeVisible();
+      await expect(m.page.getByRole('main').getByText(/^CUT-\d{4}-\d{4,}$/)).toBeVisible();
       await expect(m.page.getByText('Diajukan', { exact: true })).toBeVisible();
     }
   );

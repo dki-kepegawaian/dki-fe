@@ -191,7 +191,7 @@ export function KirimBkd({ p }: { p: Pensiun }) {
                   onChange={(e) => setCatatan(e.target.value)}
                 />
               </Field>
-              <div className='flex items-center justify-end gap-3'>
+              <div className='flex flex-wrap items-center justify-end gap-3'>
                 <LinkButton href='/dashboard/pensiun' variant='secondary'>
                   Batal
                 </LinkButton>

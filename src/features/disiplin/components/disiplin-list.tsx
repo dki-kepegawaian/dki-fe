@@ -60,6 +60,7 @@ export function DisiplinListView() {
       cell: (r) => (
         <Link
           href={`/dashboard/disiplin/${r.id}`}
+          data-row-link=''
           className='text-ink hover:text-action hover:underline'
         >
           {r.nomor}
@@ -96,8 +97,7 @@ export function DisiplinListView() {
       align: 'right',
       cell: (r) =>
         r.terkunci ? (
-          <Badge tone='menunggu'>
-            <Lu.Lock className='size-3' />
+          <Badge tone='menunggu' icon={Lu.Lock}>
             Terkunci
           </Badge>
         ) : (
@@ -207,7 +207,7 @@ export function DisiplinListView() {
       )}
 
       {list.isError ? (
-        <div className='bg-surface border-line rounded-[14px] border'>
+        <div className='bg-surface border-line rounded-[16px] border'>
           <ErrorState message={list.error.message} onRetry={() => void list.refetch()} />
         </div>
       ) : (

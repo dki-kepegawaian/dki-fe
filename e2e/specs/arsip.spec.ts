@@ -106,8 +106,8 @@ test.describe('Arsip Dokumen', () => {
     expect((await api.kirim('staf', 'GET', `/api/arsip/${arsip.id}/unduh`)).ok()).toBe(true);
     const a = new HalamanArsip(await masuk('staf'));
     await a.bukaLog(guru.nama);
-    await a.tab(/^Mengunduh/).click();
-    await expect(a.tab(/^Mengunduh/)).toHaveAttribute('aria-selected', 'true');
+    await a.saring('Aksi', /^Mengunduh/);
+    await expect(a.saringan('Aksi')).toContainText('Mengunduh');
     await expect(a.baris(guru.nama)).toHaveCount(1);
     const hasil = await a.unduh(a.tombol('Ekspor log (CSV)'));
     expect(hasil.nama).toBe('log-arsip.csv');

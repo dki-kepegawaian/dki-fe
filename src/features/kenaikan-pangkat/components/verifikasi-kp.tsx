@@ -120,7 +120,7 @@ function BerkasRow({
           <Lu.FileText className='size-[18px]' />
         </div>
         <div className='flex min-w-[180px] flex-1 flex-col gap-0.5 leading-[1.4]'>
-          <p className='text-ink text-[15px] font-medium'>{b.label}</p>
+          <p className='text-ink text-sm font-medium'>{b.label}</p>
           <p className='text-ink-2 truncate text-xs'>
             {b.dokumen
               ? `${b.dokumen.nama_asli} · ${formatMb(b.dokumen.ukuran)}`
@@ -131,7 +131,7 @@ function BerkasRow({
           <button
             type='button'
             onClick={() => b.dokumen && apiOpen(b.dokumen.url)}
-            className='text-action inline-flex cursor-pointer items-center gap-1.5 px-2 text-[15px] font-medium hover:underline'
+            className='text-action inline-flex cursor-pointer items-center gap-1.5 px-2 text-sm font-medium hover:underline'
           >
             <Lu.Eye className='size-4' />
             Buka
@@ -260,7 +260,7 @@ export function VerifikasiKP({ data, role }: { data: KenaikanPangkat; role?: str
             <Panel className='flex flex-col gap-2'>
               <div className='flex items-start gap-2'>
                 <div className='flex flex-1 flex-col gap-1'>
-                  <h2 className='text-ink text-base leading-[1.4] font-semibold'>
+                  <h2 className='text-ink text-[15px] leading-[1.4] font-semibold'>
                     Berkas persyaratan
                   </h2>
                   {bisaNilai && (
@@ -308,7 +308,7 @@ export function VerifikasiKP({ data, role }: { data: KenaikanPangkat; role?: str
                   </p>
                   <div className='flex justify-end'>
                     <TrButton
-                      className='text-[15px]'
+                      className='text-sm'
                       icon={
                         tidakValid.length > 0 ? (
                           <Lu.Send className='size-4' />

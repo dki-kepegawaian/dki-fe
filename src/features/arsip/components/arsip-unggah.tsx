@@ -493,7 +493,7 @@ function ArsipUnggahForm({ g, arsipAwal }: { g: Guru; arsipAwal: string }) {
                 )}
               </div>
 
-              <div className='flex items-center justify-end gap-3'>
+              <div className='flex flex-wrap items-center justify-end gap-3'>
                 <TrButton
                   variant='secondary'
                   onClick={() => router.push(backHref)}

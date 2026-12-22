@@ -1,18 +1,32 @@
 'use client';
 
 // Primitif layar Teralur v10. Ukuran diambil dari Figma (px → kelas Tailwind / nilai arbitrer).
-// Kartu: bg putih, border line, rounded 14. Judul halaman 28 semibold. Teks isi 13–14.
+// Kartu: bg putih, border line, rounded 14. Judul halaman 22 semibold. Teks isi 13–14.
+// Ukuran sengaja lebih rapat dari Figma supaya muat di laptop 1366–1440 px.
 
 import Link from 'next/link';
 import * as React from 'react';
 import { Lu } from '@/components/icons';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 
 /* ---------------------------------------------------------------- Kartu & judul */
 
 export function Panel({ className, children, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn('bg-surface border-line rounded-[14px] border p-6', className)} {...props}>
+    <div
+      className={cn(
+        'bg-surface border-line rounded-[16px] border p-5 shadow-[0_1px_2px_rgba(0,34,102,0.04)]',
+        className
+      )}
+      {...props}
+    >
       {children}
     </div>
   );
@@ -33,7 +47,7 @@ export function PanelTitle({
   return (
     <div className={cn('flex w-full items-center gap-2', className)}>
       <div className='flex min-w-0 flex-1 flex-col gap-0.5'>
-        <h2 className='text-ink text-base leading-[1.4] font-semibold'>{children}</h2>
+        <h2 className='text-ink text-[15px] leading-[1.4] font-semibold'>{children}</h2>
         {sub && <p className='text-ink-2 text-xs leading-[1.4]'>{sub}</p>}
       </div>
       {action}
@@ -41,7 +55,7 @@ export function PanelTitle({
   );
 }
 
-/** Judul halaman: 28 semibold + deskripsi 13, aksi di kanan (rata bawah). */
+/** Judul halaman: 22 semibold + deskripsi 13, aksi di kanan (rata bawah). */
 export function PageTitle({
   title,
   description,
@@ -56,60 +70,75 @@ export function PageTitle({
   back?: { href: string; label: string };
 }) {
   return (
-    <div className='flex w-full flex-col gap-4'>
+    <div className='flex w-full flex-col gap-3'>
       {back && (
         <Link
           href={back.href}
-          className='text-action inline-flex w-fit items-center gap-1.5 text-sm font-medium hover:underline'
+          className='text-action inline-flex w-fit items-center gap-1.5 text-[13px] font-medium hover:underline'
         >
           <Lu.ArrowLeft className='size-4' />
           {back.label}
         </Link>
       )}
-      <div className='flex w-full flex-wrap items-end gap-3'>
-        <div className='flex min-w-0 flex-1 flex-col gap-1'>
+      <div className='flex w-full flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end'>
+        <div className='flex min-w-0 flex-col gap-1 sm:flex-1'>
           <div className='flex flex-wrap items-center gap-3'>
-            <h1 className='text-ink text-[28px] leading-[1.2] font-semibold'>{title}</h1>
+            <h1 className='text-ink text-[22px] leading-[1.25] font-semibold'>{title}</h1>
             {badge}
           </div>
           {description && <p className='text-ink-2 text-[13px] leading-[1.4]'>{description}</p>}
         </div>
-        {action && <div className='flex shrink-0 items-center gap-2'>{action}</div>}
+        {action && <div className='flex flex-wrap items-center gap-2 sm:shrink-0'>{action}</div>}
       </div>
     </div>
   );
 }
 
-/** Kartu angka ringkasan (Q1 "Perlu diperiksa 3"). */
+/** Kartu angka ringkasan (Q1 "Perlu diperiksa 3"). Dengan `onClick`, kartu menjadi pintasan saringan. */
 export function StatCard({
   label,
   value,
   hint,
   className,
-  big
+  active,
+  onClick
 }: {
   label: React.ReactNode;
   value: React.ReactNode;
   hint?: React.ReactNode;
   className?: string;
-  big?: boolean;
+  active?: boolean;
+  onClick?: () => void;
 }) {
+  const cls = cn(
+    'bg-surface border-line flex min-w-0 flex-1 flex-col gap-1 rounded-[16px] border px-5 py-4 text-left shadow-[0_1px_2px_rgba(0,34,102,0.04)]',
+    className
+  );
+  const isi = (
+    <>
+      <span className='text-ink-2 text-[13px] leading-[1.4]'>{label}</span>
+      <span className='text-ink text-[26px] leading-[1.15] font-semibold tracking-[-0.02em] tabular-nums'>
+        {value}
+      </span>
+      {hint && <span className='text-ink-3 text-xs leading-[1.4]'>{hint}</span>}
+    </>
+  );
+  if (!onClick) return <div className={cls}>{isi}</div>;
   return (
-    <div
+    <button
+      type='button'
+      aria-pressed={!!active}
+      onClick={onClick}
       className={cn(
-        'bg-surface border-line flex min-w-0 flex-1 flex-col gap-1 rounded-[14px] border px-5 py-4',
-        big && 'gap-2 p-5',
-        className
+        cls,
+        'tekan tekan-kartu focus-visible:ring-focus cursor-pointer outline-none focus-visible:ring-2',
+        active
+          ? 'border-action bg-selected'
+          : 'hover:border-focus/50 hover:shadow-[0_4px_14px_-4px_rgba(0,34,102,0.14)]'
       )}
     >
-      <p className='text-ink-2 text-[13px] leading-[1.4]'>{label}</p>
-      <p
-        className={cn('text-ink leading-[1.2] font-semibold', big ? 'text-[32px]' : 'text-[28px]')}
-      >
-        {value}
-      </p>
-      {hint && <p className='text-ink-3 text-xs leading-[1.4]'>{hint}</p>}
-    </div>
+      {isi}
+    </button>
   );
 }
 
@@ -126,9 +155,9 @@ const BTN_VARIANT: Record<BtnVariant, string> = {
   dark: 'bg-ink text-on-action hover:opacity-90'
 };
 const BTN_SIZE: Record<BtnSize, string> = {
-  sm: 'gap-1.5 rounded-[8px] px-3 py-1.5 text-[13px]',
-  md: 'gap-2 rounded-[10px] px-[18px] py-2.5 text-sm',
-  lg: 'gap-2 rounded-[12px] px-5 py-[15px] text-base font-semibold'
+  sm: 'gap-1.5 rounded-[8px] px-2.5 py-1 text-[13px]',
+  md: 'gap-1.5 rounded-[9px] px-3.5 py-2 text-[13px]',
+  lg: 'gap-2 rounded-[10px] px-4 py-2.5 text-sm font-semibold'
 };
 
 export interface TrButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -163,7 +192,7 @@ export const TrButton = React.forwardRef<HTMLButtonElement, TrButtonProps>(funct
       type={type}
       disabled={disabled || loading}
       className={cn(
-        'focus-visible:ring-focus inline-flex shrink-0 cursor-pointer items-center justify-center leading-[1.4] font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60',
+        'tekan focus-visible:ring-focus inline-flex shrink-0 cursor-pointer items-center justify-center leading-[1.4] font-medium whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60',
         BTN_VARIANT[variant],
         BTN_SIZE[size],
         pill && 'rounded-full',
@@ -192,12 +221,12 @@ export function RowLink({
   const inner = (
     <>
       {children}
-      <Lu.ChevronRight className='size-3.5' />
+      <Lu.ChevronRight className='size-3.5 transition-transform duration-150 ease-out group-hover/baris:translate-x-0.5' />
     </>
   );
   if (href)
     return (
-      <Link href={href} className={cls}>
+      <Link href={href} className={cls} data-row-link=''>
         {inner}
       </Link>
     );
@@ -216,51 +245,128 @@ export interface ChipOption<V extends string = string> {
   count?: number;
 }
 
-/** Baris filter (Q1): aktif = latar ink + teks putih; lainnya putih bergaris. */
+/**
+ * Saringan daftar. Sampai 4 pilihan tampil sebagai satu kontrol bersegmen; lebih dari itu
+ * diringkas menjadi satu tombol "Status: Semua" berisi menu, supaya tidak berderet panjang.
+ */
 export function FilterChips<V extends string>({
   options,
   value,
   onChange,
-  className
+  className,
+  label = 'Status',
+  menu = options.length > 4
 }: {
   options: ChipOption<V>[];
   value: V;
   onChange: (v: V) => void;
   className?: string;
+  /** Awalan tombol menu, mis. "Status" atau "Peran". */
+  label?: string;
+  /** Paksa bentuk menu bila jumlah pilihan berubah sesudah data dimuat. */
+  menu?: boolean;
 }) {
-  return (
-    <div className={cn('flex flex-wrap items-center gap-2', className)} role='tablist'>
-      {options.map((o) => {
-        const active = o.value === value;
-        return (
-          <button
-            key={o.value}
-            type='button'
-            role='tab'
-            aria-selected={active}
-            onClick={() => onChange(o.value)}
+  if (menu) {
+    const pilih = options.find((o) => o.value === value) ?? options[0];
+    const tersaring = pilih !== options[0];
+    return (
+      <div className={cn('flex min-w-0 items-center', className)}>
+        <DropdownMenu>
+          <DropdownMenuTrigger
             className={cn(
-              'inline-flex cursor-pointer items-center gap-2 rounded-[8px] px-3.5 py-2 text-[13px] leading-[1.4] font-medium whitespace-nowrap transition-colors',
-              active
-                ? 'bg-ink text-on-action'
-                : 'bg-surface border-line text-ink hover:bg-sunken border'
+              'text-ink focus-visible:ring-focus tekan inline-flex h-9 max-w-full cursor-pointer items-center gap-2 rounded-[9px] border px-3 text-[13px] font-medium outline-none focus-visible:ring-2',
+              tersaring ? 'bg-selected border-action' : 'bg-surface border-line hover:bg-sunken'
             )}
           >
-            {o.label}
-            {o.count !== undefined && (
-              <span
-                className={cn(
-                  'rounded-full px-[7px] text-xs leading-[1.4] font-semibold',
-                  active ? 'text-on-action bg-white/20' : 'bg-sunken text-ink-2'
-                )}
-              >
-                {o.count}
-              </span>
+            <Lu.ListFilter className='text-ink-2 size-4 shrink-0' />
+            <span className='truncate'>
+              {label}: {pilih?.label}
+            </span>
+            {pilih?.count !== undefined && (
+              <span className='text-ink-2 font-normal tabular-nums'>{pilih.count}</span>
             )}
-          </button>
-        );
-      })}
+            <Lu.ChevronDown className='text-ink-2 size-4 shrink-0' />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className='w-60 p-1.5'>
+            <DropdownMenuRadioGroup value={value} onValueChange={(v) => onChange(v as V)}>
+              {options.map((o) => (
+                <DropdownMenuRadioItem
+                  key={o.value}
+                  value={o.value}
+                  closeOnClick
+                  className='text-ink cursor-pointer py-1.5 pl-2.5 text-[13px]'
+                >
+                  <span className='min-w-0 flex-1 truncate'>{o.label}</span>
+                  {o.count !== undefined && (
+                    <span className='text-ink-2 text-xs tabular-nums'>{o.count}</span>
+                  )}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    );
+  }
+  return (
+    <div className={cn('flex min-w-0 items-center', className)}>
+      <div
+        className='bg-sunken relative flex max-w-full items-center gap-0.5 overflow-x-auto rounded-[10px] p-[3px]'
+        role='tablist'
+        aria-label={label}
+      >
+        <AlasSegmen kunci={`${value}|${options.map((o) => `${o.label}${o.count ?? ''}`).join()}`} />
+        {options.map((o) => {
+          const active = o.value === value;
+          return (
+            <button
+              key={o.value}
+              type='button'
+              role='tab'
+              aria-selected={active}
+              onClick={() => onChange(o.value)}
+              className={cn(
+                'focus-visible:ring-focus relative inline-flex h-[30px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[7px] px-3 text-[13px] font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2',
+                active ? 'text-action' : 'text-ink-2 hover:text-ink'
+              )}
+            >
+              {o.label}
+              {o.count !== undefined && (
+                <span className='text-ink-2 text-xs font-normal tabular-nums'>{o.count}</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
     </div>
+  );
+}
+
+/** Alas putih segmen aktif. Bergeser ke pilihan baru sehingga perpindahannya terbaca. */
+function AlasSegmen({ kunci }: { kunci: string }) {
+  const ref = React.useRef<HTMLSpanElement>(null);
+  React.useLayoutEffect(() => {
+    const alas = ref.current;
+    const wadah = alas?.parentElement;
+    if (!alas || !wadah) return;
+    const ukur = () => {
+      const t = wadah.querySelector<HTMLElement>('[aria-selected=true]');
+      if (!t) return;
+      const kanan = wadah.scrollWidth - t.offsetLeft - t.offsetWidth;
+      alas.style.width = `${wadah.scrollWidth}px`;
+      alas.style.clipPath = `inset(3px ${kanan}px 3px ${t.offsetLeft}px round 7px)`;
+    };
+    ukur();
+    const pantau = new ResizeObserver(ukur);
+    pantau.observe(wadah);
+    return () => pantau.disconnect();
+  }, [kunci]);
+  return (
+    <span
+      ref={ref}
+      aria-hidden
+      className='bg-surface pointer-events-none absolute inset-y-0 left-0 transition-[clip-path] duration-200 ease-out motion-reduce:transition-none'
+    />
   );
 }
 
@@ -269,13 +375,34 @@ export function FilterChips<V extends string>({
 export interface Column<T> {
   key: string;
   header: React.ReactNode;
-  /** Lebar kolom Figma (px) atau 'flex'. Kolom terakhir biasanya aksi rata kanan. */
+  /** Lebar ideal (px) atau 'flex'. Kolom menyusut bersama di layar sempit; lihat `ukuranKolom`. */
   width?: number | 'flex';
   align?: 'left' | 'right';
   cell: (row: T, index: number) => React.ReactNode;
 }
 
-/** Tabel Teralur: kepala abu rounded 10 (px-12 py-10), baris bergaris atas (p-12). */
+/**
+ * Lebar kolom = perbandingan, bukan angka mati, supaya kolom aksi di kanan tidak terdorong
+ * keluar layar. Tabel baru bergulir bila ruangnya kurang dari jumlah `min` semua kolom.
+ */
+function ukuranKolom<T>(c: Column<T>): { min: number; style: React.CSSProperties } {
+  const kanan = c.align === 'right';
+  if (typeof c.width === 'number' && c.width <= 120)
+    return { min: c.width, style: { flex: `0 0 ${c.width}px` } };
+  const ideal = typeof c.width === 'number' ? c.width : kanan ? 120 : 200;
+  const min = Math.round(kanan ? ideal : ideal <= 240 ? ideal * 0.9 : ideal * 0.7);
+  return { min, style: { flex: `${ideal} 1 0px`, minWidth: min } };
+}
+
+/** Klik di mana saja pada baris membuka tautan baris itu; tautannya tetap untuk keyboard. */
+function klikBaris(e: React.MouseEvent<HTMLElement>) {
+  if (e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return;
+  if ((e.target as HTMLElement).closest('a, button, input, select, textarea, label')) return;
+  if (window.getSelection()?.toString()) return;
+  e.currentTarget.querySelector<HTMLAnchorElement>('a[data-row-link]')?.click();
+}
+
+/** Tabel Teralur: kepala menempel ke tepi kartu, baris dipisah satu garis tipis. */
 export function TrTable<T>({
   columns,
   rows,
@@ -296,20 +423,27 @@ export function TrTable<T>({
   /** Tanpa bingkai kartu (dipakai di dalam Panel). */
   bare?: boolean;
 }) {
-  const style = (c: Column<T>): React.CSSProperties =>
-    c.width === 'flex' || c.width === undefined
-      ? { flex: '1 1 0', minWidth: 0 }
-      : { width: c.width, flexShrink: 0 };
+  const ukuran = columns.map(ukuranKolom);
+  // Tepi baris sejajar dengan tepi isi kartu; di dalam Panel cukup sedikit ruang untuk sorotan.
+  const tepi = bare ? 'px-2' : 'px-5';
+  const minWidth = ukuran.reduce((a, u) => a + u.min, bare ? 16 : 40);
 
   const body = (
     <div className='w-full overflow-x-auto'>
-      <div className='flex w-full min-w-fit flex-col' role='table'>
-        <div className='bg-sunken flex items-center rounded-[10px] px-3 py-2.5' role='row'>
-          {columns.map((c) => (
+      <div className='flex w-full flex-col' role='table' style={{ minWidth }}>
+        <div
+          className={cn(
+            'border-line flex items-center border-b py-2.5',
+            tepi,
+            !bare && 'bg-canvas'
+          )}
+          role='row'
+        >
+          {columns.map((c, k) => (
             <div
               key={c.key}
               role='columnheader'
-              style={style(c)}
+              style={ukuran[k].style}
               className={cn(
                 'text-ink-2 flex items-center pr-3 text-xs leading-[1.4] font-medium',
                 c.align === 'right' && 'justify-end pr-0'
@@ -323,16 +457,22 @@ export function TrTable<T>({
           <SkeletonRows columns={columns.length} />
         ) : rows && rows.length > 0 ? (
           rows.map((r, i) => (
+            // Papan ketik memakai tautan di dalam baris; klik baris hanya tambahan untuk tetikus.
+            // eslint-disable-next-line jsx-a11y/click-events-have-key-events
             <div
               key={rowKey(r, i)}
               role='row'
-              className='border-line flex items-center border-t p-3 first-of-type:border-t-0'
+              onClick={klikBaris}
+              className={cn(
+                'group/baris border-line has-[a[data-row-link]]:hover:bg-selected/45 flex items-center border-b py-3 transition-colors duration-100 last:border-b-0 has-[a[data-row-link]]:cursor-pointer',
+                tepi
+              )}
             >
-              {columns.map((c) => (
+              {columns.map((c, k) => (
                 <div
                   key={c.key}
                   role='cell'
-                  style={style(c)}
+                  style={ukuran[k].style}
                   className={cn(
                     'text-ink flex items-center pr-3 text-[13px] leading-[1.4]',
                     c.align === 'right' && 'justify-end pr-0'
@@ -352,21 +492,21 @@ export function TrTable<T>({
 
   if (bare)
     return (
-      <div className={cn('flex w-full flex-col', className)}>
+      <div className={cn('-mx-2 flex w-[calc(100%+1rem)] flex-col', className)}>
         {body}
-        {footer && <div className='pt-3 pl-3'>{footer}</div>}
+        {footer && <div className='border-line border-t px-2 pt-3'>{footer}</div>}
       </div>
     );
 
   return (
     <div
       className={cn(
-        'bg-surface border-line flex w-full flex-col rounded-[14px] border px-4 pt-3 pb-4',
+        'bg-surface border-line flex w-full flex-col overflow-hidden rounded-[16px] border shadow-[0_1px_2px_rgba(0,34,102,0.04)]',
         className
       )}
     >
       {body}
-      {footer && <div className='pt-3 pl-3'>{footer}</div>}
+      {footer && <div className='border-line border-t px-5 py-3'>{footer}</div>}
     </div>
   );
 }
@@ -410,7 +550,7 @@ export function Pager({
   note?: string;
 }) {
   return (
-    <div className='flex w-full items-center gap-3'>
+    <div className='flex w-full flex-wrap items-center gap-3'>
       <TableFooter>
         Menampilkan {shown} dari {total}
         {note ? ` · ${note}` : ''}
@@ -455,7 +595,10 @@ export function SkeletonRows({ columns = 4, rows = 4 }: { columns?: number; rows
   return (
     <div role='status' aria-label='Memuat' className='flex flex-col'>
       {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className='border-line flex items-center gap-6 border-t p-3 first:border-t-0'>
+        <div
+          key={i}
+          className='border-line flex items-center gap-6 border-b px-5 py-4 last:border-b-0'
+        >
           <div className='flex w-[200px] flex-col gap-2'>
             <Skeleton className='h-2.5 w-[180px]' />
             <Skeleton className='h-2 w-[110px]' />
@@ -486,11 +629,11 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={cn('flex flex-col items-center gap-3 px-6 py-10 text-center', className)}>
-      <div className='bg-sunken text-ink-2 flex size-12 items-center justify-center rounded-full'>
+    <div className={cn('flex flex-col items-center gap-2 px-6 py-8 text-center', className)}>
+      <div className='bg-sunken text-ink-2 flex size-10 items-center justify-center rounded-full'>
         {icon ?? <Lu.Inbox className='size-5' />}
       </div>
-      <p className='text-ink text-[15px] leading-[1.4] font-semibold'>{title}</p>
+      <p className='text-ink text-sm leading-[1.4] font-semibold'>{title}</p>
       {description && (
         <p className='text-ink-2 max-w-[360px] text-[13px] leading-[1.5]'>{description}</p>
       )}
@@ -510,11 +653,11 @@ export function ErrorState({
   onRetry?: () => void;
 }) {
   return (
-    <div className='flex flex-col items-center gap-3 px-6 py-10 text-center'>
-      <div className='bg-st-ditolak-bg text-st-ditolak-fg flex size-12 items-center justify-center rounded-full'>
+    <div className='flex flex-col items-center gap-2 px-6 py-8 text-center'>
+      <div className='bg-st-ditolak-bg text-st-ditolak-fg flex size-10 items-center justify-center rounded-full'>
         <Lu.CircleAlert className='size-5' />
       </div>
-      <p className='text-ink text-[15px] font-semibold'>{title}</p>
+      <p className='text-ink text-sm font-semibold'>{title}</p>
       <p className='text-ink-2 max-w-[360px] text-[13px] leading-[1.5]'>{message}</p>
       {onRetry && (
         <TrButton size='sm' onClick={onRetry} icon={<Lu.RefreshCw className='size-3.5' />}>
@@ -539,7 +682,7 @@ export function FieldLabel({
   id?: string;
 }) {
   return (
-    <label id={id} htmlFor={htmlFor} className='text-ink text-sm leading-[1.4] font-medium'>
+    <label id={id} htmlFor={htmlFor} className='text-ink text-[13px] leading-[1.4] font-medium'>
       {children}
       {required && <span className='text-st-ditolak-fg'> *</span>}
     </label>
@@ -571,7 +714,7 @@ export function FieldHint({ children, id }: { children?: React.ReactNode; id?: s
 
 export const controlCls = (invalid?: boolean) =>
   cn(
-    'bg-surface text-ink placeholder:text-ink-3 w-full rounded-[12px] border px-4 py-3 text-[15px] leading-[1.4] outline-none transition-colors disabled:bg-sunken disabled:text-ink-2',
+    'bg-surface text-ink placeholder:text-ink-3 w-full rounded-[10px] border px-3.5 py-2.5 text-sm leading-[1.4] outline-none transition-colors disabled:bg-sunken disabled:text-ink-2',
     'focus:border-focus focus:ring-focus focus:ring-1',
     invalid ? 'border-st-ditolak-fg' : 'border-control'
   );
@@ -670,7 +813,7 @@ export const TrSelect = React.forwardRef<
       >
         {children}
       </select>
-      <Lu.ChevronDown className='text-ink-2 pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2' />
+      <Lu.ChevronDown className='text-ink-2 pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2' />
     </div>
   );
 });
@@ -687,13 +830,13 @@ export function TrCheckbox({
   disabled?: boolean;
 }) {
   return (
-    <label className='text-ink-2 flex cursor-pointer items-start gap-2 text-sm leading-[1.4]'>
+    <label className='text-ink-2 flex cursor-pointer items-start gap-2 text-[13px] leading-[1.4]'>
       <input
         type='checkbox'
         checked={checked}
         disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
-        className='accent-action border-control mt-px size-[18px] shrink-0 cursor-pointer rounded-[5px]'
+        className='accent-action border-control mt-px size-4 shrink-0 cursor-pointer rounded-[5px]'
       />
       <span>{label}</span>
     </label>
@@ -743,7 +886,7 @@ export function ChoiceCards<V extends string>({
             tabIndex={active || (!value && o === options[0]) ? 0 : -1}
             onClick={() => onChange(o.value)}
             className={cn(
-              'flex w-full cursor-pointer items-start gap-3 rounded-[12px] border px-4 py-3 text-left transition-colors',
+              'flex w-full cursor-pointer items-start gap-3 rounded-[10px] border px-3.5 py-2.5 text-left transition-colors',
               active ? 'border-action bg-selected' : 'border-line bg-surface hover:bg-sunken'
             )}
           >
@@ -793,13 +936,13 @@ export function FileRow({
   return (
     <div
       className={cn(
-        'flex w-full items-center gap-3 rounded-[12px] border px-4 py-3',
+        'flex w-full items-center gap-3 rounded-[10px] border px-3.5 py-2.5',
         tone === 'error' ? 'border-st-ditolak-fg' : 'border-line',
         className
       )}
     >
-      <div className='bg-sunken text-ink-2 flex size-9 shrink-0 items-center justify-center rounded-[10px]'>
-        <Lu.FileText className='size-[18px]' />
+      <div className='bg-sunken text-ink-2 flex size-8 shrink-0 items-center justify-center rounded-[8px]'>
+        <Lu.FileText className='size-4' />
       </div>
       <div className='flex min-w-0 flex-1 flex-col gap-0.5 leading-[1.4]'>
         <p className='text-ink truncate text-sm font-medium'>{name}</p>
@@ -876,12 +1019,12 @@ export function FilePicker({
         disabled={disabled}
         onClick={() => ref.current?.click()}
         className={cn(
-          'bg-surface hover:bg-sunken flex w-full cursor-pointer items-center gap-3 rounded-[12px] border border-dashed px-4 py-3.5 text-left transition-colors',
+          'bg-surface hover:bg-sunken flex w-full cursor-pointer items-center gap-3 rounded-[10px] border border-dashed px-3.5 py-2.5 text-left transition-colors',
           invalid ? 'border-st-ditolak-fg' : 'border-control'
         )}
       >
-        <div className='bg-selected text-action flex size-9 items-center justify-center rounded-[10px]'>
-          <Lu.Upload className='size-[18px]' />
+        <div className='bg-selected text-action flex size-8 shrink-0 items-center justify-center rounded-[8px]'>
+          <Lu.Upload className='size-4' />
         </div>
         <div className='flex flex-col leading-[1.4]'>
           <span className='text-action text-sm font-medium'>{label}</span>
@@ -907,8 +1050,8 @@ export function SummaryPanel({
   className?: string;
 }) {
   return (
-    <Panel className={cn('flex flex-col gap-4 p-5', className)}>
-      <h2 className='text-ink text-base leading-[1.4] font-semibold'>{title}</h2>
+    <Panel className={cn('flex flex-col gap-3.5 p-4', className)}>
+      <h2 className='text-ink text-[15px] leading-[1.4] font-semibold'>{title}</h2>
       <dl className='flex flex-col gap-3.5'>
         {items.map((it, i) => (
           <div key={i} className='flex flex-col gap-0.5 leading-[1.4]'>
@@ -939,8 +1082,8 @@ export function ProgressPanel({
   className?: string;
 }) {
   return (
-    <Panel className={cn('flex flex-col gap-4 p-5', className)}>
-      <h2 className='text-ink text-base leading-[1.4] font-semibold'>{title}</h2>
+    <Panel className={cn('flex flex-col gap-3.5 p-4', className)}>
+      <h2 className='text-ink text-[15px] leading-[1.4] font-semibold'>{title}</h2>
       <ol className='flex flex-col gap-3.5'>
         {steps.map((s, i) => (
           <li key={i} className='flex items-start gap-3'>
@@ -995,7 +1138,7 @@ export function Callout({
     success: 'bg-st-selesai-bg text-st-selesai-fg'
   }[tone];
   const DefaultIcon = {
-    info: Lu.LoaderCircle,
+    info: Lu.Info,
     warning: Lu.CircleAlert,
     neutral: Lu.Info,
     error: Lu.CircleAlert,
@@ -1004,14 +1147,14 @@ export function Callout({
   return (
     <div
       className={cn(
-        'flex w-full items-start gap-2.5 rounded-[12px] px-4 py-3.5',
+        'flex w-full items-start gap-2.5 rounded-[10px] px-3.5 py-3',
         toneCls,
         className
       )}
     >
-      <span className='mt-0.5 shrink-0'>{icon ?? <DefaultIcon className='size-[18px]' />}</span>
+      <span className='mt-0.5 shrink-0'>{icon ?? <DefaultIcon className='size-4' />}</span>
       <div className='flex flex-col gap-0.5 text-[13px] leading-[1.5]'>
-        {title && <p className='text-sm font-semibold'>{title}</p>}
+        {title && <p className='font-semibold'>{title}</p>}
         {children && <div className={cn(title && 'opacity-90')}>{children}</div>}
       </div>
     </div>
@@ -1051,14 +1194,14 @@ export function InfoGrid({
 /** Tata letak detail: kolom utama + kolom samping 340px (Ringkasan, Progres). */
 export function DetailLayout({ main, aside }: { main: React.ReactNode; aside: React.ReactNode }) {
   return (
-    <div className='flex w-full flex-col items-start gap-5 xl:flex-row'>
-      <div className='flex w-full min-w-0 flex-1 flex-col gap-5'>{main}</div>
-      <aside className='flex w-full shrink-0 flex-col gap-5 xl:w-[340px]'>{aside}</aside>
+    <div className='flex w-full flex-col items-start gap-4 xl:flex-row'>
+      <div className='flex w-full min-w-0 flex-1 flex-col gap-4'>{main}</div>
+      <aside className='flex w-full shrink-0 flex-col gap-4 xl:w-[300px]'>{aside}</aside>
     </div>
   );
 }
 
-/** Tata letak isi halaman (Content: px-32 pt-8 pb-32 gap-20/24). */
+/** Tata letak isi halaman . */
 export function PageBody({
   children,
   className
@@ -1067,7 +1210,7 @@ export function PageBody({
   className?: string;
 }) {
   return (
-    <div className={cn('flex w-full flex-col gap-5 px-4 pt-2 pb-8 md:px-8', className)}>
+    <div className={cn('flex w-full flex-col gap-4 px-4 pt-1 pb-8 md:px-6', className)}>
       {children}
     </div>
   );
