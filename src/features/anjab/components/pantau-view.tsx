@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
 import { parseAsInteger, parseAsString, useQueryStates } from 'nuqs';
 import * as React from 'react';
 import { toast } from 'sonner';
@@ -64,9 +65,7 @@ export function PantauView() {
     enabled: !!aktif
   });
 
-  const crumb = aktif
-    ? `Analisis Jabatan / Periode ${aktif.tahun_ajaran} / Masa pembaruan`
-    : 'Analisis Jabatan';
+  const crumb = aktif ? `Analisis Jabatan / Periode ${aktif.tahun_ajaran}` : 'Analisis Jabatan';
 
   if (list.isLoading || (aktif && detail.isLoading))
     return (
@@ -281,12 +280,8 @@ function Pantau({
   return (
     <>
       <PageTitle
-        back={{
-          href: `/dashboard/anjab/periode?id=${periode.id}`,
-          label: `Kembali ke periode ${periode.tahun_ajaran}`
-        }}
-        title='Pantau pembaruan data sekolah'
-        description={`Periode ${periode.tahun_ajaran} · ${rentang(periode.tanggal_buka, periode.tanggal_tutup)}`}
+        title='Analisis Jabatan'
+        description={`Kebutuhan guru tahun ajaran ${periode.tahun_ajaran}`}
         action={
           <>
             {periodeList.length > 1 && (
@@ -329,7 +324,7 @@ function Pantau({
                 href='/dashboard/anjab/periode'
                 icon={<Lu.Plus className='size-4' />}
               >
-                Buat periode
+                Buat periode baru
               </LinkButton>
             )}
           </>
@@ -378,8 +373,19 @@ function Pantau({
                       </span>
                     }
                   >
-                    Progres
+                    Pengisian data oleh sekolah
                   </PanelTitle>
+                  <p className='text-ink-2 text-sm leading-[1.5]'>
+                    Pada {rentang(periode.tanggal_buka, periode.tanggal_tutup)}, tiap sekolah
+                    mengisi jumlah rombel dan data gurunya. Sudin lalu meninjau dan menetapkan
+                    hasilnya, sehingga terlihat sekolah yang kurang atau lebih guru.{' '}
+                    <Link
+                      href={`/dashboard/anjab/periode?id=${periode.id}`}
+                      className='text-action font-medium hover:underline'
+                    >
+                      Lihat parameter perhitungan
+                    </Link>
+                  </p>
                   <div className='flex items-baseline gap-3'>
                     <span className='text-ink text-[28px] leading-none font-semibold'>
                       {terkirim(p)}

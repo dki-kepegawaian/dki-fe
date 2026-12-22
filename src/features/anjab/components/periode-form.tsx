@@ -32,14 +32,21 @@ import {
 import { useMe } from '@/features/auth/api/queries';
 import { ApiError } from '@/lib/api';
 import { cn } from '@/lib/utils';
-import { anjabKeys, periodeListQuery, periodeQuery, sekolahListQuery } from '../api/queries';
+import {
+  acuanJPQuery,
+  anjabKeys,
+  periodeListQuery,
+  periodeQuery,
+  sekolahListQuery
+} from '../api/queries';
 import { createPeriode, updatePeriode } from '../api/service';
-import type { Beban, Jenjang, Periode, PeriodePayload } from '../api/types';
+import type { AcuanJP, Beban, DasarJP, Jenjang, Periode, PeriodePayload } from '../api/types';
 import { JENJANG, StafProgres, TINGKAT, isStaf, kelas } from './shared';
 
 interface BebanRow {
   key: string;
   mapel: string;
+  pilihan: boolean;
   jp: Record<number, string>;
 }
 
@@ -49,6 +56,7 @@ interface FormState {
   tanggal_buka: string;
   tanggal_tutup: string;
   acuan_peraturan: string;
+  dasar_jp: DasarJP | '';
   jam_wajib: string;
   rasio_sd: string;
   rasio_smp: string;
@@ -61,9 +69,10 @@ const TAHUN_INI = new Date().getFullYear();
 let seq = 0;
 const rowKey = () => `r${++seq}`;
 
+/** Tahun ajaran yang sedang berjalan (mulai Juli). */
 function tahunDefault(): string {
   const now = new Date();
-  const y = now.getMonth() >= 6 ? now.getFullYear() + 1 : now.getFullYear();
+  const y = now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1;
   return `${y}/${y + 1}`;
 }
 
@@ -82,15 +91,28 @@ function bebanToRows(beban: Beban[] = []): Record<Jenjang, BebanRow[]> {
   for (const b of beban) {
     const list = out[b.jenjang];
     if (!list) continue;
-    let row = list.find((r) => r.mapel === b.mapel);
+    let row = list.find((r) => r.mapel === b.mapel && r.pilihan === b.pilihan);
     if (!row) {
-      row = { key: rowKey(), mapel: b.mapel, jp: {} };
+      row = { key: rowKey(), mapel: b.mapel, pilihan: b.pilihan, jp: {} };
       list.push(row);
     }
     row.jp[b.tingkat] = String(b.jp);
   }
   return out;
 }
+
+/** Beban JP resmi satu jenjang menurut dasar JP yang dipilih. */
+const bebanResmi = (acuan: AcuanJP, jenjang: Jenjang, dasar: DasarJP): BebanRow[] =>
+  bebanToRows(
+    acuan.beban
+      .filter((b) => b.jenjang === jenjang)
+      .map((b) => ({ ...b, jp: dasar === 'total' ? b.jp_total : b.jp_intrakurikuler }))
+  )[jenjang];
+
+const samaBeban = (a: BebanRow[], b: BebanRow[]) => {
+  const isi = (rows: BebanRow[]) => JSON.stringify(rows.map((r) => [r.mapel, r.pilihan, r.jp]));
+  return isi(a) === isi(b);
+};
 
 function fromPeriode(p: Periode | undefined, copy: boolean): FormState {
   if (!p)
@@ -100,6 +122,7 @@ function fromPeriode(p: Periode | undefined, copy: boolean): FormState {
       tanggal_buka: '',
       tanggal_tutup: '',
       acuan_peraturan: '',
+      dasar_jp: '',
       jam_wajib: '24',
       rasio_sd: '28',
       rasio_smp: '32',
@@ -113,6 +136,7 @@ function fromPeriode(p: Periode | undefined, copy: boolean): FormState {
     tanggal_buka: copy ? '' : p.tanggal_buka,
     tanggal_tutup: copy ? '' : p.tanggal_tutup,
     acuan_peraturan: p.acuan_peraturan,
+    dasar_jp: p.dasar_jp,
     jam_wajib: String(p.jam_wajib),
     rasio_sd: String(p.rasio_sd),
     rasio_smp: String(p.rasio_smp),
@@ -137,21 +161,27 @@ function validate(f: FormState): Errors {
     return v !== '' && Number.isInteger(n) && n >= min && n <= max;
   };
   if (!f.acuan_peraturan.trim()) e.acuan_peraturan = 'Isi acuan peraturan.';
+  if (!f.dasar_jp) e.dasar_jp = 'Pilih dasar JP.';
   if (!num(f.jam_wajib, 1, 60)) e.jam_wajib = 'Isi 1–60 JP.';
   if (!num(f.rasio_sd, 1, 100)) e.rasio_sd = 'Isi 1–100 siswa.';
   if (!num(f.rasio_smp, 1, 100)) e.rasio_smp = 'Isi 1–100 siswa.';
   if (!num(f.rasio_sma, 1, 100)) e.rasio_sma = 'Isi 1–100 siswa.';
   if (!f.batas_tmt_pensiun) e.batas_tmt_pensiun = 'Isi batas TMT pensiun.';
   for (const j of f.jenjang) {
-    const names = new Set<string>();
+    const isian = new Set<string>();
     for (const r of f.beban[j]) {
       const m = r.mapel.trim().toLowerCase();
       if (!m && Object.values(r.jp).some((v) => v !== ''))
         e.beban_form = `Isi nama mapel di beban ${j}.`;
-      if (m && names.has(m)) e.beban_form = `Mapel ${r.mapel} tercatat dua kali di beban ${j}.`;
-      names.add(m);
-      for (const v of Object.values(r.jp))
-        if (v !== '' && !num(v, 0, 40)) e.beban_form = `JP ${r.mapel || ''} harus 0–40.`;
+      // Mapel yang sama boleh dua baris (wajib di kelas X, pilihan di XI–XII), asal tingkatnya beda.
+      for (const [t, v] of Object.entries(r.jp)) {
+        if (v === '') continue;
+        if (m && isian.has(`${m}|${t}`))
+          e.beban_form = `JP ${r.mapel} ${kelas(Number(t))} terisi dua kali di beban ${j}.`;
+        isian.add(`${m}|${t}`);
+        if (!/^\d+(\.\d{1,2})?$/.test(v) || Number(v) > 40)
+          e.beban_form = `JP ${r.mapel || ''} harus 0–40, paling banyak dua angka desimal.`;
+      }
     }
   }
   return e;
@@ -169,7 +199,8 @@ function toPayload(f: FormState): PeriodePayload {
           jenjang: j,
           mapel: r.mapel.trim(),
           tingkat: t,
-          jp: Number(v)
+          jp: Number(v),
+          pilihan: r.pilihan
         });
       }
     }
@@ -179,6 +210,7 @@ function toPayload(f: FormState): PeriodePayload {
     tanggal_buka: f.tanggal_buka,
     tanggal_tutup: f.tanggal_tutup,
     acuan_peraturan: f.acuan_peraturan.trim(),
+    dasar_jp: f.dasar_jp,
     jam_wajib: Number(f.jam_wajib),
     rasio_sd: Number(f.rasio_sd),
     rasio_smp: Number(f.rasio_smp),
@@ -337,6 +369,35 @@ function PeriodeForm({
     setErrors((e) => ({ ...e, [k]: undefined, beban_form: undefined }));
   };
 
+  const { data: acuan } = useQuery({ ...acuanJPQuery(), enabled: !locked });
+
+  // Jenjang yang kosong atau masih persis sama dengan peraturan ikut dasar JP baru;
+  // yang sudah disesuaikan Sudin tidak ditimpa.
+  const pilihDasar = (dasar: DasarJP) => {
+    setForm((f) => {
+      const beban = { ...f.beban };
+      if (acuan)
+        for (const j of JENJANG)
+          if (
+            !beban[j].length ||
+            (f.dasar_jp && samaBeban(beban[j], bebanResmi(acuan, j, f.dasar_jp)))
+          )
+            beban[j] = bebanResmi(acuan, j, dasar);
+      return {
+        ...f,
+        dasar_jp: dasar,
+        beban,
+        acuan_peraturan: f.acuan_peraturan || acuan?.peraturan || ''
+      };
+    });
+    setErrors((e) => ({
+      ...e,
+      dasar_jp: undefined,
+      acuan_peraturan: undefined,
+      beban_form: undefined
+    }));
+  };
+
   const save = useMutation({
     mutationFn: (body: PeriodePayload) =>
       periode ? updatePeriode(periode.id, body) : createPeriode(body),
@@ -368,6 +429,10 @@ function PeriodeForm({
         : form.jenjang[0];
   const rows = jenjangAktif ? form.beban[jenjangAktif] : [];
   const tingkat = jenjangAktif ? TINGKAT[jenjangAktif] : [];
+  const resmi =
+    acuan && jenjangAktif && form.dasar_jp
+      ? bebanResmi(acuan, jenjangAktif, form.dasar_jp)
+      : undefined;
   const setRows = (next: BebanRow[]) => {
     if (!jenjangAktif) return;
     setForm((f) => ({ ...f, beban: { ...f.beban, [jenjangAktif]: next } }));
@@ -385,7 +450,9 @@ function PeriodeForm({
     ? `Tahun ajaran ${periode.tahun_ajaran}${
         jumlahSekolah.data ? ` · ${jumlahSekolah.data.pagination.total} sekolah` : ''
       }`
-    : `Tahun ajaran ${form.tahun_ajaran}`;
+    : template
+      ? `Parameter disalin dari periode ${template.tahun_ajaran}. Periode ini baru dibuat setelah Anda menyimpannya.`
+      : 'Periode ini baru dibuat setelah Anda menyimpannya.';
 
   const laluProgres = lalu?.progres;
 
@@ -396,12 +463,14 @@ function PeriodeForm({
           href: periode ? `/dashboard/anjab?periode=${periode.id}` : '/dashboard/anjab',
           label: 'Kembali ke Analisis Jabatan'
         }}
-        title='Atur periode & parameter Anjab'
+        title={periode ? 'Atur periode & parameter Anjab' : 'Buat periode Anjab baru'}
         badge={
           periode?.terkunci ? (
             <Badge tone='selesai'>Pembaruan dibuka</Badge>
-          ) : (
+          ) : periode ? (
             <Badge tone='draf'>Draf</Badge>
+          ) : (
+            <Badge tone='draf'>Belum disimpan</Badge>
           )
         }
         description={sub}
@@ -423,7 +492,12 @@ function PeriodeForm({
             <Panel className='flex flex-col gap-5'>
               <PanelTitle>Periode pembaruan data</PanelTitle>
               <div className='grid grid-cols-1 gap-x-5 gap-y-4 md:grid-cols-2'>
-                <Field label='Tahun ajaran' required error={errors.tahun_ajaran}>
+                <Field
+                  label='Tahun ajaran'
+                  required
+                  error={errors.tahun_ajaran}
+                  hint={`Tahun yang dihitung kebutuhan gurunya. Sekarang berjalan ${tahunDefault()}.`}
+                >
                   <TrSelect
                     value={form.tahun_ajaran}
                     disabled={locked || !!periode}
@@ -466,7 +540,7 @@ function PeriodeForm({
             </Panel>
 
             <Panel className='flex flex-col gap-5'>
-              <PanelTitle>Parameter perhitungan (Pergub)</PanelTitle>
+              <PanelTitle>Parameter perhitungan</PanelTitle>
               <div className='grid grid-cols-1 gap-x-5 gap-y-4 md:grid-cols-2'>
                 <Field label='Acuan peraturan' required error={errors.acuan_peraturan}>
                   <TrInput
@@ -474,9 +548,28 @@ function PeriodeForm({
                     value={form.acuan_peraturan}
                     maxLength={200}
                     disabled={locked}
-                    placeholder='Pergub DKI No. … Tahun …'
+                    placeholder='Permendikdasmen No. 13 Tahun 2025'
                     onChange={(e) => set('acuan_peraturan', e.target.value)}
                   />
+                </Field>
+                <Field
+                  label='Dasar JP'
+                  required
+                  error={errors.dasar_jp}
+                  hint='Menentukan JP resmi yang diisikan ke tabel beban.'
+                >
+                  <TrSelect
+                    value={form.dasar_jp}
+                    disabled={locked || !acuan}
+                    invalid={!!errors.dasar_jp}
+                    onChange={(e) => pilihDasar(e.target.value as DasarJP)}
+                  >
+                    <option value='' disabled>
+                      Pilih dasar JP
+                    </option>
+                    <option value='intrakurikuler'>Intrakurikuler saja</option>
+                    <option value='total'>Intrakurikuler + kokurikuler</option>
+                  </TrSelect>
                 </Field>
                 <Field label='Jam wajib mengajar' required error={errors.jam_wajib}>
                   <UnitInput
@@ -564,10 +657,26 @@ function PeriodeForm({
                     onChange={setRows}
                   />
                 )}
+                {!locked && resmi && !samaBeban(rows, resmi) && (
+                  <div className='flex flex-wrap items-center gap-3'>
+                    <p className='text-ink-2 flex-1 text-xs'>
+                      Beban {jenjangAktif} berbeda dari {acuan?.peraturan}.
+                    </p>
+                    <TrButton variant='ghost' size='sm' onClick={() => setRows(resmi)}>
+                      Isi sesuai peraturan
+                    </TrButton>
+                  </div>
+                )}
+                {rows.some((r) => r.pilihan) && (
+                  <p className='text-ink-3 text-xs'>
+                    Mapel pilihan dihitung dari jumlah kelompok belajar yang diisi sekolah, bukan
+                    dari semua rombel.
+                  </p>
+                )}
                 {jenjangAktif === 'SD' && (
                   <p className='text-ink-3 text-xs'>
-                    Kebutuhan Guru Kelas SD dihitung dari jumlah rombel; isi beban untuk mapel lain
-                    (mis. PJOK).
+                    Kebutuhan Guru Kelas SD dihitung dari jumlah rombel; isi beban hanya untuk mapel
+                    yang punya guru sendiri (mis. PJOK).
                   </p>
                 )}
                 {errors.beban_form && (
@@ -719,6 +828,7 @@ function BebanTable({
               <th className='bg-sunken rounded-l-[10px] px-3 py-2.5 text-left font-medium'>
                 Mata pelajaran
               </th>
+              <th className='bg-sunken px-3 py-2.5 text-left font-medium'>Pilihan</th>
               {tingkat.map((t, i) => (
                 <th
                   key={t}
@@ -740,7 +850,7 @@ function BebanTable({
           <tbody>
             {rows.length === 0 && (
               <tr>
-                <td colSpan={tingkat.length + 2} className='text-ink-2 px-3 py-6 text-center'>
+                <td colSpan={tingkat.length + 3} className='text-ink-2 px-3 py-6 text-center'>
                   Belum ada beban JP untuk {jenjang}.
                 </td>
               </tr>
@@ -761,6 +871,23 @@ function BebanTable({
                     />
                   )}
                 </td>
+                <td className='text-ink px-3 py-2'>
+                  {locked ? (
+                    r.pilihan ? (
+                      'Ya'
+                    ) : (
+                      '—'
+                    )
+                  ) : (
+                    <input
+                      type='checkbox'
+                      checked={r.pilihan}
+                      aria-label={`${r.mapel || 'Mapel baru'} adalah mapel pilihan`}
+                      onChange={(e) => update(r.key, { pilihan: e.target.checked })}
+                      className='accent-ink size-4 cursor-pointer'
+                    />
+                  )}
+                </td>
                 {tingkat.map((t, i) => (
                   <td
                     key={t}
@@ -771,7 +898,7 @@ function BebanTable({
                   >
                     {locked ? (
                       r.jp[t] ? (
-                        `${r.jp[t]} JP`
+                        `${r.jp[t].replace('.', ',')} JP`
                       ) : (
                         '—'
                       )
@@ -781,6 +908,7 @@ function BebanTable({
                           type='number'
                           min={0}
                           max={40}
+                          step='any'
                           value={r.jp[t] ?? ''}
                           aria-label={`JP ${r.mapel} ${kelas(t)}`}
                           onChange={(e) =>
@@ -820,7 +948,7 @@ function BebanTable({
           size='sm'
           className='mt-2'
           icon={<Lu.Plus className='size-3.5' />}
-          onClick={() => onChange([...rows, { key: rowKey(), mapel: '', jp: {} }])}
+          onClick={() => onChange([...rows, { key: rowKey(), mapel: '', pilihan: false, jp: {} }])}
         >
           Tambah mapel
         </TrButton>

@@ -7,7 +7,24 @@ export interface Beban {
   jenjang: Jenjang;
   mapel: string;
   tingkat: number;
+  /** JP per rombel per minggu; boleh pecahan (SMK). */
   jp: number;
+  /** Mapel pilihan: dihitung per kelompok belajar, bukan per rombel. */
+  pilihan: boolean;
+}
+
+export type DasarJP = 'intrakurikuler' | 'total';
+
+export interface AcuanJP {
+  peraturan: string;
+  beban: {
+    jenjang: Jenjang;
+    mapel: string;
+    tingkat: number;
+    jp_intrakurikuler: number;
+    jp_total: number;
+    pilihan: boolean;
+  }[];
 }
 
 export interface Progres {
@@ -26,6 +43,8 @@ export interface Periode {
   tanggal_buka: string;
   tanggal_tutup: string;
   acuan_peraturan: string;
+  /** Kosong untuk periode yang dibuat sebelum dasar JP dicatat. */
+  dasar_jp: DasarJP | '';
   jam_wajib: number;
   rasio_sd: number;
   rasio_smp: number;
@@ -44,6 +63,7 @@ export interface PeriodePayload {
   tanggal_buka: string;
   tanggal_tutup: string;
   acuan_peraturan: string;
+  dasar_jp: DasarJP | '';
   jam_wajib: number;
   rasio_sd: number;
   rasio_smp: number;
@@ -64,6 +84,13 @@ export interface Rombel {
   tingkat: number;
   jumlah_rombel: number;
   jumlah_siswa: number;
+}
+
+/** Jumlah kelompok belajar satu mapel pilihan di satu tingkat. */
+export interface Kelompok {
+  mapel: string;
+  tingkat: number;
+  jumlah: number;
 }
 
 export interface Guru {
@@ -129,6 +156,7 @@ export interface AnjabSekolah {
   jumlah_rombel: number;
   jumlah_guru: number;
   rombel?: Rombel[];
+  kelompok?: Kelompok[];
   guru?: Guru[];
   hasil?: Hasil;
   riwayat?: Riwayat[];

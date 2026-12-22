@@ -40,6 +40,14 @@ export const TINGKAT: Record<Jenjang, number[]> = {
 
 export const JENJANG: Jenjang[] = ['SD', 'SMP', 'SMA', 'SMK'];
 
+/** Tingkat pertama yang belum punya JP mapel wajib; aturan yang sama diperiksa backend saat membuka. */
+export function tingkatTanpaBeban(p: Periode): string | undefined {
+  for (const j of p.jenjang)
+    for (const t of TINGKAT[j])
+      if (!p.beban?.some((b) => b.jenjang === j && b.tingkat === t && b.jp > 0 && !b.pilihan))
+        return `${j} ${kelas(t)}`;
+}
+
 /** "31,6" (satu desimal, koma). */
 export const desimal = (n: number) =>
   new Intl.NumberFormat('id-ID', {
@@ -95,7 +103,7 @@ export function StafProgres({ periode, step }: { periode?: Periode; step?: 1 | 2
       note = n === 3 && p ? `${kirim} dari ${p.total} terkirim` : step ? 'Anda' : undefined;
     return { label, state, note };
   });
-  return <ProgressPanel steps={steps} />;
+  return <ProgressPanel title='Tahapan Anjab' steps={steps} />;
 }
 
 /** Badge selisih: Kurang n (tindakan), Sesuai (selesai), Lebih n (diproses). */

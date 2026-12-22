@@ -1,7 +1,9 @@
 import { api, apiDownload, apiPage, toFormData } from '@/lib/api';
 import type {
+  AcuanJP,
   AnjabSekolah,
   ImporHasil,
+  Kelompok,
   Monitoring,
   PendidikRingkas,
   Periode,
@@ -15,6 +17,7 @@ const S = '/api/anjab/sekolah';
 
 /* ---------------------------------------------------------------- Periode (A1–A3, A6) */
 
+export const getAcuanJP = () => api<AcuanJP>('/api/anjab/acuan-jp');
 export const getPeriodeList = () => apiPage<Periode>(P, { per_page: 50 });
 export const getPeriode = (id: string) => api<Periode>(`${P}/${id}`);
 export const createPeriode = (body: PeriodePayload) => api<Periode>(P, { method: 'POST', body });
@@ -68,6 +71,8 @@ export async function getSekolahSemua(periodeId: string): Promise<AnjabSekolah[]
 export const getSekolah = (id: string) => api<AnjabSekolah>(`${S}/${id}`);
 export const updateRombel = (id: string, rombel: Rombel[]) =>
   api<AnjabSekolah>(`${S}/${id}/rombel`, { method: 'PUT', body: { rombel } });
+export const updateKelompok = (id: string, kelompok: Kelompok[]) =>
+  api<AnjabSekolah>(`${S}/${id}/kelompok`, { method: 'PUT', body: { kelompok } });
 export const tambahGuru = (
   id: string,
   body: {

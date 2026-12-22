@@ -90,8 +90,8 @@ export function BerandaSudin() {
       : !p.dibuka_at
         ? 'Periode belum dibuka'
         : p.tanggal_tutup >= hariIni
-          ? 'Masa pembaruan dibuka'
-          : 'Masa pembaruan ditutup';
+          ? 'Sekolah sedang mengisi data'
+          : 'Pengisian data ditutup';
 
   const columns: Column<TugasItem>[] = [
     {

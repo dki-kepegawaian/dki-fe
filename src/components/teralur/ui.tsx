@@ -311,7 +311,7 @@ export function FilterChips<V extends string>({
   return (
     <div className={cn('flex min-w-0 items-center', className)}>
       <div
-        className='bg-sunken relative flex max-w-full items-center gap-0.5 overflow-x-auto rounded-[10px] p-[3px]'
+        className='bg-sunken relative flex max-w-full items-center gap-0.5 overflow-x-auto rounded-[10px] p-[3px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
         role='tablist'
         aria-label={label}
       >

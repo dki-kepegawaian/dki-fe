@@ -186,14 +186,15 @@ async function tahunBebas(api: Api, letak: 'atas' | 'bawah'): Promise<number> {
 }
 
 export const beban = (mapel = 'IPA', jp = 5) =>
-  [7, 8, 9].map((tingkat) => ({ jenjang: 'SMP', mapel, tingkat, jp }));
+  [7, 8, 9].map((tingkat) => ({ jenjang: 'SMP', mapel, tingkat, jp, pilihan: false }));
 
 export const isianPeriode = (tahun: number, ubah: Record<string, unknown> = {}) => ({
   tahun_ajaran: `${tahun}/${tahun + 1}`,
   jenjang: ['SMP'],
   tanggal_buka: tanggal(),
   tanggal_tutup: tanggal(21),
-  acuan_peraturan: 'Pergub uji E2E',
+  acuan_peraturan: 'Peraturan uji E2E',
+  dasar_jp: 'total',
   jam_wajib: 24,
   rasio_sd: 28,
   rasio_smp: 32,

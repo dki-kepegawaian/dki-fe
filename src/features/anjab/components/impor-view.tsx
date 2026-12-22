@@ -30,7 +30,7 @@ import { cn } from '@/lib/utils';
 import { anjabKeys, periodeQuery } from '../api/queries';
 import { bukaPembaruan, downloadTemplat, imporMaster } from '../api/service';
 import type { GalatImpor, ImporHasil, Periode } from '../api/types';
-import { StafProgres, isStaf, unduhCsv } from './shared';
+import { StafProgres, isStaf, tingkatTanpaBeban, unduhCsv } from './shared';
 
 const MAKS = 10 * 1024 * 1024;
 
@@ -166,7 +166,7 @@ function Impor({ periode, canEdit }: { periode: Periode; canEdit: boolean }) {
       ...galat.map((g) => [g.baris, g.lembar, g.kolom, g.nilai, g.masalah])
     ]);
 
-  const tanpaBeban = !periode.beban?.length;
+  const tanpaBeban = tingkatTanpaBeban(periode);
   const sedang = validasi.isPending || simpan.isPending;
 
   return (
@@ -384,10 +384,10 @@ function Impor({ periode, canEdit }: { periode: Periode; canEdit: boolean }) {
         aside={<StafProgres periode={periode} step={periode.terkunci ? undefined : 2} />}
       />
       <ConfirmDialog
-        open={confirmBuka && tanpaBeban}
+        open={confirmBuka && !!tanpaBeban}
         onOpenChange={setConfirmBuka}
         title='Masa pembaruan belum bisa dibuka'
-        consequence='Beban JP per mapel belum diisi. Lengkapi dulu di pengaturan periode, karena kebutuhan guru dihitung dari sana.'
+        consequence={`Beban JP mapel wajib ${tanpaBeban} belum diisi. Lengkapi dulu di pengaturan periode, karena kebutuhan guru dihitung dari sana.`}
         cancelLabel='Tutup'
         confirmLabel='Atur parameter'
         onConfirm={() => router.push(`/dashboard/anjab/periode?id=${periode.id}`)}

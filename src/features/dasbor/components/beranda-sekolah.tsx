@@ -244,7 +244,7 @@ export function BerandaSekolah() {
         <Panel className='flex w-full shrink-0 flex-col gap-3 p-5 xl:w-[340px]'>
           <div className='flex items-center gap-2'>
             <h2 className='text-ink flex-1 text-base leading-[1.4] font-semibold'>
-              Masa pembaruan Anjab
+              Pengisian data Anjab
             </h2>
             {a && <StatusBadge modul='anjab' status={a.status} />}
           </div>
@@ -262,12 +262,13 @@ export function BerandaSekolah() {
             />
           ) : !a ? (
             <p className='text-ink-2 text-[13px] leading-[1.4]'>
-              Belum ada masa pembaruan Analisis Jabatan untuk sekolah Anda.
+              Sudin belum meminta data rombel dan guru dari sekolah Anda.
             </p>
           ) : (
             <>
               <p className='text-ink-2 text-[13px] leading-[1.4]'>
-                Perbarui data analisis jabatan {a.sekolah.nama} sebelum tenggat.
+                Sudin meminta data rombel dan guru {a.sekolah.nama} untuk menghitung kebutuhan guru
+                tahun ajaran {a.tahun_ajaran}.
               </p>
               <dl className='flex gap-8 leading-[1.4]'>
                 <div className='flex flex-col gap-0.5'>

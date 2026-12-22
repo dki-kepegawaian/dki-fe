@@ -3,6 +3,7 @@ import { HalamanAnjab } from '../pages/anjab';
 import {
   KEPALA,
   barisGuru,
+  beban,
   berkasSah,
   buatPeriode,
   dataSekolah,
@@ -26,7 +27,7 @@ test.describe('Analisis Jabatan', () => {
     // Periode contoh: formulir periode baru menyalin parameternya dan memilih tahun sesudahnya.
     const contoh = await buatPeriode(api, {}, 'atas');
     const staf = new HalamanAnjab(await masuk('staf'));
-    await staf.buka('/dashboard/anjab/periode', 'Atur periode & parameter Anjab');
+    await staf.buka('/dashboard/anjab/periode', 'Buat periode Anjab baru');
     const y = Number(contoh.tahun_ajaran.slice(0, 4)) + 1;
     await expect(staf.isian('Tahun ajaran')).toHaveValue(`${y}/${y + 1}`);
     await staf.isian('Tanggal buka pembaruan').fill(tanggal());
@@ -205,6 +206,60 @@ test.describe('Analisis Jabatan', () => {
     expect(p.terkunci).toBe(false);
   });
 
+  test('ANJAB-POS-07 mapel pilihan dihitung per kelompok', { tag: '@api' }, async ({ api }) => {
+    const pilihan = { jenjang: 'SMP', mapel: 'Koding', tingkat: 7, jp: 2.5, pilihan: true };
+    const k = await siapkan(api, { periode: { beban: [...beban(), pilihan] } });
+    const butuh = async () =>
+      (await detail(api, k.id)).hasil.versi_sk.mapel.find(
+        (m: { mapel: string }) => m.mapel === 'Koding'
+      )?.kebutuhan;
+    expect(await butuh()).toBeUndefined();
+    const isi = (mapel: string) => ({ json: { kelompok: [{ mapel, tingkat: 7, jumlah: 10 }] } });
+    await api.ok('operator', 'PUT', `/api/anjab/sekolah/${k.id}/kelompok`, isi('koding'));
+    expect(await butuh()).toBe(2); // 10 × 2,5 = 25 JP / 24
+    await api.gagal('operator', 400, 'PUT', `/api/anjab/sekolah/${k.id}/kelompok`, isi('IPA'));
+  });
+
+  test(
+    'ANJAB-POS-08 JP resmi terisi dan kelompok belajar',
+    { tag: '@regression' },
+    async ({ api, masuk }) => {
+      const periode = await buatPeriode(api, { beban: [], dasar_jp: 'total' });
+      const staf = new HalamanAnjab(await masuk('staf'));
+      await staf.page.goto(`/dashboard/anjab/periode?id=${periode.id}`);
+      const ipa = staf.page.getByLabel('JP Ilmu Pengetahuan Alam Kelas VII', { exact: true });
+      await staf.tombol('Isi sesuai peraturan').click();
+      await expect(ipa).toHaveValue('5');
+      await staf.isian('Dasar JP').selectOption('intrakurikuler');
+      await expect(ipa).toHaveValue('4');
+      // Isian yang sudah disesuaikan tidak ikut berubah saat dasar JP diganti.
+      await ipa.fill('4.5');
+      await staf.isian('Dasar JP').selectOption('total');
+      await expect(ipa).toHaveValue('4.5');
+      await staf.tombol('Simpan parameter').click();
+      await expect(staf.toast('Parameter tersimpan')).toBeVisible();
+      await api.ok('staf', 'POST', `/api/anjab/periode/${periode.id}/buka`);
+
+      const id = await dataSekolah(api, periode.id);
+      const op = new HalamanAnjab(await masuk('operator'));
+      await op.bukaSekolah(id);
+      await op.page
+        .getByLabel('Kelompok belajar Koding dan Kecerdasan Artifisial Kelas VII', { exact: true })
+        .fill('13');
+      await expect(op.tersimpanOtomatis).toBeVisible();
+      const d = await detail(api, id);
+      expect(d.kelompok).toEqual([
+        { mapel: 'Koding dan Kecerdasan Artifisial', tingkat: 7, jumlah: 13 }
+      ]);
+    }
+  );
+
+  test('ANJAB-NEG-10 satu tingkat tanpa beban JP', { tag: '@api' }, async ({ api }) => {
+    const p = await buatPeriode(api, { beban: beban().filter((b) => b.tingkat !== 9) });
+    const galat = await api.gagal('staf', 400, 'POST', `/api/anjab/periode/${p.id}/buka`);
+    expect(galat).toContain('SMP kelas 9');
+  });
+
   test('ANJAB-NEG-02 ubah atau impor sesudah dibuka', { tag: '@api' }, async ({ api }) => {
     const k = await siapkan(api);
     const galat = await api.gagal('staf', 409, 'PUT', `/api/anjab/periode/${k.periode.id}`, {
@@ -290,7 +345,7 @@ test.describe('Analisis Jabatan', () => {
   test('ANJAB-NEG-07 membuat periode kedua', { tag: '@regression' }, async ({ api, masuk }) => {
     await buatPeriode(api);
     const staf = new HalamanAnjab(await masuk('staf'));
-    await staf.buka('/dashboard/anjab', 'Pantau pembaruan data sekolah');
+    await staf.buka('/dashboard/anjab', 'Analisis Jabatan');
     await expect(staf.tombol('Buat periode').or(staf.tautan('Buat periode')).first()).toBeVisible({
       timeout: 3000
     });

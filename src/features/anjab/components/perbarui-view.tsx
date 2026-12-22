@@ -39,8 +39,15 @@ import {
   sekolahListQuery,
   sekolahQuery
 } from '../api/queries';
-import { hapusGuru, kirimPembaruan, tambahGuru, ubahGuru, updateRombel } from '../api/service';
-import type { AnjabSekolah, Guru, Periode, Rombel } from '../api/types';
+import {
+  hapusGuru,
+  kirimPembaruan,
+  tambahGuru,
+  ubahGuru,
+  updateKelompok,
+  updateRombel
+} from '../api/service';
+import type { AnjabSekolah, Guru, Kelompok, Periode, Rombel } from '../api/types';
 import { TINGKAT, desimal, kelas, sisaHari, usePeriodeAktif } from './shared';
 
 /** A4 untuk operator: data Anjab sekolahnya pada periode terbaru. */
@@ -152,6 +159,16 @@ const validRombel = (f: RombelForm) =>
     return Number.isInteger(r) && r >= 0 && r <= 200 && Number.isInteger(s) && s >= 0 && s <= 20000;
   });
 
+/** Jumlah kelompok belajar per `mapel|tingkat`. */
+type KelompokForm = Record<string, string>;
+const kunciKelompok = (mapel: string, tingkat: number) => `${mapel}|${tingkat}`;
+
+const validKelompok = (f: KelompokForm) =>
+  Object.values(f).every((v) => {
+    const n = Number(v || 0);
+    return Number.isInteger(n) && n >= 0 && n <= 200;
+  });
+
 function Perbarui({
   data,
   periode,
@@ -184,6 +201,28 @@ function Perbarui({
   const [hapus, setHapus] = React.useState<Guru | null>(null);
   const [kirimOpen, setKirimOpen] = React.useState(false);
 
+  const pilihan = React.useMemo(
+    () => (periode.beban ?? []).filter((b) => b.jenjang === jenjang && b.pilihan && b.jp > 0),
+    [periode.beban, jenjang]
+  );
+  const mapelPilihan = [...new Set(pilihan.map((b) => b.mapel))];
+  const tingkatPilihan = tingkat.filter((t) => pilihan.some((b) => b.tingkat === t));
+  const [kelompok, setKelompok] = React.useState<KelompokForm>(() =>
+    Object.fromEntries(
+      (data.kelompok ?? []).map((k) => [kunciKelompok(k.mapel, k.tingkat), String(k.jumlah)])
+    )
+  );
+  const [kelompokDirty, setKelompokDirty] = React.useState(false);
+  const toKelompok = React.useCallback(
+    (f: KelompokForm): Kelompok[] =>
+      pilihan.map((b) => ({
+        mapel: b.mapel,
+        tingkat: b.tingkat,
+        jumlah: Number(f[kunciKelompok(b.mapel, b.tingkat)]) || 0
+      })),
+    [pilihan]
+  );
+
   const setDetail = (d: AnjabSekolah) => {
     qc.setQueryData(anjabKeys.detail(id), d);
     void qc.invalidateQueries({ queryKey: [...anjabKeys.sekolah(), 'list'] });
@@ -206,6 +245,22 @@ function Perbarui({
     const t = setTimeout(() => mutateRombel(rombel), 800);
     return () => clearTimeout(t);
   }, [rombel, dirty, mutateRombel]);
+
+  const simpanKelompok = useMutation({
+    mutationFn: (f: KelompokForm) => updateKelompok(id, toKelompok(f)),
+    onSuccess: (d) => {
+      setDetail(d);
+      setKelompokDirty(false);
+      setSavedAt(new Date());
+    },
+    onError: (e) => toast.error('Gagal menyimpan kelompok belajar', { description: e.message })
+  });
+  const mutateKelompok = simpanKelompok.mutate;
+  React.useEffect(() => {
+    if (!kelompokDirty || !validKelompok(kelompok)) return;
+    const t = setTimeout(() => mutateKelompok(kelompok), 800);
+    return () => clearTimeout(t);
+  }, [kelompok, kelompokDirty, mutateKelompok]);
 
   const ubah = useMutation({
     mutationFn: (v: { guru: Guru; mapel_riil: string; jp_riil: number }) =>
@@ -232,11 +287,13 @@ function Perbarui({
   const kirim = useMutation({
     mutationFn: async () => {
       if (dirty) await updateRombel(id, toRombel(rombel));
+      if (kelompokDirty) await updateKelompok(id, toKelompok(kelompok));
       return kirimPembaruan(id);
     },
     onSuccess: (d) => {
       setDetail(d);
       setDirty(false);
+      setKelompokDirty(false);
       setKirimOpen(false);
       void qc.invalidateQueries({ queryKey: anjabKeys.all });
       toast.success('Pembaruan terkirim', {
@@ -379,7 +436,7 @@ function Perbarui({
         back={back ? { href: '/dashboard/anjab', label: 'Kembali ke Analisis Jabatan' } : undefined}
         title='Perbarui rombel & data guru'
         badge={<StatusBadge modul='anjab' status={data.status} />}
-        description={`${data.sekolah.nama} · tenggat ${tgl(data.tenggat)}`}
+        description={`${data.sekolah.nama} · tahun ajaran ${data.tahun_ajaran} · isi sebelum ${tgl(data.tenggat)}. Sudin memakai data ini untuk menghitung kekurangan dan kelebihan guru.`}
       />
       {kembali && data.catatan_sudin && (
         <Callout tone='warning' title='Dikembalikan Sudin: perbaiki lalu kirim ulang'>
@@ -496,6 +553,51 @@ function Perbarui({
               )}
             </Panel>
 
+            {pilihan.length > 0 && (
+              <Panel className='flex flex-col gap-4'>
+                <PanelTitle>Kelompok belajar mapel pilihan</PanelTitle>
+                <p className='text-ink-2 text-[13px]'>
+                  Isi berapa kelompok belajar yang dibuka untuk tiap mapel pilihan. Kosongkan mapel
+                  yang tidak dibuka.
+                </p>
+                <TrTable
+                  rows={mapelPilihan}
+                  rowKey={(m) => m}
+                  columns={[
+                    { key: 'm', header: 'Mata pelajaran', width: 'flex', cell: (m) => m },
+                    ...tingkatPilihan.map((t): Column<string> => ({
+                      key: String(t),
+                      header: kelas(t),
+                      width: 140,
+                      cell: (m) => {
+                        if (!pilihan.some((b) => b.mapel === m && b.tingkat === t)) return '—';
+                        const k = kunciKelompok(m, t);
+                        return editable ? (
+                          <NumCell
+                            label={`Kelompok belajar ${m} ${kelas(t)}`}
+                            value={kelompok[k] ?? ''}
+                            max={200}
+                            onChange={(v) => {
+                              setKelompok((f) => ({ ...f, [k]: v }));
+                              setKelompokDirty(true);
+                            }}
+                          />
+                        ) : (
+                          kelompok[k] || '0'
+                        );
+                      }
+                    }))
+                  ]}
+                />
+                {!validKelompok(kelompok) && (
+                  <p className='text-st-ditolak-fg flex items-center gap-1.5 text-xs'>
+                    <Lu.CircleAlert className='size-3.5' />
+                    Isi bilangan bulat 0–200.
+                  </p>
+                )}
+              </Panel>
+            )}
+
             <Panel className='flex flex-col gap-4'>
               <PanelTitle
                 action={
@@ -530,7 +632,7 @@ function Perbarui({
               {editable && (
                 <div className='flex flex-wrap items-center gap-3 pt-2'>
                   <TableFooter>
-                    {simpanRombel.isPending || ubah.isPending
+                    {simpanRombel.isPending || simpanKelompok.isPending || ubah.isPending
                       ? 'Menyimpan draf…'
                       : savedAt
                         ? `Draf tersimpan otomatis ${jam(savedAt)}`
@@ -541,7 +643,7 @@ function Perbarui({
                     size='lg'
                     className='font-medium'
                     icon={<Lu.Send className='size-4' />}
-                    disabled={!validRombel(rombel)}
+                    disabled={!validRombel(rombel) || !validKelompok(kelompok)}
                     onClick={() => setKirimOpen(true)}
                   >
                     {kembali ? 'Kirim ulang' : 'Kirim pembaruan'}

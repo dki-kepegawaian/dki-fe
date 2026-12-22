@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
 import {
   cariPendidik,
+  getAcuanJP,
   getMonitoring,
   getPeriode,
   getPeriodeList,
@@ -12,6 +13,7 @@ import type { SekolahFilter } from './types';
 
 export const anjabKeys = {
   all: ['anjab'] as const,
+  acuan: () => [...anjabKeys.all, 'acuan-jp'] as const,
   periode: () => [...anjabKeys.all, 'periode'] as const,
   periodeList: () => [...anjabKeys.periode(), 'list'] as const,
   periodeDetail: (id: string) => [...anjabKeys.periode(), 'detail', id] as const,
@@ -22,6 +24,9 @@ export const anjabKeys = {
   detail: (id: string) => [...anjabKeys.sekolah(), 'detail', id] as const,
   pendidik: (sekolahId: string, q: string) => [...anjabKeys.all, 'pendidik', sekolahId, q] as const
 };
+
+export const acuanJPQuery = () =>
+  queryOptions({ queryKey: anjabKeys.acuan(), queryFn: getAcuanJP, staleTime: Infinity });
 
 export const periodeListQuery = () =>
   queryOptions({ queryKey: anjabKeys.periodeList(), queryFn: getPeriodeList });

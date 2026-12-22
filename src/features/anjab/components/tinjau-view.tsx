@@ -206,7 +206,7 @@ function Tinjau({ data }: { data: AnjabSekolah }) {
       <PageTitle
         back={{
           href: `/dashboard/anjab?periode=${data.periode_id}`,
-          label: 'Kembali ke masa pembaruan'
+          label: 'Kembali ke Analisis Jabatan'
         }}
         title='Tinjau hasil Anjab sekolah'
         badge={<StatusBadge modul='anjab' status={data.status} />}
