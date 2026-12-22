@@ -14,7 +14,8 @@ import type {
   MasaKerja,
   PendidikRingkas,
   Pensiun,
-  PensiunStatus
+  PensiunStatus,
+  StatusNikah
 } from '../api/types';
 
 /** TrButton yang berpindah halaman (hindari tombol di dalam tautan). */
@@ -36,6 +37,13 @@ export function tmtLabel(p: Pick<Pensiun, 'tmt_pensiun' | 'jenis'>, panjang = fa
   const t = panjang ? tglPanjang(p.tmt_pensiun) : tgl(p.tmt_pensiun);
   return p.jenis === 'atas_permintaan_sendiri' ? `${t} (atas permintaan sendiri)` : t;
 }
+
+export const STATUS_NIKAH: Record<StatusNikah, string> = {
+  menikah: 'Menikah',
+  belum_menikah: 'Belum menikah',
+  cerai: 'Cerai',
+  pasangan_meninggal: 'Pasangan meninggal'
+};
 
 export const pesanGalat = (e: unknown) =>
   e instanceof ApiError ? e.message : 'Terjadi kesalahan. Coba lagi.';
@@ -87,9 +95,15 @@ const STAF_STEPS = [
   'Unggah SK · Selesai'
 ];
 
+const LANGKAH_BATAL: ProgressStep[] = [
+  { label: 'Diajukan sekolah', state: 'done' },
+  { label: 'Dibatalkan sekolah', state: 'current' }
+];
+
 /** Progres sisi Sudin (P3–P5). */
 export function progresStaf(p: Pensiun, bisaBertindak: boolean): ProgressStep[] {
-  const current: Record<PensiunStatus, number> = {
+  if (p.status === 'dibatalkan') return LANGKAH_BATAL;
+  const current: Record<Exclude<PensiunStatus, 'dibatalkan'>, number> = {
     diajukan: 1,
     perlu_perbaikan: 1,
     terverifikasi: 2,
@@ -102,7 +116,7 @@ export function progresStaf(p: Pensiun, bisaBertindak: boolean): ProgressStep[] 
     const state: ProgressStep['state'] = i < cur ? 'done' : i === cur ? 'current' : 'todo';
     let note: string | undefined;
     if (i === 1 && state === 'current') {
-      label = 'Verifikasi 14 berkas';
+      label = `Verifikasi ${p.jumlah_berkas_wajib} berkas`;
       note = p.status === 'perlu_perbaikan' ? 'Menunggu perbaikan sekolah' : anda;
     }
     if (i === 2)
@@ -122,7 +136,8 @@ export function progresStaf(p: Pensiun, bisaBertindak: boolean): ProgressStep[] 
 }
 
 /** Progres sisi sekolah (P2). */
-export function progresOperator(status: PensiunStatus | 'baru'): ProgressStep[] {
+export function progresOperator(status: PensiunStatus | 'baru', jumlah: number): ProgressStep[] {
+  if (status === 'dibatalkan') return LANGKAH_BATAL;
   const cur = {
     baru: 1,
     diajukan: 2,
@@ -133,7 +148,7 @@ export function progresOperator(status: PensiunStatus | 'baru'): ProgressStep[] 
   }[status];
   const labels: [string, string?][] = [
     ['Pilih guru'],
-    ['Unggah 14 berkas & ajukan', 'Anda'],
+    [`Unggah ${jumlah} berkas & ajukan`, 'Anda'],
     ['Sudin verifikasi berkas'],
     ['Usulan ke BKD', 'Di luar sistem'],
     ['SK terbit · Selesai']

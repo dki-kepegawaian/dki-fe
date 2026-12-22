@@ -81,7 +81,9 @@ const columns: Column<ArsipLog>[] = [
           sub={
             l.aksi === 'mengganti_versi'
               ? `v${l.versi - 1} → v${l.versi}`
-              : [`v${l.versi}`, l.nomor].filter(Boolean).join(' · ')
+              : [`v${l.versi}`, l.keterangan === 'lampiran' && 'lampiran', l.nomor]
+                  .filter(Boolean)
+                  .join(' · ')
           }
           large
         />
@@ -259,7 +261,7 @@ export function ArsipLogView() {
       </Panel>
 
       {q.isError ? (
-        <ErrorState onRetry={() => q.refetch()} />
+        <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
       ) : (
         <TrTable
           columns={columns}

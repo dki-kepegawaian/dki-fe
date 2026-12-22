@@ -54,8 +54,22 @@ function buildUrl(path: string, query?: Query): string {
   return url.toString();
 }
 
+// Batas body server 11 MB (dki-be cmd/main.go), dikurangi sedikit untuk isian lain.
+const MAKS_UNGGAHAN = 11 * 1024 * 1024 - 64 * 1024;
+
 let refreshing: Promise<boolean> | null = null;
 
+/** Tab lain sudah memperbarui sesi bila refresh token di localStorage berganti. */
+async function diperbaruiTabLain(lama: string): Promise<boolean> {
+  for (let i = 0; i < 10; i++) {
+    const kini = getRefreshToken();
+    if (kini && kini !== lama) return true;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  return false;
+}
+
+/** false = sesi memang berakhir. Gangguan jaringan atau server dilempar sebagai ApiError. */
 async function refreshToken(): Promise<boolean> {
   const rt = getRefreshToken();
   if (!rt) return false;
@@ -66,13 +80,17 @@ async function refreshToken(): Promise<boolean> {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refresh_token: rt })
       });
-      if (!res.ok) return false;
+      // Refresh token sekali pakai: 401 bisa berarti tab lain baru saja memakainya.
+      if (res.status === 401) return await diperbaruiTabLain(rt);
+      if (res.status === 403) return false;
+      if (!res.ok) throw new ApiError(res.status, 'Server sedang bermasalah. Coba lagi sebentar.');
       const body = await res.json();
       if (!body?.data?.access_token) return false;
       saveSession(body.data);
       return true;
-    } catch {
-      return false;
+    } catch (e) {
+      if (e instanceof ApiError) throw e;
+      throw new ApiError(0, 'Koneksi ke server terputus. Data Anda tidak hilang.');
     } finally {
       setTimeout(() => (refreshing = null), 0);
     }
@@ -95,6 +113,10 @@ async function rawFetch(path: string, opts: RequestOptions = {}, retry = true): 
 
   let body: BodyInit | undefined;
   if (opts.body instanceof FormData) {
+    let total = 0;
+    for (const v of opts.body.values()) if (v instanceof File) total += v.size;
+    if (total > MAKS_UNGGAHAN)
+      throw new ApiError(413, 'Total berkas melebihi 11 MB. Kompres atau kurangi berkas.');
     body = opts.body;
   } else if (opts.body !== undefined) {
     headers['Content-Type'] = 'application/json';

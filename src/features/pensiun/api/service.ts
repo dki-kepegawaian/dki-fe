@@ -10,7 +10,8 @@ import type {
   PensiunFilter,
   Perkiraan,
   RingkasanPensiun,
-  SkBody
+  SkBody,
+  StatusNikah
 } from './types';
 
 const P = '/api/pensiun';
@@ -27,7 +28,8 @@ export const getPensiun = (id: string) => api<Pensiun>(`${P}/${id}`);
 
 export const getRingkasanPensiun = () => api<RingkasanPensiun>(`${P}/ringkasan`);
 
-export const getPersyaratan = () => api<JenisBerkas[]>(`${P}/persyaratan`);
+export const getPersyaratan = (statusNikah: StatusNikah) =>
+  api<JenisBerkas[]>(`${P}/persyaratan`, { query: { status_nikah: statusNikah } });
 
 export const getPerkiraan = (pendidikId: string) =>
   api<Perkiraan>(`${P}/perkiraan`, { query: { pendidik_id: pendidikId } });
@@ -46,6 +48,9 @@ export const ajukanPensiun = (body: AjukanBody) => api<Pensiun>(P, { method: 'PO
 
 export const perbaikiPensiun = (id: string, berkas: Record<string, string>) =>
   api<Pensiun>(`${P}/${id}/perbaikan`, { method: 'POST', body: { berkas } });
+
+export const batalkanPensiun = (id: string, alasan: string) =>
+  api<Pensiun>(`${P}/${id}/batalkan`, { method: 'POST', body: { alasan } });
 
 export const verifikasiPensiun = (id: string, penilaian: Penilaian[]) =>
   api<Pensiun>(`${P}/${id}/verifikasi`, {

@@ -31,7 +31,7 @@ export function KenaikanPangkatView() {
   return <AntreanKP />;
 }
 
-/** /dashboard/kenaikan-pangkat/[id]: K6 (operator), K3 (staf, diajukan), K5 (staf, diusulkan ke BKD). */
+/** /dashboard/kenaikan-pangkat/[id]: K6 (operator), K3 (staf, diajukan), K5 (staf, diusulkan ke BKD; admin bila guru sudah pindah Sudin). */
 export function DetailKPView({ id }: { id: string }) {
   const me = useMe();
   const peran = peranKP(me.data?.role);
@@ -54,8 +54,9 @@ export function DetailKPView({ id }: { id: string }) {
   return (
     <>
       <Crumb trail={`Kenaikan Pangkat / ${d.nomor}`} />
-      {peran === 'staf' && d.status === 'diusulkan_ke_bkd' ? (
-        <SkKP key={d.id} data={d} />
+      {d.status === 'diusulkan_ke_bkd' &&
+      (peran === 'staf' || (me.data?.role === 'admin' && d.pindah_sudin)) ? (
+        <SkKP key={d.id} data={d} staf={peran === 'staf'} />
       ) : (
         <VerifikasiKP key={`${d.id}-${d.updated_at}`} data={d} role={me.data?.role} />
       )}

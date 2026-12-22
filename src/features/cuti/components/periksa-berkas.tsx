@@ -11,7 +11,6 @@ import { StatusBadge } from '@/components/teralur/status-badge';
 import {
   DetailLayout,
   Field,
-  FieldLabel,
   PageTitle,
   Panel,
   PanelTitle,
@@ -127,8 +126,7 @@ export function PeriksaBerkas({ cuti: c }: { cuti: Cuti }) {
             <Panel className='flex flex-col gap-4'>
               <PanelTitle>Hasil pemeriksaan</PanelTitle>
               <div className='flex flex-col gap-4 sm:flex-row sm:gap-6'>
-                <Field error={err.lengkap} className='sm:w-auto'>
-                  <FieldLabel>Kelengkapan berkas</FieldLabel>
+                <Field label='Kelengkapan berkas' error={err.lengkap} className='sm:w-auto'>
                   <PillRadio
                     invalid={!!err.lengkap}
                     value={lengkap}
@@ -142,8 +140,7 @@ export function PeriksaBerkas({ cuti: c }: { cuti: Cuti }) {
                     ]}
                   />
                 </Field>
-                <Field error={err.terbaca} className='sm:w-auto'>
-                  <FieldLabel>Keterbacaan</FieldLabel>
+                <Field label='Keterbacaan' error={err.terbaca} className='sm:w-auto'>
                   <PillRadio
                     invalid={!!err.terbaca}
                     value={terbaca}

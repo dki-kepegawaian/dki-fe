@@ -43,6 +43,15 @@ export const labelPeriode = (p?: string | Date) => {
   return bulanTahun(new Date(y, (m || 1) - 1, 1));
 };
 
+/** Penjelasan tambahan di bawah nama berkas (slot unggah). */
+export const KETERANGAN_BERKAS: Record<string, string> = {
+  sertifikat_pendidik: 'Belum bersertifikat? Unggah surat keterangan dari kepala sekolah.'
+};
+
+/** Alasan pembatalan atau penolakan BKD, dari riwayat status terakhir. */
+export const alasanAkhir = (d: KenaikanPangkat) =>
+  d.riwayat?.findLast((r) => r.ke_status === d.status)?.catatan;
+
 export const masaKerja = (m?: { tahun: number; bulan: number } | null) =>
   m ? `${m.tahun} th ${m.bulan} bln` : '—';
 
@@ -52,7 +61,19 @@ export function langkahKP(
   peran: 'operator' | 'staf' | 'lain',
   opts: { skMode?: boolean; kirimMode?: boolean } = {}
 ): ProgressStep[] {
-  const urut: Record<KPStatus | 'draf', number> = {
+  if (status === 'dibatalkan')
+    return [
+      { label: 'Diajukan sekolah', state: 'done' },
+      { label: 'Dibatalkan sekolah', state: 'current' }
+    ];
+  if (status === 'ditolak_bkd')
+    return [
+      { label: 'Diajukan sekolah', state: 'done' },
+      { label: 'Verifikasi berkas', state: 'done' },
+      { label: 'Diusulkan ke BKD', note: 'Di luar sistem', state: 'done' },
+      { label: 'Ditolak BKD', state: 'current' }
+    ];
+  const urut: Record<Exclude<KPStatus, 'dibatalkan' | 'ditolak_bkd'> | 'draf', number> = {
     draf: 0,
     diajukan: 1,
     perlu_perbaikan: 1,
@@ -84,12 +105,9 @@ export function langkahKP(
   });
 }
 
+/** Admin hanya memantau, jadi termasuk 'lain'. */
 export const peranKP = (role?: string): 'operator' | 'staf' | 'lain' =>
-  role === 'operator_sekolah'
-    ? 'operator'
-    : role === 'staf_sudin' || role === 'admin'
-      ? 'staf'
-      : 'lain';
+  role === 'operator_sekolah' ? 'operator' : role === 'staf_sudin' ? 'staf' : 'lain';
 
 /** Validasi berkas sisi klien: PDF, maks 2 MB. */
 export function cekPdf(f: File): string | null {

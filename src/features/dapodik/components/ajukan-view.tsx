@@ -22,13 +22,16 @@ import {
 } from '@/components/teralur/ui';
 import { useMe } from '@/features/auth/api/queries';
 import { ApiError } from '@/lib/api';
-import { nip } from '@/lib/format';
+import { angka, nip } from '@/lib/format';
 import { dapodikKeys, pendidikSekolahQuery, sekolahQuery } from '../api/queries';
 import { ajukanTiket } from '../api/service';
 import type { DapodikJenis } from '../api/types';
 import { isJenis, JENIS, LampiranSlot, progresTiket, uraianLabel } from './shared';
 
 const MAKS = 2 * 1024 * 1024;
+// Batas panjang di server (dki-be/modules/dapodik/dto).
+const MAKS_ISIAN = 1000;
+const MAKS_URAIAN = 2000;
 
 interface Slot {
   key: string;
@@ -144,7 +147,12 @@ function AjukanForm({ jenis }: { jenis: DapodikJenis }) {
       if (!pendidikId) e.pendidik_id = 'Pilih PTK yang datanya diperbaiki.';
       wajib('data_diperbaiki', 'Data yang diperbaiki');
     }
+    for (const [k, v] of Object.entries(isian))
+      if (v.trim().length > MAKS_ISIAN)
+        e[k] = `Isian maksimal 1.000 karakter (sekarang ${angka(v.trim().length)}).`;
     if (!uraian.trim()) e.uraian = `${uraianLabel(jenis)} wajib diisi.`;
+    else if (uraian.trim().length > MAKS_URAIAN)
+      e.uraian = `${uraianLabel(jenis)} maksimal 2.000 karakter.`;
     for (const s of slots) {
       const f = files[s.key];
       if (s.required && !f) e[`file_${s.key}`] = `${s.label} wajib diunggah.`;
@@ -231,7 +239,7 @@ function AjukanForm({ jenis }: { jenis: DapodikJenis }) {
                   value={uraian}
                   onChange={(e) => setUraian(e.target.value)}
                   invalid={!!errors.uraian}
-                  maxLength={2000}
+                  maxLength={MAKS_URAIAN}
                 />
               </Field>
             </Panel>

@@ -26,6 +26,7 @@ import { cn } from '@/lib/utils';
 import { kinerjaKeys, pendidikQuery, penilaianQuery, sekolahQuery } from '../api/queries';
 import { buatDokumen, buatDraf, ubahNilai } from '../api/service';
 import type { Nilai, Penilaian, Periode } from '../api/types';
+import { AlasanBukaKembali } from './buka-kembali';
 import {
   desimal,
   hitungNilai,
@@ -67,7 +68,7 @@ function Galat({ error, onRetry }: { error: unknown; onRetry: () => void }) {
         description='Pegawai atau penilaian ini tidak ada atau di luar sekolah Anda.'
       />
     );
-  return <ErrorState onRetry={onRetry} />;
+  return <ErrorState message={(error as Error | null)?.message} onRetry={onRetry} />;
 }
 
 /** /dashboard/kinerja-p3k/[id]/nilai — draf yang sudah ada. */
@@ -141,11 +142,15 @@ function NilaiForm({
   const kosong = PARAMETER.filter((p) => nilai[p.key] === null);
   const operator = me?.role === 'operator_sekolah';
 
+  // Draf yang sudah tersimpan dipakai lagi bila langkah sesudahnya gagal dan diulang.
+  const drafId = React.useRef(penilaian?.id);
   const simpan = async (): Promise<Penilaian> => {
     const isi = Object.fromEntries(Object.entries(nilai).filter(([, v]) => v !== null));
-    return penilaian
-      ? ubahNilai(penilaian.id, isi)
-      : buatDraf({ ...periode, pendidik_id: pegawai.id, nilai: isi });
+    if (drafId.current) return ubahNilai(drafId.current, isi);
+    const r = await buatDraf({ ...periode, pendidik_id: pegawai.id, nilai: isi });
+    drafId.current = r.id;
+    void qc.invalidateQueries({ queryKey: kinerjaKeys.all });
+    return r;
   };
 
   const draf = useMutation({
@@ -196,6 +201,7 @@ function NilaiForm({
         badge={<StatusBadge modul='kinerja_p3k' status='draf' />}
         description={`${pegawai.jabatan} · ${periodeKoma(periode)}`}
       />
+      {penilaian && <AlasanBukaKembali p={penilaian} />}
       <DetailLayout
         main={
           <Panel className='flex flex-col gap-4'>

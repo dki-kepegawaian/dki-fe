@@ -74,6 +74,9 @@ export interface PenilaianRingkas {
   status: KinerjaStatus;
   nilai_akhir: number | null;
   predikat: string;
+  /** Pegawai dinilai di sekolah lamanya; hanya status dan sekolah_nama yang terisi. */
+  di_sekolah_lain: boolean;
+  sekolah_nama: string;
 }
 
 export interface Pegawai {

@@ -57,7 +57,7 @@ export async function getSekolahSemua(periodeId: string): Promise<AnjabSekolah[]
     const res = await apiPage<AnjabSekolah>(S, {
       periode_id: periodeId,
       page,
-      per_page: 100
+      per_page: 1000
     });
     out.push(...res.data);
     if (page >= res.pagination.max_page) break;

@@ -7,14 +7,14 @@ import {
   getPersyaratan,
   getRingkasanPensiun
 } from './service';
-import type { PensiunFilter } from './types';
+import type { PensiunFilter, StatusNikah } from './types';
 
 export const pensiunKeys = {
   all: ['pensiun'] as const,
   list: (f: PensiunFilter) => [...pensiunKeys.all, 'list', f] as const,
   detail: (id: string) => [...pensiunKeys.all, 'detail', id] as const,
   ringkasan: () => [...pensiunKeys.all, 'ringkasan'] as const,
-  persyaratan: () => [...pensiunKeys.all, 'persyaratan'] as const,
+  persyaratan: (s: StatusNikah) => [...pensiunKeys.all, 'persyaratan', s] as const,
   perkiraan: (pendidikId: string) => [...pensiunKeys.all, 'perkiraan', pendidikId] as const
 };
 
@@ -37,10 +37,10 @@ export const ringkasanPensiunQuery = () =>
     queryFn: getRingkasanPensiun
   });
 
-export const persyaratanQuery = () =>
+export const persyaratanQuery = (statusNikah: StatusNikah) =>
   queryOptions({
-    queryKey: pensiunKeys.persyaratan(),
-    queryFn: getPersyaratan,
+    queryKey: pensiunKeys.persyaratan(statusNikah),
+    queryFn: () => getPersyaratan(statusNikah),
     staleTime: Infinity
   });
 

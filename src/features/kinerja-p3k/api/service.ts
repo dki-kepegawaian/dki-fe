@@ -13,6 +13,18 @@ import type {
 export const getPenilaianList = (f: DaftarFilter) =>
   apiPage<Penilaian>('/api/kinerja-p3k', { ...f });
 
+/** Semua halaman daftar penilaian (rekap dan arsip). */
+export async function getPenilaianSemua(
+  f: Omit<DaftarFilter, 'page' | 'per_page'>
+): Promise<Penilaian[]> {
+  const out: Penilaian[] = [];
+  for (let page = 1; ; page++) {
+    const res = await getPenilaianList({ ...f, page, per_page: 1000 });
+    out.push(...res.data);
+    if (page >= res.pagination.max_page) return out;
+  }
+}
+
 export const getRingkasan = (p?: Partial<Periode>) =>
   api<Ringkasan>('/api/kinerja-p3k/ringkasan', { query: { ...p } });
 
@@ -29,6 +41,9 @@ export const ubahNilai = (id: string, nilai: Partial<Nilai>) =>
 
 export const buatDokumen = (id: string) =>
   api<Penilaian>(`/api/kinerja-p3k/${id}/dokumen`, { method: 'POST' });
+
+export const bukaKembali = (id: string, alasan: string) =>
+  api<Penilaian>(`/api/kinerja-p3k/${id}/buka-kembali`, { method: 'POST', body: { alasan } });
 
 export function tetapkanFinal(id: string, berkas: File, ttdJelas: boolean, dataSesuai: boolean) {
   const fd = new FormData();

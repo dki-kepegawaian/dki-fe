@@ -21,11 +21,21 @@ import {
 import { useMe } from '@/features/auth/api/queries';
 import { nip } from '@/lib/format';
 import { kpDetailQuery, kpKeys, kpListQuery } from '../api/queries';
-import { perbaikiKP } from '../api/service';
+import { batalkanKP, perbaikiKP } from '../api/service';
 import type { KenaikanPangkat } from '../api/types';
+import { AlasanDialog } from './alasan-dialog';
 import { BerkasUnggahRow, useSlotBerkas } from './berkas-unggah';
-import { gabung, golPanah, KP_BASE, KPBadge, labelPeriode, langkahKP, tglP } from './shared';
-import { SkTerbit } from './verifikasi-kp';
+import {
+  gabung,
+  golPanah,
+  KETERANGAN_BERKAS,
+  KP_BASE,
+  KPBadge,
+  labelPeriode,
+  langkahKP,
+  tglP
+} from './shared';
+import { AkhirTanpaSk, SkTerbit } from './verifikasi-kp';
 
 function TidakValidBox({ data }: { data: KenaikanPangkat }) {
   const tv = (data.berkas ?? []).filter((b) => b.valid === false);
@@ -77,6 +87,7 @@ function PerbaikanForm({ data }: { data: KenaikanPangkat }) {
           key={b.jenis}
           label={b.label}
           catatan={b.catatan}
+          keterangan={KETERANGAN_BERKAS[b.jenis]}
           slot={slots[b.jenis]}
           onFile={(f) => unggah(b.jenis, f)}
         />
@@ -120,9 +131,51 @@ function ringkasStatus(d: KenaikanPangkat) {
       return 'Menunggu SK dari BKD Provinsi DKI Jakarta (di luar sistem).';
     case 'selesai':
       return `SK ${d.nomor_sk} · TMT ${tglP(d.tmt_pangkat)}. Pangkat sudah diperbarui.`;
+    case 'ditolak_bkd':
+      return 'Usulan ditolak BKD. Guru bisa diusulkan lagi.';
+    case 'dibatalkan':
+      return 'Pengajuan dibatalkan. Guru bisa diajukan lagi.';
     default:
       return '';
   }
+}
+
+function BatalkanPengajuan({ d }: { d: KenaikanPangkat }) {
+  const qc = useQueryClient();
+  const [buka, setBuka] = React.useState(false);
+  const batal = useMutation({
+    mutationFn: (alasan: string) => batalkanKP(d.id, alasan),
+    onSuccess: () => {
+      setBuka(false);
+      qc.invalidateQueries({ queryKey: kpKeys.all });
+      toast.success('Pengajuan kenaikan pangkat dibatalkan', {
+        description: gabung(d.nomor, d.pendidik?.nama)
+      });
+    },
+    onError: (e) => toast.error('Gagal membatalkan pengajuan', { description: e.message })
+  });
+  return (
+    <div className='border-line flex justify-end border-t pt-4'>
+      <TrButton variant='secondary' onClick={() => setBuka(true)}>
+        Batalkan pengajuan
+      </TrButton>
+      <AlasanDialog
+        open={buka}
+        onOpenChange={setBuka}
+        title='Batalkan pengajuan kenaikan pangkat?'
+        items={[
+          { label: 'Pegawai', value: gabung(d.pendidik?.nama, d.nomor) },
+          { label: 'Usulan', value: golPanah(d.golongan_lama, d.golongan_baru) }
+        ]}
+        placeholder='mis. Salah pilih guru.'
+        consequence='Sudin diberi tahu dan guru ini bisa diajukan lagi dengan berkas baru. Pengajuan yang dibatalkan tidak dapat dipulihkan.'
+        confirmLabel='Ya, batalkan pengajuan'
+        loadingText='Membatalkan…'
+        loading={batal.isPending}
+        onConfirm={(alasan) => batal.mutate(alasan)}
+      />
+    </div>
+  );
 }
 
 /** Kartu utama (pengajuan yang sedang dibuka). */
@@ -154,6 +207,8 @@ function FokusCard({ id, crumb }: { id: string; crumb?: boolean }) {
       {d.status !== 'selesai' && d.status !== 'perlu_perbaikan' && (
         <p className='text-ink-2 text-sm leading-[1.5]'>{ringkasStatus(d)}</p>
       )}
+      {(d.status === 'ditolak_bkd' || d.status === 'dibatalkan') && <AkhirTanpaSk data={d} />}
+      {(d.status === 'diajukan' || d.status === 'perlu_perbaikan') && <BatalkanPengajuan d={d} />}
     </Panel>
   );
 }

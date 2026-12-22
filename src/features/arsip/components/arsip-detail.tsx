@@ -10,19 +10,21 @@ import { Badge } from '@/components/teralur/status-badge';
 import {
   DetailLayout,
   ErrorState,
+  FileRow,
   PageTitle,
   Panel,
   SkeletonRows,
   SummaryPanel,
-  TrButton
+  TrButton,
+  formatSize
 } from '@/components/teralur/ui';
 import { useMe } from '@/features/auth/api/queries';
 import { PdfFrame, useObjectUrl } from '@/features/surat/components/shared';
 import { tglJam, tglPanjang } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { arsipDetailQuery, arsipKeys } from '../api/queries';
-import { getBerkas, unduhArsip } from '../api/service';
-import type { Arsip } from '../api/types';
+import { getBerkas, lihatLampiran, unduhArsip, unduhLampiran } from '../api/service';
+import type { Arsip, DokumenRingkas } from '../api/types';
 import { bisaUnggah, kategoriLabel } from './shared';
 
 /** R2 Pratinjau Dokumen Arsip. */
@@ -61,7 +63,9 @@ export function ArsipDetailView({ id }: { id: string }) {
 function Detail({ a }: { a: Arsip }) {
   const { data: me } = useMe();
   const operator = me?.role === 'operator_sekolah';
-  const [versi, setVersi] = React.useState(a.versi_terkini);
+  // null = ikuti versi terkini, termasuk bila versi baru datang sesudah halaman tampil.
+  const [pilihan, setPilihan] = React.useState<number | null>(null);
+  const versi = pilihan ?? a.versi_terkini;
   const v = a.versi?.find((x) => x.versi === versi) ?? a.versi?.[0];
   const terkini = versi === a.versi_terkini;
 
@@ -111,9 +115,6 @@ function Detail({ a }: { a: Arsip }) {
               <h2 className='text-ink min-w-0 flex-1 truncate text-[15px] leading-[1.4] font-semibold'>
                 {v?.dokumen?.nama_asli ?? a.jenis_dokumen}
               </h2>
-              {v?.lampiran && (
-                <span className='text-ink-2 text-xs'>+ lampiran {v.lampiran.nama_asli}</span>
-              )}
               <TrButton
                 icon={<Lu.Download className='size-4' />}
                 loading={mengunduh}
@@ -123,6 +124,7 @@ function Detail({ a }: { a: Arsip }) {
                 Unduh
               </TrButton>
             </div>
+            {v?.lampiran && <Lampiran key={versi} id={a.id} versi={versi} dok={v.lampiran} />}
             <PdfFrame
               url={url}
               title={a.jenis_dokumen}
@@ -196,7 +198,7 @@ function Detail({ a }: { a: Arsip }) {
                           variant='ghost'
                           size='sm'
                           icon={<Lu.Eye className='size-4' />}
-                          onClick={() => setVersi(x.versi)}
+                          onClick={() => setPilihan(x.versi)}
                         >
                           {aktif ? 'Aktif' : 'Lihat'}
                         </TrButton>
@@ -219,5 +221,49 @@ function Detail({ a }: { a: Arsip }) {
         }
       />
     </>
+  );
+}
+
+function Lampiran({ id, versi, dok }: { id: string; versi: number; dok: DokumenRingkas }) {
+  const [sibuk, setSibuk] = React.useState(false);
+  const jalankan = async (fn: () => Promise<void>, gagal: string) => {
+    setSibuk(true);
+    try {
+      await fn();
+    } catch (e) {
+      toast.error(gagal, { description: (e as Error).message });
+    } finally {
+      setSibuk(false);
+    }
+  };
+  return (
+    <FileRow
+      name={dok.nama_asli}
+      meta={`Lampiran · ${formatSize(dok.ukuran)}`}
+      action={
+        <div className='flex flex-wrap items-center gap-1'>
+          <TrButton
+            variant='ghost'
+            size='sm'
+            disabled={sibuk}
+            icon={<Lu.Eye className='size-4' />}
+            onClick={() => jalankan(() => lihatLampiran(id, versi), 'Lampiran gagal dibuka')}
+          >
+            Lihat lampiran
+          </TrButton>
+          <TrButton
+            variant='ghost'
+            size='sm'
+            disabled={sibuk}
+            icon={<Lu.Download className='size-4' />}
+            onClick={() =>
+              jalankan(() => unduhLampiran(id, versi, dok.nama_asli), 'Lampiran gagal diunduh')
+            }
+          >
+            Unduh lampiran
+          </TrButton>
+        </div>
+      }
+    />
   );
 }

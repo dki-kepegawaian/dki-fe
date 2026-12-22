@@ -32,6 +32,9 @@ export function lengkapiTiket(id: string, balasan: string, lampiran: File[]) {
   return api<Tiket>(`/api/dapodik/${id}/lengkapi`, { method: 'POST', body: fd });
 }
 
+export const batalkanTiket = (id: string, alasan: string) =>
+  api<Tiket>(`/api/dapodik/${id}/batalkan`, { method: 'POST', body: { alasan } });
+
 export const tinjauTiket = (id: string, body: TinjauPayload) =>
   api<Tiket>(`/api/dapodik/${id}/tinjau`, { method: 'POST', body });
 
@@ -39,4 +42,4 @@ export const getSekolah = (id: string) => api<SekolahDetail>(`/api/sekolah/${id}
 
 /** PTK di sekolah operator (pilihan untuk "Perbaikan data PTK"). */
 export const getPendidikSekolah = () =>
-  apiPage<PendidikOpsi>('/api/pendidik', { per_page: 100 }).then((r) => r.data);
+  apiPage<PendidikOpsi>('/api/pendidik', { per_page: 1000 }).then((r) => r.data);

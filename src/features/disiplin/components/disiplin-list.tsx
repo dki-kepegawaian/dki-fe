@@ -82,7 +82,7 @@ export function DisiplinListView() {
           <PersonCell name={r.sekolah?.nama ?? '—'} sub={r.jenis_pelanggaran_label} />
         )
     },
-    { key: 'tahap', header: 'Tahap', width: 230, cell: (r) => (r.terkunci ? '••••••' : r.tahap) },
+    { key: 'tahap', header: 'Tahap', width: 230, cell: (r) => (r.terkunci ? 'Terkunci' : r.tahap) },
     {
       key: 'tenggat',
       header: 'Tenggat',
@@ -98,7 +98,7 @@ export function DisiplinListView() {
         r.terkunci ? (
           <Badge tone='menunggu'>
             <Lu.Lock className='size-3' />
-            ••••••
+            Terkunci
           </Badge>
         ) : (
           <StatusBadge modul='disiplin' status={r.status} />
@@ -208,7 +208,7 @@ export function DisiplinListView() {
 
       {list.isError ? (
         <div className='bg-surface border-line rounded-[14px] border'>
-          <ErrorState onRetry={() => void list.refetch()} />
+          <ErrorState message={list.error.message} onRetry={() => void list.refetch()} />
         </div>
       ) : (
         <div className='flex flex-col gap-3'>

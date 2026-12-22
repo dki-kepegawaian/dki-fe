@@ -109,7 +109,8 @@ const CAPAI: Record<Pensiun['status'], number> = {
   perlu_perbaikan: 0,
   terverifikasi: 1,
   diusulkan_ke_bkd: 2,
-  selesai: 4
+  selesai: 4,
+  dibatalkan: -1
 };
 
 /** Stepper horizontal 5 tahap (P6). */
@@ -227,7 +228,8 @@ export function StatusSekolah() {
     : undefined;
   const rows = list.data?.data;
   const sorotan =
-    rows?.find((p) => p.status === 'selesai') ?? rows?.find((p) => p.status !== 'perlu_perbaikan');
+    rows?.find((p) => p.status === 'selesai') ??
+    rows?.find((p) => p.status !== 'perlu_perbaikan' && p.status !== 'dibatalkan');
 
   const columns: Column<Pensiun>[] = [
     { key: 'nomor', header: 'Nomor', width: 160, cell: (p) => p.nomor },
@@ -315,7 +317,7 @@ export function StatusSekolah() {
             <EmptyState
               icon={<Lu.Briefcase className='size-5' />}
               title='Belum ada pengajuan pensiun'
-              description='Ajukan pensiun guru dengan 14 berkas persyaratan. Status dari Sudin muncul di sini.'
+              description='Ajukan pensiun guru dengan berkas persyaratan lengkap. Status dari Sudin muncul di sini.'
               action={
                 <LinkButton
                   href={'/dashboard/pensiun/ajukan'}

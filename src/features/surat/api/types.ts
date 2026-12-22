@@ -92,7 +92,7 @@ export interface SuratBuatPayload {
 
 export type SuratUbahPayload = Omit<SuratBuatPayload, 'jenis' | 'pendidik_id'>;
 
-/** Pendidik hasil cari NIP (GET /api/pendidik). Hanya field yang dipakai layar S2. */
+/** Pendidik hasil pencarian (GET /api/pendidik). Hanya field yang dipakai layar S2. */
 export interface PendidikCari {
   id: string;
   nama: string;
@@ -102,5 +102,6 @@ export interface PendidikCari {
   golongan: string;
   jabatan: string;
   jabatan_dapodik: string;
+  nikki?: string;
   sekolah?: { id: string; nama: string };
 }

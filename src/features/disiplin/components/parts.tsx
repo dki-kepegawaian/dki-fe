@@ -17,7 +17,8 @@ import {
   SummaryPanel,
   TrButton,
   controlCls,
-  formatSize
+  formatSize,
+  panahRadio
 } from '@/components/teralur/ui';
 import {
   Dialog,
@@ -109,7 +110,7 @@ export function Segmented<V extends string>({
   invalid?: boolean;
 }) {
   return (
-    <div className='flex flex-wrap gap-2' role='radiogroup'>
+    <div className='flex flex-wrap gap-2' role='radiogroup' tabIndex={-1} onKeyDown={panahRadio}>
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -118,6 +119,7 @@ export function Segmented<V extends string>({
             type='button'
             role='radio'
             aria-checked={active}
+            tabIndex={active || (!value && o === options[0]) ? 0 : -1}
             onClick={() => onChange(o.value)}
             className={cn(
               'inline-flex cursor-pointer items-center gap-2 rounded-[8px] border px-3.5 py-2 text-[13px] leading-[1.4] transition-colors',
@@ -235,7 +237,12 @@ export function UploadRow({
           meta={`${file.name} · ${formatSize(file.size)} · siap dikirim`}
           action={
             <div className='flex items-center gap-1'>
-              <TrButton variant='ghost' size='sm' onClick={() => ref.current?.click()}>
+              <TrButton
+                variant='ghost'
+                size='sm'
+                aria-label={typeof title === 'string' ? `Ganti ${title}` : undefined}
+                onClick={() => ref.current?.click()}
+              >
                 Ganti
               </TrButton>
               <button
@@ -266,7 +273,12 @@ export function UploadRow({
         <p className='text-ink text-sm font-medium'>{title}</p>
         <p className='text-ink-2 text-xs'>{hint}</p>
       </div>
-      <TrButton variant='secondary' size='sm' onClick={() => ref.current?.click()}>
+      <TrButton
+        variant='secondary'
+        size='sm'
+        aria-label={typeof title === 'string' ? `Pilih file ${title}` : undefined}
+        onClick={() => ref.current?.click()}
+      >
         Pilih file
       </TrButton>
     </div>
@@ -281,7 +293,8 @@ export function DateInput({
   invalid,
   type = 'date',
   max,
-  min
+  min,
+  'aria-label': ariaLabel
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -289,12 +302,14 @@ export function DateInput({
   type?: 'date' | 'datetime-local';
   max?: string;
   min?: string;
+  'aria-label'?: string;
 }) {
   return (
     <div className='relative w-full'>
       <Lu.CalendarDays className='text-ink-2 pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2' />
       <input
         type={type}
+        aria-label={ariaLabel}
         value={value}
         max={max}
         min={min}

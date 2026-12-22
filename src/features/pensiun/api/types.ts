@@ -5,9 +5,12 @@ export type PensiunStatus =
   | 'perlu_perbaikan'
   | 'terverifikasi'
   | 'diusulkan_ke_bkd'
-  | 'selesai';
+  | 'selesai'
+  | 'dibatalkan';
 
 export type JenisPensiun = 'batas_usia' | 'atas_permintaan_sendiri';
+
+export type StatusNikah = 'menikah' | 'belum_menikah' | 'cerai' | 'pasangan_meninggal';
 
 export interface PendidikRingkas {
   id: string;
@@ -70,11 +73,14 @@ export interface Pensiun {
   nomor: string;
   status: PensiunStatus;
   jenis: JenisPensiun;
+  status_nikah: StatusNikah;
   tmt_pensiun: string;
   masa_kerja: MasaKerja | null;
   pendidik?: PendidikRingkas;
   sekolah?: SekolahRingkas;
   jumlah_berkas: number;
+  /** Sesuai status pernikahan. */
+  jumlah_berkas_wajib: number;
   berkas_tidak_valid: number;
   /** Hanya di detail. */
   berkas?: Berkas[];
@@ -126,6 +132,7 @@ export interface PensiunFilter {
 export interface AjukanBody {
   pendidik_id: string;
   jenis: JenisPensiun;
+  status_nikah: StatusNikah;
   tmt_pensiun?: string;
   pernyataan_diperiksa: boolean;
   berkas: Record<string, string>;

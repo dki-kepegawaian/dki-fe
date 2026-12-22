@@ -27,10 +27,10 @@ import {
 import { useMe } from '@/features/auth/api/queries';
 import { tgl } from '@/lib/format';
 import { cutiKeys, cutiListQuery, stafSudinQuery } from '../api/queries';
-import { terimaSuratFisik } from '../api/service';
+import { kembalikanCuti, terimaSuratFisik } from '../api/service';
 import type { Cuti } from '../api/types';
 import { hariIniISO, hariKerjaSejak, jenisLabel } from '../utils';
-import { DateInput, PillRadio, pesanGalat } from './shared';
+import { DateInput, DialogAlasan, PillRadio, pesanGalat } from './shared';
 
 function Cek({
   checked,
@@ -64,11 +64,12 @@ const tglPendek = (d: string) => tgl(d).replace(/ \d{4}$/, '');
 export function TerimaSuratFisik({ preselect }: { preselect?: string }) {
   const qc = useQueryClient();
   const { data: me } = useMe();
-  const list = useQuery(cutiListQuery({ status: 'menunggu_surat_fisik', per_page: 100 }));
+  const list = useQuery(cutiListQuery({ status: 'menunggu_surat_fisik', per_page: 1000 }));
   const staf = useQuery({
     ...stafSudinQuery(),
     enabled: me?.role === 'staf_sudin'
   });
+  const bisaCatat = me?.role === 'staf_sudin'; // peran lain hanya memantau
 
   const [dipilih, setDipilih] = React.useState<Set<string>>(
     () => new Set(preselect ? [preselect] : [])
@@ -82,6 +83,7 @@ export function TerimaSuratFisik({ preselect }: { preselect?: string }) {
   const rows = list.data?.data ?? [];
   const ids = rows.map((r) => r.id);
   const nPilih = ids.filter((i) => dipilih.has(i)).length;
+  const satu = nPilih === 1 ? rows.find((r) => dipilih.has(r.id)) : undefined;
   const semua = rows.length > 0 && nPilih === rows.length;
   const penerimaId = penerima || me?.id || '';
 
@@ -110,6 +112,20 @@ export function TerimaSuratFisik({ preselect }: { preselect?: string }) {
     onError: (e) => toast.error('Gagal menyimpan', { description: pesanGalat(e) })
   });
 
+  const [kembali, setKembali] = React.useState(false);
+  const mutKembali = useMutation({
+    mutationFn: (v: { id: string; catatan: string }) => kembalikanCuti(v.id, v.catatan),
+    onSuccess: (r) => {
+      qc.invalidateQueries({ queryKey: cutiKeys.all });
+      toast.success('Pengajuan dikembalikan', {
+        description: `${r.nomor} · ${r.pendidik?.nama ?? ''} dikembalikan ke sekolah.`
+      });
+      setKembali(false);
+      setDipilih(new Set());
+    },
+    onError: (e) => toast.error('Gagal mengembalikan pengajuan', { description: pesanGalat(e) })
+  });
+
   const toggle = (id: string, v: boolean) =>
     setDipilih((s) => {
       const n = new Set(s);
@@ -125,7 +141,7 @@ export function TerimaSuratFisik({ preselect }: { preselect?: string }) {
     mut.mutate();
   };
 
-  const columns: Column<Cuti>[] = [
+  const kolom: Column<Cuti>[] = [
     {
       key: 'cek',
       header: (
@@ -170,6 +186,7 @@ export function TerimaSuratFisik({ preselect }: { preselect?: string }) {
       cell: (c) => <span className='text-sm'>{tglPendek(c.created_at)}</span>
     }
   ];
+  const columns = bisaCatat ? kolom : kolom.filter((k) => k.key !== 'cek');
 
   return (
     <>
@@ -185,14 +202,14 @@ export function TerimaSuratFisik({ preselect }: { preselect?: string }) {
               <PanelTitle
                 action={
                   <span className='text-ink-2 text-[13px]'>
-                    {rows.length} pengajuan · {nPilih} dipilih
+                    {rows.length} pengajuan{bisaCatat && ` · ${nPilih} dipilih`}
                   </span>
                 }
               >
                 Menunggu surat fisik
               </PanelTitle>
               {list.isError ? (
-                <ErrorState onRetry={() => list.refetch()} />
+                <ErrorState message={list.error.message} onRetry={() => list.refetch()} />
               ) : (
                 <TrTable
                   bare
@@ -211,76 +228,87 @@ export function TerimaSuratFisik({ preselect }: { preselect?: string }) {
               )}
             </Panel>
 
-            <Panel className='flex flex-col gap-4'>
-              <PanelTitle>Catat penerimaan · {nPilih} dipilih</PanelTitle>
-              <div className='flex flex-col gap-4 sm:flex-row'>
-                <Field label='Tanggal diterima' required error={errTanggal}>
-                  <DateInput
-                    value={tanggal}
-                    max={hariIniISO()}
-                    invalid={!!errTanggal}
-                    onChange={(v) => {
-                      setTanggal(v);
-                      setErrTanggal(undefined);
-                    }}
+            {bisaCatat && (
+              <Panel className='flex flex-col gap-4'>
+                <PanelTitle>Catat penerimaan · {nPilih} dipilih</PanelTitle>
+                <div className='flex flex-col gap-4 sm:flex-row'>
+                  <Field label='Tanggal diterima' required error={errTanggal}>
+                    <DateInput
+                      value={tanggal}
+                      max={hariIniISO()}
+                      invalid={!!errTanggal}
+                      onChange={(v) => {
+                        setTanggal(v);
+                        setErrTanggal(undefined);
+                      }}
+                    />
+                  </Field>
+                  <Field label='Penerima' required>
+                    <TrSelect value={penerimaId} onChange={(e) => setPenerima(e.target.value)}>
+                      {me && !staf.data?.data.some((a) => a.id === me.id) && (
+                        <option value={me.id}>{me.name}</option>
+                      )}
+                      {staf.data?.data.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.name}
+                        </option>
+                      ))}
+                    </TrSelect>
+                  </Field>
+                </div>
+                <Field label='Nota dinas kecamatan dilampirkan?'>
+                  <PillRadio
+                    value={nota}
+                    onChange={setNota}
+                    options={[
+                      { value: 'ya', label: 'Ya, ada' },
+                      { value: 'tidak', label: 'Tidak ada' }
+                    ]}
                   />
                 </Field>
-                <Field label='Penerima' required>
-                  <TrSelect value={penerimaId} onChange={(e) => setPenerima(e.target.value)}>
-                    {me && !staf.data?.data.some((a) => a.id === me.id) && (
-                      <option value={me.id}>{me.name}</option>
-                    )}
-                    {staf.data?.data.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.name}
-                      </option>
-                    ))}
-                  </TrSelect>
-                </Field>
-              </div>
-              <Field label='Nota dinas kecamatan dilampirkan?'>
-                <PillRadio
-                  value={nota}
-                  onChange={setNota}
-                  options={[
-                    { value: 'ya', label: 'Ya, ada' },
-                    { value: 'tidak', label: 'Tidak ada' }
-                  ]}
-                />
-              </Field>
-              <div className='flex flex-col gap-1.5'>
-                <Field label='Catatan (opsional)'>
-                  <TrTextarea
-                    rows={2}
-                    maxLength={1000}
-                    value={catatan}
-                    placeholder='Mis. diterima di loket layanan, surat asli lengkap'
-                    onChange={(e) => setCatatan(e.target.value)}
-                  />
-                </Field>
-                <FieldHint>
-                  Jika nota dinas tidak ada, pengajuan tidak dapat ditandai diterima.
-                </FieldHint>
-              </div>
-              <div className='flex flex-wrap items-center justify-end gap-3'>
-                <TrButton
-                  variant='secondary'
-                  disabled={mut.isPending || nPilih === 0}
-                  onClick={() => setDipilih(new Set())}
-                >
-                  Batalkan pilihan
-                </TrButton>
-                <TrButton
-                  disabled={nPilih === 0 || nota !== 'ya'}
-                  loading={mut.isPending}
-                  loadingText='Menyimpan…'
-                  onClick={submit}
-                  icon={<Lu.Check className='size-4' />}
-                >
-                  Tandai diterima ({nPilih})
-                </TrButton>
-              </div>
-            </Panel>
+                <div className='flex flex-col gap-1.5'>
+                  <Field label='Catatan (opsional)'>
+                    <TrTextarea
+                      rows={2}
+                      maxLength={1000}
+                      value={catatan}
+                      placeholder='Mis. diterima di loket layanan, surat asli lengkap'
+                      onChange={(e) => setCatatan(e.target.value)}
+                    />
+                  </Field>
+                  <FieldHint>
+                    Jika nota dinas tidak ada, pengajuan tidak dapat ditandai diterima. Pilih satu
+                    pengajuan untuk mengembalikannya ke sekolah.
+                  </FieldHint>
+                </div>
+                <div className='flex flex-wrap items-center justify-end gap-3'>
+                  <TrButton
+                    variant='secondary'
+                    disabled={mut.isPending || nPilih === 0}
+                    onClick={() => setDipilih(new Set())}
+                  >
+                    Batalkan pilihan
+                  </TrButton>
+                  <TrButton
+                    variant='secondary'
+                    disabled={mut.isPending || !satu}
+                    onClick={() => setKembali(true)}
+                    icon={<Lu.ArrowLeft className='size-4' />}
+                  >
+                    Kembalikan ke sekolah
+                  </TrButton>
+                  <TrButton
+                    disabled={nPilih === 0 || nota !== 'ya'}
+                    loading={mut.isPending}
+                    loadingText='Menyimpan…'
+                    onClick={submit}
+                    icon={<Lu.Check className='size-4' />}
+                  >
+                    Tandai diterima ({nPilih})
+                  </TrButton>
+                </div>
+              </Panel>
+            )}
           </>
         }
         aside={
@@ -316,6 +344,24 @@ export function TerimaSuratFisik({ preselect }: { preselect?: string }) {
             />
           </>
         }
+      />
+      <DialogAlasan
+        key={satu?.id}
+        open={kembali && !!satu}
+        onOpenChange={setKembali}
+        title='Kembalikan pengajuan ke sekolah?'
+        items={[
+          { label: 'Nomor', value: satu?.nomor },
+          { label: 'Guru', value: satu?.pendidik?.nama },
+          { label: 'Sekolah', value: satu?.sekolah?.nama }
+        ]}
+        label='Catatan untuk sekolah'
+        placeholder='Mis. nota dinas kecamatan belum dilampirkan'
+        consequence='Status menjadi Perlu Perbaikan. Sekolah bisa mengirim ulang tanpa mengganti berkas digital.'
+        confirmLabel='Ya, kembalikan'
+        loadingText='Mengirim…'
+        loading={mutKembali.isPending}
+        onKirim={(catatan) => satu && mutKembali.mutate({ id: satu.id, catatan })}
       />
     </>
   );

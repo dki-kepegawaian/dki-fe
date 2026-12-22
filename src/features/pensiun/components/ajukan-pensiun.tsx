@@ -1,6 +1,6 @@
 'use client';
 
-// P1 Buat Pengajuan Pensiun (pilih guru) + P2 Unggah 14 Berkas Pensiun (operator sekolah).
+// P1 Buat Pengajuan Pensiun (pilih guru) + P2 Unggah Berkas Pensiun (operator sekolah).
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
@@ -12,6 +12,7 @@ import { Badge } from '@/components/teralur/status-badge';
 import {
   Callout,
   DetailLayout,
+  EmptyState,
   Field,
   FieldHint,
   PageTitle,
@@ -22,14 +23,15 @@ import {
   SummaryPanel,
   TrButton,
   TrCheckbox,
-  TrInput
+  TrInput,
+  TrSelect
 } from '@/components/teralur/ui';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { useMe } from '@/features/auth/api/queries';
 import { nip, tglPanjang } from '@/lib/format';
 import { cariPendidikQuery, pensiunKeys, perkiraanQuery, persyaratanQuery } from '../api/queries';
 import { ajukanPensiun } from '../api/service';
-import type { JenisBerkas, Perkiraan } from '../api/types';
+import type { JenisBerkas, Perkiraan, StatusNikah } from '../api/types';
 import { UnggahSlot, useUnggahBerkas } from './berkas-unggah';
 import {
   KelompokTitle,
@@ -39,7 +41,8 @@ import {
   masaKerjaLabel,
   pangkatGol,
   pesanGalat,
-  progresOperator
+  progresOperator,
+  STATUS_NIKAH
 } from './shared';
 
 const inisial = (nama: string) =>
@@ -60,7 +63,7 @@ function useDebounced<T>(v: T, ms = 350) {
   return d;
 }
 
-/* ---------------------------------------------------------------- Dialog 14 berkas */
+/* ---------------------------------------------------------------- Dialog daftar berkas */
 
 function DaftarBerkasDialog({
   open,
@@ -107,10 +110,17 @@ function DaftarBerkasDialog({
 
 interface Pilihan {
   perkiraan: Perkiraan;
+  statusNikah: StatusNikah;
   aps: boolean;
   /** YYYY-MM untuk pensiun atas permintaan sendiri (TMT selalu tanggal 1). */
   bulanAps: string;
 }
+
+/** Bulan paling awal untuk TMT: bulan depan, karena TMT (tanggal 1) harus di masa depan. */
+const bulanDepan = () => {
+  const [t, b] = hariIni().split('-').map(Number);
+  return b === 12 ? `${t + 1}-01` : `${t}-${String(b + 1).padStart(2, '0')}`;
+};
 
 function KartuGuru({ d, sekolah }: { d: Perkiraan; sekolah?: string | null }) {
   const p = d.pendidik;
@@ -166,18 +176,20 @@ function LangkahGuru({
   const [dipilih, setPendidikId] = React.useState(pilihan?.perkiraan.pendidik.id ?? '');
   const [lihat, setLihat] = React.useState(false);
   const [touched, setTouched] = React.useState(false);
-  const search = useDebounced(q.replace(/\s/g, '').trim());
+  const search = useDebounced(/^[\d\s]+$/.test(q) ? q.replace(/\s/g, '') : q.trim());
   const cari = useQuery(cariPendidikQuery(dipilih ? '' : search));
   // NIP lengkap yang cocok persis → langsung terpilih.
   const pendidikId = dipilih || cari.data?.find((p) => p.nip && p.nip === search)?.id || '';
   const perkiraan = useQuery(perkiraanQuery(pendidikId));
-  const persyaratan = useQuery(persyaratanQuery());
+  const persyaratan = useQuery(persyaratanQuery(pilihan?.statusNikah ?? 'menikah'));
+  const jumlah = persyaratan.data?.length ?? 14;
 
   React.useEffect(() => {
     if (!perkiraan.data) return;
     if (pilihan?.perkiraan.pendidik.id === perkiraan.data.pendidik.id) return;
     onPilih({
       perkiraan: perkiraan.data,
+      statusNikah: 'menikah',
       aps: perkiraan.data.kendala.length > 0,
       bulanAps: ''
     });
@@ -185,9 +197,11 @@ function LangkahGuru({
 
   const d = pilihan?.perkiraan.pendidik.id === pendidikId ? pilihan.perkiraan : undefined;
   const sudahAda = d?.pengajuan_nomor;
+  const bukanPns = d && d.pendidik.status_kepegawaian !== 'PNS';
   const bisaBup = d && d.kendala.length === 0 && d.tmt_pensiun_bup;
-  const apsValid = pilihan?.aps && /^\d{4}-\d{2}$/.test(pilihan.bulanAps);
-  const siap = !!d && !sudahAda && (pilihan?.aps ? apsValid : bisaBup);
+  const apsValid =
+    pilihan?.aps && /^\d{4}-\d{2}$/.test(pilihan.bulanAps) && pilihan.bulanAps >= bulanDepan();
+  const siap = !!d && !sudahAda && !bukanPns && (pilihan?.aps ? apsValid : bisaBup);
 
   const hasil = !pendidikId && search.length >= 3 ? cari.data : undefined;
   let nipError: string | undefined;
@@ -217,7 +231,6 @@ function LangkahGuru({
                 <TrInput
                   value={q}
                   invalid={!!nipError}
-                  inputMode='numeric'
                   placeholder='Cari NIP atau nama guru'
                   className='pl-11'
                   onBlur={() => setTouched(true)}
@@ -267,8 +280,36 @@ function LangkahGuru({
                   <Callout tone='warning' title='Guru ini sudah punya pengajuan pensiun'>
                     Nomor {d.pengajuan_nomor}. Pantau statusnya di daftar pensiun.
                   </Callout>
+                ) : bukanPns ? (
+                  <Callout tone='warning' title='Guru ini tidak bisa diajukan pensiun'>
+                    <ul className='list-disc pl-4'>
+                      {d.kendala.map((k) => (
+                        <li key={k}>{k}</li>
+                      ))}
+                    </ul>
+                  </Callout>
                 ) : (
                   <>
+                    <Field
+                      label='Status pernikahan'
+                      required
+                      hint='Menentukan berkas yang wajib diunggah.'
+                      className='sm:max-w-[320px]'
+                    >
+                      <TrSelect
+                        value={pilihan?.statusNikah}
+                        onChange={(e) =>
+                          pilihan &&
+                          onPilih({ ...pilihan, statusNikah: e.target.value as StatusNikah })
+                        }
+                      >
+                        {Object.entries(STATUS_NIKAH).map(([v, l]) => (
+                          <option key={v} value={v}>
+                            {l}
+                          </option>
+                        ))}
+                      </TrSelect>
+                    </Field>
                     {d.kendala.length > 0 && (
                       <Callout tone='warning' title='Belum bisa diajukan dengan batas usia'>
                         <ul className='list-disc pl-4'>
@@ -288,13 +329,19 @@ function LangkahGuru({
                         <Field
                           label='TMT pensiun'
                           required
+                          error={
+                            pilihan.bulanAps && !apsValid
+                              ? 'Pilih bulan depan atau sesudahnya.'
+                              : undefined
+                          }
                           hint='TMT selalu tanggal 1 pada bulan yang dipilih.'
                           className='sm:max-w-[320px]'
                         >
                           <TrInput
                             type='month'
                             value={pilihan.bulanAps}
-                            min={hariIni().slice(0, 7)}
+                            min={bulanDepan()}
+                            invalid={!!pilihan.bulanAps && !apsValid}
                             onChange={(e) => onPilih({ ...pilihan, bulanAps: e.target.value })}
                           />
                         </Field>
@@ -311,7 +358,7 @@ function LangkahGuru({
                 className='text-action inline-flex cursor-pointer items-center gap-2 px-2 py-1.5 text-sm font-medium hover:underline'
               >
                 <Lu.Files className='size-4' />
-                Lihat {persyaratan.data?.length ?? 14} berkas yang dibutuhkan
+                Lihat {jumlah} berkas yang dibutuhkan
               </button>
               <div className='flex-1' />
               <LinkButton href='/dashboard/pensiun' variant='secondary'>
@@ -339,12 +386,12 @@ function LangkahGuru({
           <ProgressPanel
             steps={[
               {
-                label: 'Guru siapkan 14 berkas',
+                label: `Guru siapkan ${jumlah} berkas`,
                 note: 'Di luar sistem',
                 state: 'done'
               },
               { label: 'Pilih guru', note: 'Anda', state: 'current' },
-              { label: 'Unggah 14 berkas & ajukan', state: 'todo' },
+              { label: `Unggah ${jumlah} berkas & ajukan`, state: 'todo' },
               { label: 'Sudin verifikasi berkas', state: 'todo' },
               {
                 label: 'Usulan ke BKD hingga SK terbit',
@@ -361,11 +408,19 @@ function LangkahGuru({
 
 /* ---------------------------------------------------------------- Langkah 2 */
 
-function LangkahBerkas({ pilihan, onKembali }: { pilihan: Pilihan; onKembali: () => void }) {
+function LangkahBerkas({
+  pilihan,
+  unggahan,
+  onKembali
+}: {
+  pilihan: Pilihan;
+  unggahan: ReturnType<typeof useUnggahBerkas>;
+  onKembali: () => void;
+}) {
   const router = useRouter();
   const qc = useQueryClient();
-  const persyaratan = useQuery(persyaratanQuery());
-  const { slots, pick, ids, uploading } = useUnggahBerkas();
+  const persyaratan = useQuery(persyaratanQuery(pilihan.statusNikah));
+  const { slots, pick, ids, uploading } = unggahan;
   const [periksa, setPeriksa] = React.useState(false);
   const d = pilihan.perkiraan;
   const list = persyaratan.data ?? [];
@@ -379,9 +434,11 @@ function LangkahBerkas({ pilihan, onKembali }: { pilihan: Pilihan; onKembali: ()
       ajukanPensiun({
         pendidik_id: d.pendidik.id,
         jenis: pilihan.aps ? 'atas_permintaan_sendiri' : 'batas_usia',
+        status_nikah: pilihan.statusNikah,
         tmt_pensiun: pilihan.aps ? tmt : undefined,
         pernyataan_diperiksa: periksa,
-        berkas: ids
+        // Status pernikahan bisa berubah setelah mengunggah: kirim hanya berkas yang diminta.
+        berkas: Object.fromEntries(list.map((j) => [j.kode, ids[j.kode]]))
       }),
     onSuccess: (p) => {
       qc.invalidateQueries({ queryKey: pensiunKeys.all });
@@ -397,7 +454,7 @@ function LangkahBerkas({ pilihan, onKembali }: { pilihan: Pilihan; onKembali: ()
     <>
       <KembaliButton onClick={onKembali} />
       <PageTitle
-        title='Unggah 14 berkas pensiun'
+        title={`Unggah ${total} berkas pensiun`}
         description={`Langkah 2 dari 2 · ${d.pendidik.nama}`}
       />
       <DetailLayout
@@ -479,6 +536,7 @@ function LangkahBerkas({ pilihan, onKembali }: { pilihan: Pilihan; onKembali: ()
               items={[
                 { label: 'Nama', value: d.pendidik.nama },
                 { label: 'Pangkat/gol.', value: pangkatGol(d.pendidik) },
+                { label: 'Status pernikahan', value: STATUS_NIKAH[pilihan.statusNikah] },
                 {
                   label: 'TMT pensiun',
                   value: pilihan.aps
@@ -487,7 +545,7 @@ function LangkahBerkas({ pilihan, onKembali }: { pilihan: Pilihan; onKembali: ()
                 }
               ]}
             />
-            <ProgressPanel steps={progresOperator('baru')} />
+            <ProgressPanel steps={progresOperator('baru', total)} />
           </>
         }
       />
@@ -511,21 +569,44 @@ function KembaliButton({ onClick }: { onClick: () => void }) {
 /* ---------------------------------------------------------------- Halaman */
 
 export function AjukanPensiun() {
+  const { data: me } = useMe();
   const [step, setStep] = React.useState<1 | 2>(1);
   const [pilihan, setPilihan] = React.useState<Pilihan | null>(null);
+  // Berkas disimpan di sini supaya tidak hilang saat kembali ke langkah 1.
+  const unggahan = useUnggahBerkas();
+  const [pemilik, setPemilik] = React.useState('');
   const onPilih = React.useCallback((p: Pilihan | null) => setPilihan(p), []);
   const pindah = (s: 1 | 2) => {
     setStep(s);
     window.scrollTo({ top: 0 });
   };
+  const lanjut = () => {
+    const id = pilihan?.perkiraan.pendidik.id ?? '';
+    if (id !== pemilik) unggahan.kosongkan();
+    setPemilik(id);
+    pindah(2);
+  };
+  if (!me) return <TrPage crumb='Pensiun / Buat pengajuan'>{null}</TrPage>;
+  if (me.role !== 'operator_sekolah')
+    return (
+      <TrPage crumb='Pensiun / Buat pengajuan'>
+        <Panel>
+          <EmptyState
+            icon={<Lu.Lock className='size-5' />}
+            title='Tidak punya akses'
+            description='Pengajuan pensiun diisi oleh Operator Sekolah.'
+          />
+        </Panel>
+      </TrPage>
+    );
   return (
     <TrPage
       crumb={step === 1 ? 'Pensiun / Buat pengajuan' : 'Pensiun / Buat pengajuan / Unggah berkas'}
     >
       {step === 2 && pilihan ? (
-        <LangkahBerkas pilihan={pilihan} onKembali={() => pindah(1)} />
+        <LangkahBerkas pilihan={pilihan} unggahan={unggahan} onKembali={() => pindah(1)} />
       ) : (
-        <LangkahGuru pilihan={pilihan} onPilih={onPilih} onLanjut={() => pindah(2)} />
+        <LangkahGuru pilihan={pilihan} onPilih={onPilih} onLanjut={lanjut} />
       )}
     </TrPage>
   );

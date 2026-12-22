@@ -10,7 +10,7 @@ import { BerandaSekolah } from './beranda-sekolah';
 import { BerandaSudin } from './beranda-sudin';
 
 export function BerandaView() {
-  const { data: me, isPending, isError, refetch } = useMe();
+  const { data: me, isPending, isError, error, refetch } = useMe();
 
   if (isPending)
     return (
@@ -21,7 +21,7 @@ export function BerandaView() {
   if (isError || !me)
     return (
       <TrPage crumb='Beranda'>
-        <ErrorState onRetry={() => refetch()} />
+        <ErrorState message={error?.message} onRetry={() => refetch()} />
       </TrPage>
     );
 

@@ -233,9 +233,9 @@ function GuruCard({ g, role }: { g: Guru; role?: string }) {
         >
           Lihat arsip · {ringkas.data?.total ?? '…'} dokumen
         </TrButton>
-        {kelolaSurat && g.nip && (
+        {kelolaSurat && (
           <Link
-            href={`/dashboard/surat/baru?jenis=tunjangan&nip=${g.nip}`}
+            href={`/dashboard/surat/baru?jenis=tunjangan&nip=${encodeURIComponent(g.nip || g.nama)}`}
             className='bg-surface border-line text-ink hover:bg-sunken inline-flex items-center gap-2 rounded-[10px] border px-[18px] py-2.5 text-sm leading-[1.4] font-medium'
           >
             <Lu.ExternalLink className='size-4' />
@@ -373,7 +373,7 @@ function DaftarArsip({
         </Field>
       </div>
       {q.isError ? (
-        <ErrorState onRetry={() => q.refetch()} />
+        <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
       ) : (
         <TrTable
           columns={columns}

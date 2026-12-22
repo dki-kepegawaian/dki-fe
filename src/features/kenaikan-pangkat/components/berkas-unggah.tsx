@@ -40,13 +40,15 @@ export function BerkasUnggahRow({
   label,
   slot,
   onFile,
-  catatan
+  catatan,
+  keterangan
 }: {
   label: string;
   slot: SlotBerkas | undefined;
   onFile: (f: File) => void;
   /** Catatan Sudin (perbaikan). */
   catatan?: string;
+  keterangan?: string;
 }) {
   const { input, open, dropProps } = useFilePick(onFile);
   const s = slot ?? {};
@@ -70,6 +72,7 @@ export function BerkasUnggahRow({
           size='sm'
           className='px-4 py-2 text-[15px]'
           icon={<Lu.Upload className='size-4' />}
+          aria-label={`Unggah ulang ${label}`}
           onClick={open}
         >
           Unggah ulang
@@ -99,7 +102,7 @@ export function BerkasUnggahRow({
           <Lu.Eye className='size-4' />
           Lihat
         </button>
-        <TrButton variant='ghost' size='sm' onClick={open}>
+        <TrButton variant='ghost' size='sm' aria-label={`Ganti ${label}`} onClick={open}>
           Ganti
         </TrButton>
       </div>
@@ -122,6 +125,7 @@ export function BerkasUnggahRow({
         ) : (
           <p className='text-ink-2 text-xs'>PDF, maks. 2 MB · seret file atau pilih</p>
         )}
+        {keterangan && <p className='text-ink-2 text-xs'>{keterangan}</p>}
       </div>
       <TrButton
         variant='secondary'
@@ -129,6 +133,7 @@ export function BerkasUnggahRow({
         className='px-4 py-2 text-[15px]'
         loading={s.uploading}
         loadingText='Mengunggah…'
+        aria-label={`Pilih file ${label}`}
         onClick={open}
       >
         Pilih file

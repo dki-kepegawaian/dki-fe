@@ -1,4 +1,4 @@
-import { api, apiBlob, apiDownload, apiPage, toFormData } from '@/lib/api';
+import { api, apiBlob, apiDownload, apiOpen, apiPage, toFormData } from '@/lib/api';
 import type {
   AkunOpsi,
   Arsip,
@@ -20,6 +20,14 @@ export const getRingkasan = (pendidikId: string) =>
   api<ArsipRingkasan>('/api/arsip/ringkasan', {
     query: { pendidik_id: pendidikId }
   });
+
+/** Buka lampiran satu versi di tab baru (dicatat "melihat"). */
+export const lihatLampiran = (id: string, versi: number) =>
+  apiOpen(`/api/arsip/${id}/unduh`, { inline: 1, versi, lampiran: 1 });
+
+/** Unduh lampiran satu versi (dicatat "mengunduh"). */
+export const unduhLampiran = (id: string, versi: number, nama: string) =>
+  apiDownload(`/api/arsip/${id}/unduh`, nama, { versi, lampiran: 1 });
 
 /** Isi berkas untuk pratinjau (dicatat "melihat"). */
 export const getBerkas = (id: string, versi?: number) =>
@@ -71,7 +79,7 @@ export const cariGuru = (search: string, sekolahId?: string) =>
 export const getGuru = (id: string) => api<Guru>(`/api/pendidik/${id}`);
 
 export const getSekolahOpsi = () =>
-  apiPage<SekolahOpsi>('/api/sekolah', { per_page: 100 }).then((r) => r.data);
+  apiPage<SekolahOpsi>('/api/sekolah', { per_page: 1000 }).then((r) => r.data);
 
 export const getAkunOpsi = () =>
-  apiPage<AkunOpsi>('/api/akun', { per_page: 100 }).then((r) => r.data);
+  apiPage<AkunOpsi>('/api/akun', { per_page: 1000 }).then((r) => r.data);

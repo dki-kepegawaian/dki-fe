@@ -44,7 +44,11 @@ function Keterangan({ p }: { p: Pensiun }) {
         </span>
       );
     case 'terverifikasi':
-      return <span className={`${base} text-ink-2`}>Berkas {p.jumlah_berkas}/14 valid</span>;
+      return (
+        <span className={`${base} text-ink-2`}>
+          Berkas {p.jumlah_berkas}/{p.jumlah_berkas_wajib} valid
+        </span>
+      );
     case 'diusulkan_ke_bkd':
       return <span className={`${base} text-ink-2`}>Dikirim ke BKD {tgl(p.tanggal_kirim)}</span>;
     case 'selesai':
@@ -53,8 +57,14 @@ function Keterangan({ p }: { p: Pensiun }) {
           SK pensiun diterima {tanpaTahun(p.tanggal_sk ?? p.selesai_at)}
         </span>
       );
+    case 'dibatalkan':
+      return <span className={`${base} text-ink-2`}>Dibatalkan sekolah</span>;
     default:
-      return <span className={`${base} text-ink-2`}>Berkas {p.jumlah_berkas}/14 terunggah</span>;
+      return (
+        <span className={`${base} text-ink-2`}>
+          Berkas {p.jumlah_berkas}/{p.jumlah_berkas_wajib} terunggah
+        </span>
+      );
   }
 }
 
@@ -157,7 +167,7 @@ export function AntreanPensiun() {
     <>
       <PageTitle
         title='Antrean Pensiun'
-        description={`Pengajuan pensiun guru${w ? ` ${w}` : ''} · 14 berkas per pengajuan`}
+        description={`Pengajuan pensiun guru${w ? ` ${w}` : ''}`}
         action={
           <TrButton
             variant='secondary'

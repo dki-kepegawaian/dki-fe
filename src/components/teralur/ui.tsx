@@ -530,33 +530,43 @@ export function ErrorState({
 export function FieldLabel({
   children,
   required,
-  htmlFor
+  htmlFor,
+  id
 }: {
   children: React.ReactNode;
   required?: boolean;
   htmlFor?: string;
+  id?: string;
 }) {
   return (
-    <label htmlFor={htmlFor} className='text-ink text-sm leading-[1.4] font-medium'>
+    <label id={id} htmlFor={htmlFor} className='text-ink text-sm leading-[1.4] font-medium'>
       {children}
       {required && <span className='text-st-ditolak-fg'> *</span>}
     </label>
   );
 }
 
-export function FieldError({ children }: { children?: React.ReactNode }) {
+export function FieldError({ children, id }: { children?: React.ReactNode; id?: string }) {
   if (!children) return null;
   return (
-    <p className='text-st-ditolak-fg flex items-center gap-1.5 text-xs leading-[1.4]'>
+    <p
+      id={id}
+      role='alert'
+      className='text-st-ditolak-fg flex items-center gap-1.5 text-xs leading-[1.4]'
+    >
       <Lu.CircleAlert className='size-3.5 shrink-0' />
       {children}
     </p>
   );
 }
 
-export function FieldHint({ children }: { children?: React.ReactNode }) {
+export function FieldHint({ children, id }: { children?: React.ReactNode; id?: string }) {
   if (!children) return null;
-  return <p className='text-ink-3 text-xs leading-[1.4]'>{children}</p>;
+  return (
+    <p id={id} className='text-ink-3 text-xs leading-[1.4]'>
+      {children}
+    </p>
+  );
 }
 
 export const controlCls = (invalid?: boolean) =>
@@ -581,11 +591,47 @@ export function Field({
   children: React.ReactNode;
   className?: string;
 }) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const uid = React.useId();
+  const [idIsian, setIdIsian] = React.useState<string>();
+  const idLabel = `${uid}-label`;
+  const idKet = `${uid}-ket`;
+  const adaKet = !!(error || hint);
+  const galat = !!error;
+
+  // Isian bisa berada di dalam komponen apa pun, jadi label dan galat dihubungkan lewat DOM.
+  // Tanpa isian teks (unggah berkas, kartu pilihan), pembungkusnya menjadi grup berlabel.
+  React.useEffect(() => {
+    const el = ref.current?.querySelector<HTMLElement>(
+      'input:not([type=file]):not([type=hidden]), select, textarea'
+    );
+    if (el && !el.id) el.id = `${uid}-isian`;
+    setIdIsian(el?.id);
+    if (!el) return;
+    if (adaKet) el.setAttribute('aria-describedby', idKet);
+    else if (el.getAttribute('aria-describedby') === idKet) el.removeAttribute('aria-describedby');
+    if (galat) el.setAttribute('aria-invalid', 'true');
+    else el.removeAttribute('aria-invalid');
+  });
+
   return (
-    <div className={cn('flex w-full flex-col gap-1.5', className)}>
-      {label && <FieldLabel required={required}>{label}</FieldLabel>}
+    <div
+      ref={ref}
+      role={label && !idIsian ? 'group' : undefined}
+      aria-labelledby={label && !idIsian ? idLabel : undefined}
+      className={cn('flex w-full flex-col gap-1.5', className)}
+    >
+      {label && (
+        <FieldLabel id={idLabel} htmlFor={idIsian} required={required}>
+          {label}
+        </FieldLabel>
+      )}
       {children}
-      {error ? <FieldError>{error}</FieldError> : <FieldHint>{hint}</FieldHint>}
+      {error ? (
+        <FieldError id={idKet}>{error}</FieldError>
+      ) : (
+        <FieldHint id={idKet}>{hint}</FieldHint>
+      )}
     </div>
   );
 }
@@ -654,6 +700,19 @@ export function TrCheckbox({
   );
 }
 
+/** Tombol panah memindahkan pilihan di dalam radiogroup (pola WAI-ARIA). */
+export function panahRadio(e: React.KeyboardEvent<HTMLElement>) {
+  const arah = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+  if (!arah) return;
+  const semua = [...e.currentTarget.querySelectorAll<HTMLElement>('[role=radio]:not(:disabled)')];
+  const i = semua.indexOf(document.activeElement as HTMLElement);
+  if (i < 0) return;
+  e.preventDefault();
+  const tuju = semua[(i + arah + semua.length) % semua.length];
+  tuju.focus();
+  tuju.click();
+}
+
 /** Pilihan radio berbentuk kartu (keputusan, jenis, dsb.). */
 export function ChoiceCards<V extends string>({
   options,
@@ -667,7 +726,12 @@ export function ChoiceCards<V extends string>({
   className?: string;
 }) {
   return (
-    <div className={cn('flex flex-col gap-2', className)} role='radiogroup'>
+    <div
+      className={cn('flex flex-col gap-2', className)}
+      role='radiogroup'
+      tabIndex={-1}
+      onKeyDown={panahRadio}
+    >
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -676,6 +740,7 @@ export function ChoiceCards<V extends string>({
             type='button'
             role='radio'
             aria-checked={active}
+            tabIndex={active || (!value && o === options[0]) ? 0 : -1}
             onClick={() => onChange(o.value)}
             className={cn(
               'flex w-full cursor-pointer items-start gap-3 rounded-[12px] border px-4 py-3 text-left transition-colors',

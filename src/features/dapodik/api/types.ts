@@ -7,7 +7,7 @@ export type DapodikJenis =
   | 'perbaikan_data_ptk'
   | 'lainnya';
 
-export type DapodikStatus = 'baru' | 'perlu_info_tambahan' | 'selesai';
+export type DapodikStatus = 'baru' | 'perlu_info_tambahan' | 'selesai' | 'dibatalkan';
 
 export interface SekolahRingkas {
   id: string;

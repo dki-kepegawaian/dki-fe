@@ -62,7 +62,10 @@ const MODUL_STATUS: Record<string, string> = { kinerja: 'kinerja_p3k' };
 function RiwayatLayanan({ p }: { p: Pendidik }) {
   const riwayat = useQuery(riwayatLayananQuery(p.nip || p.nama));
   // Dicari dengan NIP bila ada (unik); tanpa NIP dicari nama, lalu disaring nama persis.
-  const items = (riwayat.data?.data ?? []).filter((r) => !!p.nip || r.pegawai === p.nama);
+  const items = (riwayat.data?.data ?? []).filter(
+    // Kasus disiplin bersifat rahasia dan hanya dibuka dari modulnya.
+    (r) => r.modul !== 'disiplin' && (!!p.nip || r.pegawai === p.nama)
+  );
   return (
     <Panel className='flex flex-col gap-3 p-5'>
       <h2 className='text-ink text-base leading-[1.4] font-semibold'>Riwayat layanan</h2>

@@ -3,6 +3,7 @@
 // DS1 Laporkan Dugaan Pelanggaran (operator sekolah).
 
 import { useQuery } from '@tanstack/react-query';
+import { useMe } from '@/features/auth/api/queries';
 import { useRouter } from 'next/navigation';
 import * as React from 'react';
 import { toast } from 'sonner';
@@ -16,7 +17,9 @@ import {
   DialogTitle
 } from '@/components/ui/dialog';
 import {
+  Callout,
   DetailLayout,
+  EmptyState,
   Field,
   InfoGrid,
   PageTitle,
@@ -135,6 +138,11 @@ function PegawaiPicker({
           />
         </div>
       )}
+      {value?.status_kepegawaian === 'KKI' && (
+        <Callout tone='warning' title='Pegawai ini tidak bisa dilaporkan di sini'>
+          Sikap Disiplin hanya untuk ASN (PNS dan PPPK).
+        </Callout>
+      )}
     </div>
   );
 }
@@ -145,6 +153,7 @@ type Errors = Partial<
 
 export function LaporForm() {
   const router = useRouter();
+  const { data: me } = useMe();
   const [pegawai, setPegawai] = React.useState<PendidikCari | null>(null);
   const [jenis, setJenis] = React.useState('');
   const [uraian, setUraian] = React.useState('');
@@ -174,6 +183,8 @@ export function LaporForm() {
   const submit = () => {
     const e: Errors = {};
     if (!pegawai) e.pegawai = 'Pilih pegawai terlapor.';
+    else if (pegawai.status_kepegawaian === 'KKI')
+      e.pegawai = 'Pilih pegawai berstatus PNS atau PPPK.';
     if (!jenis) e.jenis = 'Pilih jenis dugaan pelanggaran.';
     if (!uraian.trim()) e.uraian = 'Uraikan fakta yang tercatat.';
     const isi = kronologi.filter((k) => k.tanggal || k.kejadian.trim());
@@ -195,6 +206,17 @@ export function LaporForm() {
       bukti_pendukung: pendukung
     });
   };
+
+  if (me && me.role !== 'operator_sekolah')
+    return (
+      <Panel>
+        <EmptyState
+          icon={<Lu.Lock className='size-5' />}
+          title='Tidak punya akses'
+          description='Laporan dugaan pelanggaran diisi oleh Operator Sekolah.'
+        />
+      </Panel>
+    );
 
   return (
     <div className='flex w-full flex-col gap-5'>
@@ -243,6 +265,7 @@ export function LaporForm() {
                     <div key={i} className='flex items-start gap-2'>
                       <div className='w-[150px] shrink-0 sm:w-[170px]'>
                         <DateInput
+                          aria-label={`Tanggal kejadian ${i + 1}`}
                           value={k.tanggal}
                           max={hariIni()}
                           onChange={(v) => setBaris(i, { tanggal: v })}
@@ -251,6 +274,7 @@ export function LaporForm() {
                       <TrInput
                         value={k.kejadian}
                         placeholder='Kejadian'
+                        aria-label={`Kejadian ${i + 1}`}
                         onChange={(e) => setBaris(i, { kejadian: e.target.value })}
                       />
                       <button
@@ -325,6 +349,7 @@ export function LaporForm() {
                   <TrButton
                     variant='secondary'
                     size='sm'
+                    aria-label='Pilih file bukti pendukung lain'
                     onClick={() => pendukungRef.current?.click()}
                   >
                     Pilih file
@@ -377,9 +402,8 @@ export function LaporForm() {
               Simpan PIN akses status kasus
             </DialogTitle>
             <DialogDescription className='text-ink-2 text-[13px] leading-[1.5]'>
-              Laporan <span className='text-ink font-medium'>{hasilPin?.nomor}</span> sudah
-              diterima Sudin. Status laporan disamarkan dan seluruh berkas hanya dapat diakses oleh
-              Sudin.
+              Laporan <span className='text-ink font-medium'>{hasilPin?.nomor}</span> sudah diterima
+              Sudin. Status laporan disamarkan dan seluruh berkas hanya dapat diakses oleh Sudin.
             </DialogDescription>
           </DialogHeader>
           <div className='bg-sunken border-line flex flex-col items-center gap-2 rounded-[12px] border p-4 text-center'>

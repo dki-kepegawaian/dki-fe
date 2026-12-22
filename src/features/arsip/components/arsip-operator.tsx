@@ -29,6 +29,8 @@ import { ArsipGuruView } from './arsip-guru';
 import { KATEGORI, kategoriLabel } from './shared';
 
 const LANGKAH = 8;
+/** Batas per_page server; selebihnya dicari lewat kata kunci. */
+const MAKS_TAMPIL = 1000;
 
 /** /dashboard/arsip: operator sekolah → H4, peran lain → R1. */
 export function ArsipView() {
@@ -139,6 +141,15 @@ function ArsipOperator({ sekolahNama }: { sekolahNama: string }) {
       <PageTitle
         title='Arsip dokumen'
         description={`${sekolahNama}${q.data ? ` · ${total} dokumen final` : ''}`}
+        action={
+          <Link
+            href='/dashboard/arsip/baru'
+            className='bg-action text-on-action hover:bg-action-hover inline-flex items-center gap-2 rounded-[10px] px-[18px] py-2.5 text-sm leading-[1.4] font-medium'
+          >
+            <Lu.Upload className='size-4' />
+            Arsipkan dokumen
+          </Link>
+        }
       />
       <div className='flex w-full flex-col gap-3 lg:flex-row lg:items-center'>
         <div className='relative w-full lg:w-[420px]'>
@@ -146,6 +157,7 @@ function ArsipOperator({ sekolahNama }: { sekolahNama: string }) {
           <TrInput
             value={cari}
             onChange={(e) => setCari(e.target.value)}
+            aria-label='Cari dokumen'
             placeholder='Cari nama dokumen, nomor, atau nama guru'
             className='py-2.5 pl-10 text-sm'
           />
@@ -178,7 +190,7 @@ function ArsipOperator({ sekolahNama }: { sekolahNama: string }) {
       </div>
 
       {q.isError ? (
-        <ErrorState onRetry={() => q.refetch()} />
+        <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
       ) : (
         <>
           {/* Desktop: tabel (H4) */}
@@ -224,7 +236,7 @@ function ArsipOperator({ sekolahNama }: { sekolahNama: string }) {
             Menampilkan {shown} dari {total} dokumen · hanya dokumen final yang diarsipkan
           </TableFooter>
           <div className='flex-1' />
-          {shown < total && (
+          {shown < Math.min(total, MAKS_TAMPIL) && (
             <TrButton
               variant='secondary'
               className='max-md:text-action max-md:border-0 max-md:bg-transparent max-md:px-0'

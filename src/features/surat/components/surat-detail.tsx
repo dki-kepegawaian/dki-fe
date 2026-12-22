@@ -498,7 +498,7 @@ function MenungguLain({ currentId }: { currentId: string }) {
         Surat lain yang menunggu tanda tangan
       </h2>
       {q.isError ? (
-        <ErrorState onRetry={() => q.refetch()} />
+        <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
       ) : (
         <TrTable
           columns={lainColumns}

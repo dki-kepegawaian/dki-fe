@@ -38,12 +38,6 @@ export const batalkanSurat = (id: string, alasan: string) =>
 export const serahkanSurat = (id: string) =>
   api<Surat>(`/api/surat/${id}/serahkan`, { method: 'POST' });
 
-/** Cari guru dari NIP (spasi diabaikan). Mengutamakan NIP yang persis sama. */
-export async function cariGuruNip(nip: string): Promise<PendidikCari | null> {
-  const q = nip.replace(/\s/g, '');
-  const res = await apiPage<PendidikCari>('/api/pendidik', {
-    search: q,
-    per_page: 5
-  });
-  return res.data.find((p) => p.nip === q) ?? (res.data.length === 1 ? res.data[0] : null);
-}
+/** Cari guru dari NIP (tanpa spasi) atau nama; pemilihannya di formulir. */
+export const cariGuru = (q: string) =>
+  apiPage<PendidikCari>('/api/pendidik', { search: q, per_page: 20 }).then((r) => r.data);

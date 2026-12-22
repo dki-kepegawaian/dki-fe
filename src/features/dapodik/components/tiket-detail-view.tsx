@@ -29,8 +29,9 @@ import { ApiError } from '@/lib/api';
 import { tgl, tglJam } from '@/lib/format';
 import { statusDef } from '@/lib/status';
 import { cn } from '@/lib/utils';
+import { DialogAlasan } from '@/features/cuti/components/shared';
 import { dapodikKeys, ringkasanQuery, tiketQuery } from '../api/queries';
-import { lengkapiTiket, tinjauTiket } from '../api/service';
+import { batalkanTiket, lengkapiTiket, tinjauTiket } from '../api/service';
 import type { Tiket } from '../api/types';
 import {
   isianItems,
@@ -38,6 +39,7 @@ import {
   LampiranList,
   LampiranSlot,
   progresTiket,
+  tiketFinal,
   uraianLabel
 } from './shared';
 
@@ -60,7 +62,7 @@ export function TiketDetailView({ id }: { id: string }) {
         description='Tiket ini tidak ada atau di luar wilayah kerja Anda.'
       />
     ) : (
-      <ErrorState onRetry={() => q.refetch()} />
+      <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
     );
   const t = q.data!;
   return (
@@ -75,7 +77,7 @@ export function TiketDetailView({ id }: { id: string }) {
       {me.role === 'operator_sekolah' ? (
         <StatusTiket t={t} />
       ) : (
-        <ProsesTiket t={t} bisaTinjau={me.role === 'staf_sudin' || me.role === 'admin'} />
+        <ProsesTiket t={t} bisaTinjau={me.role === 'staf_sudin'} />
       )}
     </>
   );
@@ -106,12 +108,22 @@ function IsiPermintaan({ t }: { t: Tiket }) {
   );
 }
 
+function TiketBatal({ t }: { t: Tiket }) {
+  if (t.status !== 'dibatalkan') return null;
+  const h = t.riwayat?.find((r) => r.ke_status === 'dibatalkan');
+  return (
+    <Callout tone='neutral' title='Tiket dibatalkan sekolah'>
+      {h && `${h.catatan} · ${h.oleh_nama}, ${tglJam(h.created_at)}`}
+    </Callout>
+  );
+}
+
 function ProsesTiket({ t, bisaTinjau }: { t: Tiket; bisaTinjau: boolean }) {
   return (
     <>
       <PageTitle
         back={{ href: '/dashboard/dapodik', label: 'Kembali ke antrean tiket' }}
-        title={`Tinjau tiket ${t.nomor}`}
+        title={`${bisaTinjau && t.status === 'baru' ? 'Tinjau tiket' : 'Tiket'} ${t.nomor}`}
         badge={<StatusBadge modul='dapodik' status={t.status} />}
         description={`${jenisLabel(t.jenis)} · ${t.sekolah?.nama ?? ''}`}
       />
@@ -125,6 +137,7 @@ function ProsesTiket({ t, bisaTinjau }: { t: Tiket; bisaTinjau: boolean }) {
                 {t.permintaan_info}
               </Callout>
             )}
+            <TiketBatal t={t} />
             {t.status === 'selesai' && (
               <Panel className='flex flex-col gap-3'>
                 <PanelTitle>Catatan penyelesaian</PanelTitle>
@@ -207,7 +220,7 @@ function Keputusan({ t }: { t: Tiket }) {
       <PanelTitle>Keputusan</PanelTitle>
       <div className='flex flex-col gap-2'>
         <p className='text-ink text-sm leading-[1.4] font-medium'>Kelengkapan informasi</p>
-        <div className='flex flex-wrap gap-2' role='radiogroup'>
+        <div className='flex flex-wrap gap-2' role='radiogroup' aria-label='Kelengkapan informasi'>
           {opsi.map((o) => {
             const active = keputusan === o.value;
             return (
@@ -336,18 +349,63 @@ function StatusTiket({ t }: { t: Tiket }) {
         title={lengkapi ? 'Lengkapi tiket Dapodik' : 'Status tiket Dapodik'}
         description={`${t.sekolah?.nama ?? ''} · ${perlu} tiket perlu info tambahan`}
         action={
-          <TrButton
-            variant='secondary'
-            icon={<Lu.Plus className='size-4' />}
-            onClick={() => router.push('/dashboard/dapodik')}
-          >
-            Buat tiket baru
-          </TrButton>
+          <>
+            {!tiketFinal(t) && <BatalkanTiket t={t} />}
+            <TrButton
+              variant='secondary'
+              icon={<Lu.Plus className='size-4' />}
+              onClick={() => router.push('/dashboard/dapodik')}
+            >
+              Buat tiket baru
+            </TrButton>
+          </>
         }
       />
       <DetailLayout
         main={<TiketCard t={t} />}
         aside={<ProgressPanel steps={progresTiket(t, 'operator')} />}
+      />
+    </>
+  );
+}
+
+function BatalkanTiket({ t }: { t: Tiket }) {
+  const qc = useQueryClient();
+  const [buka, setBuka] = React.useState(false);
+  const m = useMutation({
+    mutationFn: (alasan: string) => batalkanTiket(t.id, alasan),
+    onSuccess: (r) => {
+      qc.invalidateQueries({ queryKey: dapodikKeys.all });
+      setBuka(false);
+      toast.success('Tiket dibatalkan', { description: `${r.nomor} · ${jenisLabel(r.jenis)}` });
+    },
+    onError: (e) =>
+      toast.error('Tiket gagal dibatalkan', {
+        description: e instanceof ApiError ? e.message : undefined
+      })
+  });
+  return (
+    <>
+      <TrButton
+        variant='secondary'
+        icon={<Lu.X className='size-4' />}
+        onClick={() => setBuka(true)}
+      >
+        Batalkan tiket
+      </TrButton>
+      <DialogAlasan
+        open={buka}
+        onOpenChange={setBuka}
+        title='Batalkan tiket ini?'
+        items={[{ label: 'Tiket', value: `${t.nomor} · ${jenisLabel(t.jenis)}` }]}
+        label='Alasan pembatalan'
+        placeholder='Mis. salah memilih jenis layanan'
+        consequence='Tiket tidak bisa dilanjutkan lagi. Kirim tiket baru bila layanan masih diperlukan.'
+        confirmLabel='Ya, batalkan tiket'
+        loadingText='Membatalkan…'
+        danger
+        loading={m.isPending}
+        onKirim={(alasan) => m.mutate(alasan)}
       />
     </>
   );
@@ -383,6 +441,8 @@ function TiketCard({ t }: { t: Tiket }) {
           Admin Dapodik Sudin meninjau tiket ini paling lambat {tgl(t.tenggat)}.
         </Callout>
       )}
+
+      <TiketBatal t={t} />
 
       {t.status === 'selesai' && (
         <div className='bg-sunken flex flex-col gap-2 rounded-[12px] p-4'>

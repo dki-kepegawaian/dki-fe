@@ -5,7 +5,9 @@ export type KPStatus =
   | 'perlu_perbaikan'
   | 'terverifikasi'
   | 'diusulkan_ke_bkd'
-  | 'selesai';
+  | 'selesai'
+  | 'ditolak_bkd'
+  | 'dibatalkan';
 
 export interface PendidikRingkas {
   id: string;
@@ -68,6 +70,8 @@ export interface KenaikanPangkat {
   golongan_baru: string;
   pendidik?: PendidikRingkas;
   sekolah?: SekolahRingkas;
+  /** Hanya di detail: guru sekarang di Sudin lain, SK dicatat admin. */
+  pindah_sudin: boolean;
   jumlah_berkas: number;
   berkas_tidak_valid: number;
   /** Hanya di detail. */

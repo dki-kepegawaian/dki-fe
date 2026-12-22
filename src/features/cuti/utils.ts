@@ -76,6 +76,11 @@ const URUTAN: StatusCuti[] = ['diajukan', 'menunggu_surat_fisik', 'diproses_sudi
 
 /** Progres 5 langkah layar staf (C3/C5) dan detail. */
 export function progresCuti(status: StatusCuti, staf: boolean): ProgressStep[] {
+  if (status === 'dibatalkan')
+    return [
+      { label: 'Diajukan sekolah', state: 'done' },
+      { label: 'Dibatalkan sekolah', state: 'done' }
+    ];
   const anda = staf ? 'Anda' : undefined;
   const selesai = status === 'disetujui' || status === 'ditolak';
   const pos = selesai ? 4 : status === 'perlu_perbaikan' ? 1 : URUTAN.indexOf(status) + 1;

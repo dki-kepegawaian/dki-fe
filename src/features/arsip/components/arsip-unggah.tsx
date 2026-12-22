@@ -16,9 +16,12 @@ import {
   PageTitle,
   Panel,
   PanelTitle,
+  PersonCell,
   ProgressPanel,
+  RowLink,
   SkeletonRows,
   SummaryPanel,
+  TableFooter,
   TrButton,
   TrCheckbox,
   TrInput,
@@ -29,7 +32,13 @@ import {
 import { useMe } from '@/features/auth/api/queries';
 import { nip, tgl } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { arsipKeys, arsipListQuery, guruQuery, ringkasanQuery } from '../api/queries';
+import {
+  arsipKeys,
+  arsipListQuery,
+  cariGuruQuery,
+  guruQuery,
+  ringkasanQuery
+} from '../api/queries';
 import { unggahArsip, versiBaru } from '../api/service';
 import type { ArsipKategori, Guru } from '../api/types';
 import { KATEGORI, cekBerkas, kategoriLabel } from './shared';
@@ -62,13 +71,7 @@ export function ArsipUnggahView() {
           back={{ href: '/dashboard/arsip', label: 'Kembali ke arsip' }}
           title='Arsipkan dokumen'
         />
-        <Panel>
-          <EmptyState
-            icon={<Lu.UserSearch className='size-5' />}
-            title='Pilih guru terlebih dahulu'
-            description='Cari guru di halaman arsip, lalu pilih Arsipkan dokumen.'
-          />
-        </Panel>
+        <PilihGuru />
       </TrPage>
     );
   if (guru.isError)
@@ -89,6 +92,68 @@ export function ArsipUnggahView() {
     <TrPage crumb={`Surat & Arsip / ${guru.data.nama} / Arsipkan dokumen`}>
       <ArsipUnggahForm g={guru.data} arsipAwal={sp.get('arsip') ?? ''} />
     </TrPage>
+  );
+}
+
+/** Pilih pemilik dokumen; operator hanya melihat guru sekolahnya. */
+function PilihGuru() {
+  const { data: me } = useMe();
+  const [cari, setCari] = React.useState('');
+  const [q, setQ] = React.useState('');
+  React.useEffect(() => {
+    const t = setTimeout(() => setQ(cari.trim()), 350);
+    return () => clearTimeout(t);
+  }, [cari]);
+  const hasil = useQuery(cariGuruQuery(q, me?.sekolah_id ?? ''));
+  const rows = hasil.data?.data ?? [];
+  return (
+    <Panel className='flex flex-col gap-4'>
+      <PanelTitle>Pilih guru</PanelTitle>
+      <Field label='Cari guru'>
+        <TrInput
+          value={cari}
+          onChange={(e) => setCari(e.target.value)}
+          placeholder='NIP atau nama guru'
+        />
+      </Field>
+      {hasil.isError ? (
+        <ErrorState message={hasil.error.message} onRetry={() => hasil.refetch()} />
+      ) : hasil.isLoading ? (
+        <SkeletonRows columns={2} rows={3} />
+      ) : rows.length === 0 ? (
+        <EmptyState
+          icon={<Lu.UserSearch className='size-5' />}
+          title={hasil.data ? 'Guru tidak ditemukan' : 'Pilih guru terlebih dahulu'}
+          description={
+            hasil.data
+              ? 'Periksa ejaan nama atau NIP, lalu cari lagi.'
+              : 'Ketik nama atau NIP pemilik dokumen.'
+          }
+        />
+      ) : (
+        <>
+          <ul className='border-line flex flex-col rounded-[12px] border'>
+            {rows.map((g) => (
+              <li
+                key={g.id}
+                className='border-line flex items-center gap-3 border-t px-4 py-3 first:border-t-0'
+              >
+                <PersonCell
+                  name={g.nama}
+                  sub={[nip(g.nip), g.sekolah?.nama].filter(Boolean).join(' · ')}
+                  large
+                />
+                <div className='flex-1' />
+                <RowLink href={`/dashboard/arsip/baru?guru=${g.id}`}>Pilih</RowLink>
+              </li>
+            ))}
+          </ul>
+          <TableFooter>
+            Menampilkan {rows.length} dari {hasil.data?.pagination.total} guru
+          </TableFooter>
+        </>
+      )}
+    </Panel>
   );
 }
 
@@ -211,7 +276,7 @@ function ArsipUnggahForm({ g, arsipAwal }: { g: Guru; arsipAwal: string }) {
   const { data: me } = useMe();
   const operator = me?.role === 'operator_sekolah';
   const ringkas = useQuery(ringkasanQuery(g.id));
-  const daftar = useQuery(arsipListQuery({ pendidik_id: g.id, per_page: 100 }));
+  const daftar = useQuery(arsipListQuery({ pendidik_id: g.id, per_page: 1000 }));
   const opsiVersi = (daftar.data?.data ?? []).filter((a) => !(operator && a.sumber_modul));
 
   const [berkas, setBerkas] = React.useState<File | null>(null);
@@ -250,6 +315,7 @@ function ArsipUnggahForm({ g, arsipAwal }: { g: Guru; arsipAwal: string }) {
           }),
     onSuccess: (a) => {
       qc.invalidateQueries({ queryKey: arsipKeys.all });
+      qc.setQueryData(arsipKeys.detail(a.id), a);
       toast.success(versiMode ? `Versi ${a.versi_terkini} tersimpan` : 'Dokumen diarsipkan', {
         description: `${a.jenis_dokumen} · ${a.pendidik_nama}`
       });

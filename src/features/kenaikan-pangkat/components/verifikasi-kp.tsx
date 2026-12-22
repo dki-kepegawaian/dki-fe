@@ -25,7 +25,19 @@ import { cn } from '@/lib/utils';
 import { kpKeys } from '../api/queries';
 import { verifikasiKP } from '../api/service';
 import type { BerkasKP, KenaikanPangkat } from '../api/types';
-import { formatMb, gabung, KP_BASE, KPBadge, langkahKP, pangkatGol, peranKP, tglP } from './shared';
+import {
+  alasanAkhir,
+  formatMb,
+  gabung,
+  KP_BASE,
+  KPBadge,
+  langkahKP,
+  pangkatGol,
+  peranKP,
+  tglP
+} from './shared';
+
+const MAKS_ALASAN = 1000;
 
 type Nilai = Record<string, { valid: boolean | null; catatan: string }>;
 
@@ -91,7 +103,7 @@ function BerkasRow({
   nilai: { valid: boolean | null; catatan: string };
   onNilai?: (v: { valid: boolean | null; catatan: string }) => void;
   readOnly?: boolean;
-  error?: boolean;
+  error?: string;
 }) {
   const v = nilai.valid;
   return (
@@ -161,16 +173,12 @@ function BerkasRow({
             <TrTextarea
               rows={2}
               value={nilai.catatan}
-              invalid={error}
+              invalid={!!error}
               onChange={(e) => onNilai?.({ valid: false, catatan: e.target.value })}
               placeholder='Alasan tidak valid, mis. SKP tahun 2025 belum ditandatangani pejabat penilai.'
               className='text-sm'
             />
-            {error && (
-              <p className='text-st-ditolak-fg text-xs'>
-                Tulis alasan agar operator tahu yang harus diperbaiki.
-              </p>
-            )}
+            {error && <p className='text-st-ditolak-fg text-xs'>{error}</p>}
           </div>
         ))}
     </div>
@@ -193,6 +201,14 @@ export function VerifikasiKP({ data, role }: { data: KenaikanPangkat; role?: str
   ).length;
   const tidakValid = berkas.filter((b) => nilai[b.jenis]?.valid === false);
   const tanpaAlasan = tidakValid.filter((b) => !nilai[b.jenis]?.catatan.trim());
+  const kepanjangan = tidakValid.some((b) => nilai[b.jenis].catatan.trim().length > MAKS_ALASAN);
+  const galatAlasan = (b: BerkasKP) => {
+    const n = nilai[b.jenis];
+    if (n?.valid !== false) return undefined;
+    if (n.catatan.trim().length > MAKS_ALASAN) return 'Alasan maksimal 1.000 karakter.';
+    if (tried && !n.catatan.trim()) return 'Tulis alasan agar operator tahu yang harus diperbaiki.';
+    return undefined;
+  };
   const semuaDinilai = dinilai === berkas.length && berkas.length > 0;
   const semuaValid = semuaDinilai && tidakValid.length === 0;
 
@@ -219,7 +235,7 @@ export function VerifikasiKP({ data, role }: { data: KenaikanPangkat; role?: str
 
   function lanjut() {
     setTried(true);
-    if (!semuaDinilai || tanpaAlasan.length > 0) return;
+    if (!semuaDinilai || tanpaAlasan.length > 0 || kepanjangan) return;
     setConfirm(true);
   }
 
@@ -265,9 +281,7 @@ export function VerifikasiKP({ data, role }: { data: KenaikanPangkat; role?: str
                     readOnly={!bisaNilai}
                     nilai={bisaNilai ? nilai[b.jenis] : { valid: b.valid, catatan: b.catatan }}
                     onNilai={(v) => setNilai((p) => ({ ...p, [b.jenis]: v }))}
-                    error={
-                      tried && nilai[b.jenis]?.valid === false && !nilai[b.jenis].catatan.trim()
-                    }
+                    error={galatAlasan(b)}
                   />
                 ))}
               </div>
@@ -410,8 +424,23 @@ function StatusInfo({
         />
       </Panel>
     );
+  if (data.status === 'ditolak_bkd' || data.status === 'dibatalkan')
+    return <AkhirTanpaSk data={data} />;
   if (data.status === 'selesai') return <SkTerbit data={data} />;
   return null;
+}
+
+/** Kotak alasan untuk usulan yang ditolak BKD atau dibatalkan sekolah. */
+export function AkhirTanpaSk({ data }: { data: KenaikanPangkat }) {
+  const ditolak = data.status === 'ditolak_bkd';
+  return (
+    <Callout
+      tone={ditolak ? 'error' : 'neutral'}
+      title={ditolak ? 'Usulan ditolak BKD' : 'Pengajuan dibatalkan sekolah'}
+    >
+      {alasanAkhir(data)}
+    </Callout>
+  );
 }
 
 /** Kartu "SK kenaikan pangkat sudah terbit" (K6, juga detail selesai). */

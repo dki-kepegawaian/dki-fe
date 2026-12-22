@@ -156,7 +156,7 @@ export default function SignInViewPage() {
                   type='button'
                   onClick={() => setShow((s) => !s)}
                   aria-label={show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-                  className='text-ink-2 absolute top-1/2 right-4 -translate-y-1/2 cursor-pointer'
+                  className='text-ink-2 absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer p-1.5'
                 >
                   {show ? (
                     <Lu.EyeOff className='size-[18px]' />

@@ -34,6 +34,7 @@ import {
   pangkatGol,
   pesanGalat,
   progresStaf,
+  STATUS_NIKAH,
   unduhZipBerkas
 } from './shared';
 
@@ -213,6 +214,7 @@ export function KirimBkd({ p }: { p: Pensiun }) {
               items={[
                 { label: 'Guru', value: p.pendidik?.nama },
                 { label: 'Pangkat/gol.', value: pangkatGol(p.pendidik) },
+                { label: 'Status pernikahan', value: STATUS_NIKAH[p.status_nikah] },
                 { label: 'TMT pensiun', value: tglPanjang(p.tmt_pensiun) },
                 { label: 'Terverifikasi', value: tgl(p.diverifikasi_at) }
               ]}

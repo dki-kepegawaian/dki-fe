@@ -5,7 +5,7 @@ export const getSekolahProfil = (id: string) => api<SekolahProfil>(`/api/sekolah
 
 /** Sekolah dalam lingkup akun (staf: wilayahnya; admin: semua). */
 export const getSekolahList = (query?: { search?: string; per_page?: number }) =>
-  apiPage<Sekolah>('/api/sekolah', { per_page: 100, ...query });
+  apiPage<Sekolah>('/api/sekolah', { per_page: 1000, ...query });
 
 /** Tidak ada GET Sudin: kontak dibaca dari relasi `sudin` di daftar sekolah. */
 export async function getSudinList(): Promise<Sudin[]> {

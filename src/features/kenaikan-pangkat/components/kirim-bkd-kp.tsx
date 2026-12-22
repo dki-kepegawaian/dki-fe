@@ -25,6 +25,7 @@ import {
   TrTable
 } from '@/components/teralur/ui';
 import { useMe } from '@/features/auth/api/queries';
+import { selCsv } from '@/lib/csv';
 import { nip, tglPanjang } from '@/lib/format';
 import { kpKeys, kpListQuery } from '../api/queries';
 import { kirimBKD } from '../api/service';
@@ -49,8 +50,6 @@ interface Errors {
   pilih?: string;
 }
 
-const esc = (s: string) => `"${s.replace(/"/g, '""')}"`;
-
 function unduhCsv(rows: KenaikanPangkat[]) {
   const head = [
     'No. registrasi',
@@ -71,10 +70,10 @@ function unduhCsv(rows: KenaikanPangkat[]) {
       r.golongan_baru,
       r.pangkat_baru
     ]
-      .map(esc)
+      .map(selCsv)
       .join(',')
   );
-  const blob = new Blob([[head.map(esc).join(','), ...body].join('\n')], {
+  const blob = new Blob([[head.map(selCsv).join(','), ...body].join('\n')], {
     type: 'text/csv;charset=utf-8'
   });
   const url = URL.createObjectURL(blob);
@@ -89,7 +88,7 @@ export function KirimBkdKP() {
   const me = useMe();
   const router = useRouter();
   const qc = useQueryClient();
-  const list = useQuery(kpListQuery({ status: 'terverifikasi', per_page: 100 }));
+  const list = useQuery(kpListQuery({ status: 'terverifikasi', per_page: 1000 }));
   const rows = React.useMemo(() => list.data?.data ?? [], [list.data]);
   const [unchecked, setUnchecked] = React.useState<Set<string>>(new Set());
   const [nomor, setNomor] = React.useState('');

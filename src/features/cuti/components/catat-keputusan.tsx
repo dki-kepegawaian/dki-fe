@@ -34,7 +34,7 @@ import { hariIniISO, jenisLabel, progresCuti } from '../utils';
 import { ringkasanItems } from './periksa-berkas';
 import { DateInput, LihatButton, PillRadio, cekBerkas, pesanGalat } from './shared';
 
-type Err = Partial<Record<'nomor' | 'tanggal' | 'berkas', string>>;
+type Err = Partial<Record<'nomor' | 'tanggal' | 'berkas' | 'catatan', string>>;
 
 export function CatatKeputusan({ cuti: c }: { cuti: Cuti }) {
   const router = useRouter();
@@ -47,13 +47,24 @@ export function CatatKeputusan({ cuti: c }: { cuti: Cuti }) {
   const [err, setErr] = React.useState<Err>({});
   const [konfirmasi, setKonfirmasi] = React.useState(false);
 
+  const ditolak = keputusan === 'ditolak';
+  const namaBerkas = ditolak ? 'Surat penolakan hasil pindai' : 'Surat izin cuti hasil pindai';
+
+  const gantiKeputusan = (v: 'disetujui' | 'ditolak') => {
+    if (v === keputusan) return;
+    setKeputusan(v);
+    // Surat penolakan opsional, jadi tanggalnya tidak diisi otomatis.
+    setTanggal(v === 'ditolak' ? '' : hariIniISO());
+    setErr({});
+  };
+
   const mut = useMutation({
     mutationFn: () =>
       catatKeputusan(c.id, {
         keputusan,
-        nomor_surat_izin: nomor.trim(),
-        tanggal_surat_izin: tanggal,
-        surat_izin: berkas as File,
+        nomor_surat_izin: nomor.trim() || undefined,
+        tanggal_surat_izin: tanggal || undefined,
+        surat_izin: berkas ?? undefined,
         catatan: catatan.trim() || undefined
       }),
     onSuccess: (r) => {
@@ -71,11 +82,14 @@ export function CatatKeputusan({ cuti: c }: { cuti: Cuti }) {
 
   const cek = () => {
     const e: Err = {};
-    if (!nomor.trim()) e.nomor = 'Nomor surat izin wajib diisi.';
+    if (!ditolak && !nomor.trim()) e.nomor = 'Nomor surat izin wajib diisi.';
     else if (nomor.length > 100) e.nomor = 'Nomor surat maksimal 100 karakter.';
-    if (!tanggal) e.tanggal = 'Tanggal surat wajib diisi.';
-    const eb = cekBerkas(berkas, 'Unggah hasil pindai surat bertanda tangan basah.');
-    if (eb) e.berkas = eb;
+    if (!ditolak && !tanggal) e.tanggal = 'Tanggal surat wajib diisi.';
+    if (!ditolak || berkas) {
+      const eb = cekBerkas(berkas, 'Unggah hasil pindai surat bertanda tangan basah.');
+      if (eb) e.berkas = eb;
+    }
+    if (ditolak && !catatan.trim()) e.catatan = 'Alasan penolakan wajib diisi.';
     setErr(e);
     if (Object.keys(e).length === 0) setKonfirmasi(true);
   };
@@ -103,7 +117,7 @@ export function CatatKeputusan({ cuti: c }: { cuti: Cuti }) {
             <Field label='Keputusan'>
               <PillRadio
                 value={keputusan}
-                onChange={setKeputusan}
+                onChange={gantiKeputusan}
                 options={[
                   { value: 'disetujui', label: 'Disetujui' },
                   { value: 'ditolak', label: 'Ditolak' }
@@ -111,7 +125,12 @@ export function CatatKeputusan({ cuti: c }: { cuti: Cuti }) {
               />
             </Field>
             <div className='flex flex-col gap-4 sm:flex-row'>
-              <Field label='Nomor surat izin' required error={err.nomor} className='sm:flex-1'>
+              <Field
+                label={ditolak ? 'Nomor surat penolakan (opsional)' : 'Nomor surat izin'}
+                required={!ditolak}
+                error={err.nomor}
+                className='sm:flex-1'
+              >
                 <TrInput
                   value={nomor}
                   invalid={!!err.nomor}
@@ -123,7 +142,12 @@ export function CatatKeputusan({ cuti: c }: { cuti: Cuti }) {
                   }}
                 />
               </Field>
-              <Field label='Tanggal surat' required error={err.tanggal} className='sm:w-[240px]'>
+              <Field
+                label={ditolak ? 'Tanggal surat (opsional)' : 'Tanggal surat'}
+                required={!ditolak}
+                error={err.tanggal}
+                className='sm:w-[240px]'
+              >
                 <DateInput
                   value={tanggal}
                   invalid={!!err.tanggal}
@@ -139,15 +163,18 @@ export function CatatKeputusan({ cuti: c }: { cuti: Cuti }) {
                 <FileRow
                   className='px-5 py-4'
                   tone={err.berkas ? 'error' : 'default'}
-                  name='Surat izin cuti hasil pindai'
+                  name={namaBerkas}
                   meta={`${berkas.name} · ${formatSize(berkas.size)}`}
                   action={
                     <div className='flex items-center gap-1'>
-                      <LihatButton file={berkas} />
+                      <LihatButton file={berkas} nama={namaBerkas} />
                       <button
                         type='button'
-                        aria-label='Hapus berkas'
-                        onClick={() => setBerkas(null)}
+                        aria-label={`Hapus berkas ${namaBerkas}`}
+                        onClick={() => {
+                          setBerkas(null);
+                          setErr((x) => ({ ...x, berkas: undefined }));
+                        }}
                         className='text-ink-2 hover:bg-sunken cursor-pointer rounded-md p-1.5'
                       >
                         <Lu.X className='size-4' />
@@ -159,25 +186,39 @@ export function CatatKeputusan({ cuti: c }: { cuti: Cuti }) {
                 <FilePicker
                   file={null}
                   invalid={!!err.berkas}
-                  label='Surat izin cuti hasil pindai'
+                  label={ditolak ? `${namaBerkas} (opsional)` : namaBerkas}
                   onChange={(f) => {
                     setBerkas(f);
-                    setErr((x) => ({ ...x, berkas: cekBerkas(f) }));
+                    setErr((x) => ({ ...x, berkas: f ? cekBerkas(f) : undefined }));
                   }}
                 />
               )}
             </Field>
-            <Field label='Catatan untuk sekolah (opsional)'>
+            <Field
+              label={ditolak ? 'Alasan penolakan' : 'Catatan untuk sekolah (opsional)'}
+              required={ditolak}
+              error={err.catatan}
+            >
               <TrTextarea
                 rows={2}
                 maxLength={1000}
                 value={catatan}
-                placeholder='Mis. surat asli dapat diambil di loket mulai 3 Nov'
-                onChange={(e) => setCatatan(e.target.value)}
+                invalid={!!err.catatan}
+                placeholder={
+                  ditolak
+                    ? 'Tulis alasan pejabat menolak cuti ini'
+                    : 'Mis. surat asli dapat diambil di loket mulai 3 Nov'
+                }
+                onChange={(e) => {
+                  setCatatan(e.target.value);
+                  setErr((x) => ({ ...x, catatan: undefined }));
+                }}
               />
             </Field>
             <Callout tone='warning' title='Keputusan tidak bisa diubah setelah disimpan'>
-              Periksa nomor dan tanggal surat sebelum menyimpan.
+              {ditolak
+                ? 'Periksa alasan penolakan sebelum menyimpan.'
+                : 'Periksa nomor dan tanggal surat sebelum menyimpan.'}
             </Callout>
             <div className='flex items-center justify-end gap-3'>
               <TrButton variant='secondary' onClick={() => router.push('/dashboard/cuti')}>
@@ -205,22 +246,25 @@ export function CatatKeputusan({ cuti: c }: { cuti: Cuti }) {
       <ConfirmDialog
         open={konfirmasi}
         onOpenChange={setKonfirmasi}
-        title={
-          keputusan === 'disetujui'
-            ? 'Simpan keputusan: cuti disetujui?'
-            : 'Simpan keputusan: cuti ditolak?'
-        }
+        title={ditolak ? 'Simpan keputusan: cuti ditolak?' : 'Simpan keputusan: cuti disetujui?'}
         items={[
           {
             label: 'Guru',
             value: `${c.pendidik?.nama ?? ''} · ${jenisLabel(c.jenis)}`
           },
-          { label: 'Nomor surat izin', value: nomor },
-          { label: 'Tanggal surat', value: tglPanjang(tanggal) }
+          ...(ditolak ? [{ label: 'Alasan penolakan', value: catatan }] : []),
+          ...(nomor.trim()
+            ? [{ label: ditolak ? 'Nomor surat penolakan' : 'Nomor surat izin', value: nomor }]
+            : []),
+          ...(tanggal ? [{ label: 'Tanggal surat', value: tglPanjang(tanggal) }] : [])
         ]}
-        consequence='Keputusan tersimpan final, surat izin diarsipkan, dan sekolah mendapat notifikasi. Keputusan tidak dapat diubah.'
-        confirmLabel={keputusan === 'disetujui' ? 'Ya, setujui cuti' : 'Ya, tolak cuti'}
-        danger={keputusan === 'ditolak'}
+        consequence={
+          ditolak
+            ? 'Keputusan tersimpan final dan sekolah mendapat notifikasi beserta alasannya. Keputusan tidak dapat diubah.'
+            : 'Keputusan tersimpan final, surat izin diarsipkan, dan sekolah mendapat notifikasi. Keputusan tidak dapat diubah.'
+        }
+        confirmLabel={ditolak ? 'Ya, tolak cuti' : 'Ya, setujui cuti'}
+        danger={ditolak}
         loading={mut.isPending}
         loadingText='Menyimpan…'
         onConfirm={() => mut.mutate()}

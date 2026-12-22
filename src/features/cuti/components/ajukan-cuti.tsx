@@ -293,10 +293,10 @@ export function AjukanCuti() {
                     meta={`${berkas.name} · ${formatSize(berkas.size)}`}
                     action={
                       <div className='flex items-center gap-1'>
-                        <LihatButton file={berkas} />
+                        <LihatButton file={berkas} nama='surat permohonan' />
                         <button
                           type='button'
-                          aria-label='Hapus berkas'
+                          aria-label='Hapus berkas surat permohonan'
                           onClick={() => setBerkas(null)}
                           className='text-ink-2 hover:bg-sunken cursor-pointer rounded-md p-1.5'
                         >

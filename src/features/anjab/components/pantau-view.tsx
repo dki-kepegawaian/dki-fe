@@ -321,6 +321,15 @@ function Pantau({
             >
               Unduh rekap
             </TrButton>
+            {staf && (
+              <LinkButton
+                variant='secondary'
+                href='/dashboard/anjab/periode'
+                icon={<Lu.Plus className='size-4' />}
+              >
+                Buat periode
+              </LinkButton>
+            )}
           </>
         }
       />

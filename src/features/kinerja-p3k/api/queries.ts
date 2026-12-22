@@ -4,6 +4,7 @@ import {
   getPendidik,
   getPenilaian,
   getPenilaianList,
+  getPenilaianSemua,
   getRingkasan,
   getSekolah
 } from './service';
@@ -20,6 +21,12 @@ export const kinerjaKeys = {
 
 export const penilaianListQuery = (f: DaftarFilter) =>
   queryOptions({ queryKey: kinerjaKeys.list(f), queryFn: () => getPenilaianList(f) });
+
+export const penilaianSemuaQuery = (f: Omit<DaftarFilter, 'page' | 'per_page'>) =>
+  queryOptions({
+    queryKey: [...kinerjaKeys.all, 'semua', f] as const,
+    queryFn: () => getPenilaianSemua(f)
+  });
 
 export const pegawaiQuery = (p: Periode & { page?: number; search?: string }) =>
   queryOptions({ queryKey: kinerjaKeys.pegawai(p), queryFn: () => getPegawai(p) });

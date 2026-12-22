@@ -24,6 +24,7 @@ import { ApiError, apiBlob } from '@/lib/api';
 import { tglPanjang } from '@/lib/format';
 import { penilaianQuery } from '../api/queries';
 import type { Penilaian } from '../api/types';
+import { AlasanBukaKembali, BukaKembaliButton } from './buka-kembali';
 import {
   LihatButton,
   NilaiBesar,
@@ -59,7 +60,7 @@ export function PenilaianDetailView({ id }: { id: string }) {
         description='Penilaian ini tidak ada atau di luar wilayah kerja Anda.'
       />
     ) : (
-      <ErrorState onRetry={() => q.refetch()} />
+      <ErrorState message={q.error?.message} onRetry={() => q.refetch()} />
     );
 
   const back = operator
@@ -78,6 +79,7 @@ export function PenilaianDetailView({ id }: { id: string }) {
             title='Cetak dokumen penilaian'
             badge={<StatusBadge modul='kinerja_p3k' status={p.status} />}
             description={`${nama} · ${periode}`}
+            action={me.role === 'staf_sudin' ? <BukaKembaliButton p={p} /> : undefined}
           />
           <DetailLayout
             main={
@@ -133,6 +135,7 @@ export function PenilaianDetailView({ id }: { id: string }) {
             badge={<StatusBadge modul='kinerja_p3k' status={p.status} />}
             description={`${p.pendidik?.jabatan ?? ''} · ${periode}`}
           />
+          <AlasanBukaKembali p={p} />
           <DetailLayout
             main={<NilaiParameter p={p} />}
             aside={

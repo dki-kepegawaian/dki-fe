@@ -51,7 +51,7 @@ function JenisCard({ j }: { j: JenisSurat }) {
 
 export function JenisGrid() {
   const q = useQuery(jenisSuratQuery());
-  if (q.isError) return <ErrorState onRetry={() => q.refetch()} />;
+  if (q.isError) return <ErrorState message={q.error.message} onRetry={() => q.refetch()} />;
   return (
     <div className='grid w-full grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3'>
       {q.isLoading
@@ -155,7 +155,7 @@ export function SuratHome() {
       <PageTitle
         title={kelola ? 'Pilih jenis surat' : 'Generator surat'}
         description={
-          kelola ? 'Data guru diisi otomatis dari NIP.' : 'Surat yang dibuat staf Sudin.'
+          kelola ? 'Data guru diisi otomatis dari data induk.' : 'Surat yang dibuat staf Sudin.'
         }
       />
       {kelola && <JenisGrid />}
@@ -165,7 +165,7 @@ export function SuratHome() {
         <RowLink href='/dashboard/surat/daftar'>Lihat semua</RowLink>
       </div>
       {list.isError ? (
-        <ErrorState onRetry={() => list.refetch()} />
+        <ErrorState message={list.error.message} onRetry={() => list.refetch()} />
       ) : (
         <SuratTable rows={list.data?.data} loading={list.isLoading} />
       )}
@@ -229,13 +229,14 @@ export function SuratDaftar() {
           <TrInput
             value={cari}
             onChange={(e) => setCari(e.target.value)}
+            aria-label='Cari nomor surat, nama, atau NIP guru'
             placeholder='Cari nomor surat, nama, atau NIP guru'
             className='py-2.5 pl-10 text-sm'
           />
         </form>
       </div>
       {list.isError ? (
-        <ErrorState onRetry={() => list.refetch()} />
+        <ErrorState message={list.error.message} onRetry={() => list.refetch()} />
       ) : (
         <SuratTable
           rows={list.data?.data}

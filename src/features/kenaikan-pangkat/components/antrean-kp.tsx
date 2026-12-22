@@ -41,6 +41,10 @@ function keteranganUsulan(r: KenaikanPangkat) {
       return `Dikirim ke BKD ${tgl(r.tanggal_kirim)}`;
     case 'selesai':
       return r.nomor_sk ? `SK ${r.nomor_sk}` : 'SK tercatat';
+    case 'ditolak_bkd':
+      return 'Usulan ditolak BKD';
+    case 'dibatalkan':
+      return 'Dibatalkan sekolah';
   }
 }
 
@@ -149,7 +153,9 @@ export function AntreanKP() {
           { value: 'perlu_perbaikan', label: 'Perlu Perbaikan', count: n('perlu_perbaikan') },
           { value: 'terverifikasi', label: 'Terverifikasi', count: n('terverifikasi') },
           { value: 'diusulkan_ke_bkd', label: 'Diusulkan ke BKD', count: n('diusulkan_ke_bkd') },
-          { value: 'selesai', label: 'Selesai', count: n('selesai') }
+          { value: 'selesai', label: 'Selesai', count: n('selesai') },
+          { value: 'ditolak_bkd', label: 'Ditolak BKD', count: n('ditolak_bkd') },
+          { value: 'dibatalkan', label: 'Dibatalkan', count: n('dibatalkan') }
         ]}
       />
       {list.isError ? (

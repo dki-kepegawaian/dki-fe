@@ -23,7 +23,7 @@ import { useMe } from '@/features/auth/api/queries';
 import { ApiError } from '@/lib/api';
 import { nip as fmtNip } from '@/lib/format';
 import { jenisSuratQuery, suratKeys } from '../api/queries';
-import { buatSurat, cariGuruNip, ubahSurat } from '../api/service';
+import { buatSurat, cariGuru, ubahSurat } from '../api/service';
 import type { PendidikCari, Surat, SuratJenis } from '../api/types';
 import { JenisGrid } from './surat-home';
 import { SuratArsipTabs, jabatanLengkap, kopDari, pangkatGol, progresSurat } from './shared';
@@ -50,7 +50,10 @@ export function SuratBaruView() {
     return (
       <TrPage crumb='Surat & Arsip / Generator surat'>
         <SuratArsipTabs />
-        <PageTitle title='Pilih jenis surat' description='Data guru diisi otomatis dari NIP.' />
+        <PageTitle
+          title='Pilih jenis surat'
+          description='Data guru diisi otomatis dari data induk.'
+        />
         <JenisGrid />
       </TrPage>
     );
@@ -79,27 +82,44 @@ export function SuratForm({
   const { data: me } = useMe();
 
   const [nipInput, setNipInput] = React.useState(
-    surat?.pendidik?.nip ? fmtNip(surat.pendidik.nip) : nipAwal
+    surat?.pendidik ? fmtNip(surat.pendidik.nip) || surat.pendidik.nama : nipAwal
   );
   const [guru, setGuru] = React.useState<Guru | null>(
     surat?.pendidik ? { ...surat.pendidik, sekolah: surat.sekolah?.nama } : null
   );
+  const [hasil, setHasil] = React.useState<PendidikCari[]>([]);
   const [perihal, setPerihal] = React.useState(surat?.perihal ?? '');
   const [tanggal, setTanggal] = React.useState(surat?.tanggal_surat ?? hariIni());
   const [nomor, setNomor] = React.useState(surat?.nomor ?? '');
   const [keterangan, setKeterangan] = React.useState(surat?.keterangan ?? '');
   const [err, setErr] = React.useState<Record<string, string>>({});
 
+  const pilih = (p: PendidikCari) => {
+    setGuru({ ...p, sekolah: p.sekolah?.nama });
+    setNipInput(fmtNip(p.nip) || p.nama);
+    setHasil([]);
+    setErr((e) => ({ ...e, nip: '' }));
+  };
+
   const cari = useMutation({
-    mutationFn: (v: string) => cariGuruNip(v),
-    onSuccess: (p) => {
-      if (!p) {
-        setGuru(null);
-        setErr((e) => ({ ...e, nip: 'NIP tidak ditemukan di wilayah Anda.' }));
-        return;
-      }
-      setGuru({ ...p, sekolah: p.sekolah?.nama });
-      setErr((e) => ({ ...e, nip: '' }));
+    mutationFn: async (v: string) => {
+      const angka = /^[\d\s]+$/.test(v);
+      const q = angka ? v.replace(/\s/g, '') : v.trim();
+      return { q, angka, guru: await cariGuru(q) };
+    },
+    // Hanya NIP lengkap yang langsung memilih guru; selain itu dipilih dari daftar.
+    onSuccess: ({ q, angka, guru: g }) => {
+      const persis = angka && g.find((p) => p.nip === q);
+      if (persis) return pilih(persis);
+      setGuru(null);
+      setHasil(g);
+      let pesan = '';
+      if (angka && q.length !== 18)
+        pesan = g.length
+          ? 'NIP harus 18 digit. Lengkapi NIP atau pilih guru dari daftar.'
+          : 'NIP harus 18 digit. Periksa lagi NIP-nya.';
+      else if (!g.length) pesan = `${angka ? 'NIP' : 'Nama guru'} tidak ditemukan di wilayah Anda.`;
+      setErr((e) => ({ ...e, nip: pesan }));
     },
     onError: (e) => toast.error('Gagal mencari data guru', { description: e.message })
   });
@@ -145,7 +165,7 @@ export function SuratForm({
 
   const submit = (lanjut: 'draf' | 'pratinjau') => {
     const e: Record<string, string> = {};
-    if (!guru) e.nip = 'Cari dan pilih guru dari NIP terlebih dahulu.';
+    if (!guru) e.nip = 'Cari dan pilih guru dengan NIP atau nama terlebih dahulu.';
     if (!perihal.trim()) e.perihal = 'Perihal wajib diisi.';
     if (!tanggal) e.tanggal = 'Tanggal surat wajib diisi.';
     setErr(e);
@@ -164,7 +184,7 @@ export function SuratForm({
         }}
         title={jenisLabel || surat?.jenis_label || 'Surat'}
         badge={<StatusBadge modul='surat' status='draf' />}
-        description='Isi NIP guru, lalu pratinjau surat.'
+        description='Cari guru dengan NIP atau nama, lalu pratinjau surat.'
       />
       <DetailLayout
         main={
@@ -183,9 +203,13 @@ export function SuratForm({
                     <Lu.Search className='text-ink-2 pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2' />
                     <TrInput
                       value={nipInput}
-                      onChange={(e) => setNipInput(e.target.value)}
-                      placeholder='18 digit NIP'
-                      inputMode='numeric'
+                      onChange={(e) => {
+                        setNipInput(e.target.value);
+                        setGuru(null);
+                        setHasil([]);
+                        setErr((x) => ({ ...x, nip: '' }));
+                      }}
+                      placeholder='Ketik NIP atau nama guru'
                       disabled={!!surat}
                       invalid={!!err.nip}
                       className='pl-10'
@@ -205,6 +229,32 @@ export function SuratForm({
                   )}
                 </form>
               </Field>
+              {hasil.length > 0 && (
+                <ul
+                  aria-label='Hasil pencarian guru'
+                  className='border-line flex flex-col overflow-hidden rounded-[12px] border'
+                >
+                  {hasil.map((p) => (
+                    <li key={p.id} className='border-line border-t first:border-t-0'>
+                      <button
+                        type='button'
+                        onClick={() => pilih(p)}
+                        className='hover:bg-sunken flex w-full cursor-pointer flex-col items-start gap-0.5 px-4 py-2.5 text-left'
+                      >
+                        <span className='text-ink text-sm font-medium'>{p.nama}</span>
+                        <span className='text-ink-2 text-xs'>
+                          {[
+                            fmtNip(p.nip) || (p.nikki ? `NIKKI ${p.nikki}` : 'Tanpa NIP'),
+                            p.sekolah?.nama
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
               {guru && (
                 <div className='bg-sunken flex flex-col gap-1 rounded-[12px] px-[18px] py-4 leading-[1.4]'>
                   <p className='text-st-selesai-fg flex items-center gap-2 text-[13px] font-medium'>

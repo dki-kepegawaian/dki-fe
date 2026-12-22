@@ -39,6 +39,12 @@ export const ajukanKP = (body: { pendidik_id: string; berkas: Record<string, str
 export const perbaikiKP = (id: string, berkas: Record<string, string>) =>
   api<KenaikanPangkat>(`${P}/${id}/perbaikan`, { method: 'POST', body: { berkas } });
 
+export const batalkanKP = (id: string, alasan: string) =>
+  api<KenaikanPangkat>(`${P}/${id}/batalkan`, { method: 'POST', body: { alasan } });
+
+export const tolakBkdKP = (id: string, alasan: string) =>
+  api<KenaikanPangkat>(`${P}/${id}/tolak-bkd`, { method: 'POST', body: { alasan } });
+
 export const verifikasiKP = (id: string, penilaian: PenilaianBerkas[]) =>
   api<KenaikanPangkat>(`${P}/${id}/verifikasi`, { method: 'POST', body: { penilaian } });
 

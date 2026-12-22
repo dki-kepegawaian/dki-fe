@@ -44,7 +44,13 @@ import {
   VerifikasiScreen
 } from './staf-screens';
 
-function KunciPinScreen({ d, onUnlock }: { d: Disiplin; onUnlock: (res: Disiplin) => void }) {
+function KunciPinScreen({
+  d,
+  onUnlock
+}: {
+  d: Disiplin;
+  onUnlock: (res: Disiplin, pin: string) => void;
+}) {
   const [pin, setPin] = React.useState('');
   const [err, setErr] = React.useState<string>();
 
@@ -52,7 +58,7 @@ function KunciPinScreen({ d, onUnlock }: { d: Disiplin; onUnlock: (res: Disiplin
     mutationFn: () => bukaStatusDisiplin(d.id, pin),
     onSuccess: (res) => {
       setErr(undefined);
-      onUnlock(res);
+      onUnlock(res, pin);
     },
     onError: (e) => {
       setErr(e instanceof ApiError ? e.message : 'Gagal memverifikasi PIN.');
@@ -128,7 +134,14 @@ export function KasusDetailView({ id }: { id: string }) {
   const q = useQuery({ ...disiplinDetailQuery(id), enabled: !!me });
   const peran = peranDari(me?.role);
   const [unlocked, setUnlocked] = React.useState<Disiplin | null>(null);
+  const pin = React.useRef('');
   const d = peran === 'operator' && unlocked ? unlocked : q.data;
+
+  // Jawaban server sesudah aksi operator selalu terkunci; buka lagi dengan PIN yang tadi dimasukkan.
+  const segarkan = () =>
+    bukaStatusDisiplin(id, pin.current)
+      .then(setUnlocked)
+      .catch(() => setUnlocked(null));
 
   const crumb =
     peran === 'pimpinan' && d?.status === 'menunggu_keputusan'
@@ -164,7 +177,13 @@ export function KasusDetailView({ id }: { id: string }) {
           </Panel>
         </div>
       ) : peran === 'operator' && d.terkunci && !unlocked ? (
-        <KunciPinScreen d={d} onUnlock={setUnlocked} />
+        <KunciPinScreen
+          d={d}
+          onUnlock={(res, p) => {
+            pin.current = p;
+            setUnlocked(res);
+          }}
+        />
       ) : (
         <div className='flex w-full flex-col gap-4'>
           {peran === 'operator' && unlocked && (
@@ -183,7 +202,7 @@ export function KasusDetailView({ id }: { id: string }) {
               </TrButton>
             </div>
           )}
-          <Layar d={d} peran={peran} onUpdate={setUnlocked} />
+          <Layar d={d} peran={peran} pantau={me?.role === 'admin'} onUpdate={segarkan} />
         </div>
       )}
     </>
@@ -193,10 +212,13 @@ export function KasusDetailView({ id }: { id: string }) {
 function Layar({
   d,
   peran,
+  pantau,
   onUpdate
 }: {
   d: Disiplin;
   peran: ReturnType<typeof peranDari>;
+  /** Admin hanya memantau: aksi staf ditolak server. */
+  pantau?: boolean;
   onUpdate?: (res: Disiplin) => void;
 }) {
   const [tahap, setTahap] = React.useState<'periksa' | 'rekomendasi' | null>(null);
@@ -209,6 +231,7 @@ function Layar({
     if (d.status === 'menunggu_keputusan' && d.rekomendasi) return <KeputusanScreen d={d} />;
     return <RingkasKasus d={d} peran={peran} />;
   }
+  if (pantau) return <RingkasKasus d={d} peran={peran} />;
   switch (d.status) {
     case 'registrasi':
       return <VerifikasiScreen d={d} />;

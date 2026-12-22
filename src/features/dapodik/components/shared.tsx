@@ -84,12 +84,13 @@ export function lampiranLabel(t: Tiket, l: Lampiran, index: number): string {
   return `Lampiran ${index + 1}`;
 }
 
-export function LihatButton({ url }: { url: string }) {
+export function LihatButton({ url, nama }: { url: string; nama: string }) {
   const [busy, setBusy] = React.useState(false);
   return (
     <TrButton
       variant='ghost'
       size='sm'
+      aria-label={`Lihat ${nama}`}
       loading={busy}
       icon={<Lu.Eye className='size-4' />}
       onClick={async () => {
@@ -123,7 +124,9 @@ export function LampiranList({ tiket }: { tiket: Tiket }) {
             key={l.dokumen?.id ?? i}
             name={lampiranLabel(tiket, l, idx)}
             meta={l.dokumen ? `${l.dokumen.nama_asli} · ${formatSize(l.dokumen.ukuran)}` : '—'}
-            action={l.dokumen && <LihatButton url={l.dokumen.url} />}
+            action={
+              l.dokumen && <LihatButton url={l.dokumen.url} nama={lampiranLabel(tiket, l, idx)} />
+            }
           />
         );
       })}
@@ -179,18 +182,28 @@ export function LampiranSlot({
               <TrButton
                 variant='ghost'
                 size='sm'
+                aria-label={`Lihat ${label}`}
                 icon={<Lu.Eye className='size-4' />}
                 onClick={() => window.open(URL.createObjectURL(file), '_blank')}
               >
                 Lihat
               </TrButton>
-              <TrButton variant='ghost' size='sm' onClick={() => ref.current?.click()}>
+              <TrButton
+                variant='ghost'
+                size='sm'
+                aria-label={`Ganti ${label}`}
+                onClick={() => ref.current?.click()}
+              >
                 Ganti
               </TrButton>
             </div>
           }
         />
-        {error && <p className='text-st-ditolak-fg text-xs'>{error}</p>}
+        {error && (
+          <p role='alert' className='text-st-ditolak-fg text-xs'>
+            {error}
+          </p>
+        )}
       </div>
     );
   return (
@@ -209,11 +222,20 @@ export function LampiranSlot({
           <p className='text-ink text-sm font-medium'>{title}</p>
           {hint && <p className='text-ink-2 text-xs'>{hint}</p>}
         </div>
-        <TrButton variant='secondary' size='sm' onClick={() => ref.current?.click()}>
+        <TrButton
+          variant='secondary'
+          size='sm'
+          aria-label={`Pilih file ${label}`}
+          onClick={() => ref.current?.click()}
+        >
           Pilih file
         </TrButton>
       </div>
-      {error && <p className='text-st-ditolak-fg text-xs'>{error}</p>}
+      {error && (
+        <p role='alert' className='text-st-ditolak-fg text-xs'>
+          {error}
+        </p>
+      )}
     </div>
   );
 }
@@ -231,6 +253,11 @@ export function progresTiket(
       { label: 'Ditinjau admin Dapodik', state: 'todo' },
       { label: 'Diproses di aplikasi Dapodik', note: 'Di luar sistem', state: 'todo' },
       { label: ujung, state: 'todo' }
+    ];
+  if (t.status === 'dibatalkan')
+    return [
+      { label: 'Tiket dikirim', state: 'done' },
+      { label: 'Dibatalkan sekolah', state: 'done' }
     ];
   const selesai = t.status === 'selesai';
   const steps: ProgressStep[] = [
@@ -257,6 +284,10 @@ export function progresTiket(
   );
   return steps;
 }
+
+/** Tiket yang tidak perlu ditindaklanjuti lagi. */
+export const tiketFinal = (t: Pick<Tiket, 'status'>) =>
+  t.status === 'selesai' || t.status === 'dibatalkan';
 
 /** Hari kalender dari hari ini ke tanggal YYYY-MM-DD (negatif = lewat). */
 export function selisihHari(ymd: string): number {

@@ -2,7 +2,8 @@
 
 // /dashboard/cuti/[id]: tampilan sesuai peran & status.
 //   staf_sudin: diajukan → C3, menunggu_surat_fisik → C4 (terpilih), diproses_sudin → C5.
-//   operator_sekolah: perlu_perbaikan → detail + form perbaikan. Lainnya: detail baca saja.
+//   operator_sekolah: perlu_perbaikan → detail + form perbaikan; sebelum diproses Sudin bisa
+//   dibatalkan. Lainnya: detail baca saja.
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
@@ -33,12 +34,12 @@ import { ApiError } from '@/lib/api';
 import { nip, tgl, tglJam } from '@/lib/format';
 import { statusDef } from '@/lib/status';
 import { cutiDetailQuery, cutiKeys } from '../api/queries';
-import { perbaikiCuti } from '../api/service';
-import type { Cuti } from '../api/types';
-import { progresCuti, tanggalCuti } from '../utils';
+import { batalkanCuti, perbaikiCuti } from '../api/service';
+import type { Cuti, StatusCuti } from '../api/types';
+import { jenisLabel, progresCuti, tanggalCuti } from '../utils';
 import { CatatKeputusan } from './catat-keputusan';
 import { PeriksaBerkas, ringkasanItems } from './periksa-berkas';
-import { LihatButton, cekBerkas, pesanGalat } from './shared';
+import { DialogAlasan, LihatButton, cekBerkas, pesanGalat } from './shared';
 import { TerimaSuratFisik } from './terima-surat-fisik';
 
 export function CutiDetail({ id }: { id: string }) {
@@ -54,7 +55,7 @@ export function CutiDetail({ id }: { id: string }) {
             message='Pengajuan cuti ini tidak ada atau di luar wilayah Anda.'
           />
         ) : (
-          <ErrorState onRetry={() => q.refetch()} />
+          <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
         )}
       </Panel>
     );
@@ -70,20 +71,62 @@ export function CutiDetail({ id }: { id: string }) {
   if (staf && c.status === 'diajukan') return <PeriksaBerkas key={c.status} cuti={c} />;
   if (staf && c.status === 'menunggu_surat_fisik') return <TerimaSuratFisik preselect={c.id} />;
   if (staf && c.status === 'diproses_sudin') return <CatatKeputusan key={c.status} cuti={c} />;
-  return <DetailBaca cuti={c} bisaPerbaiki={me.role === 'operator_sekolah'} staf={staf} />;
+  return <DetailBaca cuti={c} operator={me.role === 'operator_sekolah'} staf={staf} />;
 }
 
-function DetailBaca({
-  cuti: c,
-  bisaPerbaiki,
-  staf
-}: {
-  cuti: Cuti;
-  bisaPerbaiki: boolean;
-  staf: boolean;
-}) {
+const BISA_BATAL: StatusCuti[] = ['diajukan', 'perlu_perbaikan', 'menunggu_surat_fisik'];
+
+function BatalkanPengajuan({ cuti: c }: { cuti: Cuti }) {
+  const qc = useQueryClient();
+  const [buka, setBuka] = React.useState(false);
+  const mut = useMutation({
+    mutationFn: (alasan: string) => batalkanCuti(c.id, alasan),
+    onSuccess: (r) => {
+      qc.invalidateQueries({ queryKey: cutiKeys.all });
+      setBuka(false);
+      toast.success('Pengajuan dibatalkan', {
+        description: `${r.nomor} · ${c.pendidik?.nama ?? ''}`
+      });
+    },
+    onError: (e) => toast.error('Gagal membatalkan pengajuan', { description: pesanGalat(e) })
+  });
+  return (
+    <>
+      <TrButton
+        variant='secondary'
+        icon={<Lu.X className='size-4' />}
+        onClick={() => setBuka(true)}
+      >
+        Batalkan pengajuan
+      </TrButton>
+      <DialogAlasan
+        open={buka}
+        onOpenChange={setBuka}
+        title='Batalkan pengajuan cuti ini?'
+        items={[
+          { label: 'Nomor', value: c.nomor },
+          { label: 'Guru', value: `${c.pendidik?.nama ?? ''} · ${jenisLabel(c.jenis)}` },
+          { label: 'Tanggal cuti', value: tanggalCuti(c) }
+        ]}
+        label='Alasan pembatalan'
+        placeholder='Mis. salah memilih tanggal cuti'
+        consequence='Pengajuan tidak bisa dilanjutkan lagi. Sisa cuti kembali dan guru bisa diajukan ulang.'
+        confirmLabel='Ya, batalkan pengajuan'
+        loadingText='Membatalkan…'
+        danger
+        loading={mut.isPending}
+        onKirim={(alasan) => mut.mutate(alasan)}
+      />
+    </>
+  );
+}
+
+function DetailBaca({ cuti: c, operator, staf }: { cuti: Cuti; operator: boolean; staf: boolean }) {
   const perbaikan = c.status === 'perlu_perbaikan';
-  const selesai = c.status === 'disetujui' || c.status === 'ditolak';
+  const ditolak = c.status === 'ditolak';
+  const selesai = c.status === 'disetujui' || ditolak;
+  const batal = c.riwayat?.find((h) => h.ke_status === 'dibatalkan');
+  const bisaBatal = operator && BISA_BATAL.includes(c.status);
   return (
     <>
       <Crumb trail={`Cuti / ${c.nomor}`} />
@@ -95,6 +138,7 @@ function DetailBaca({
         title='Pengajuan cuti'
         badge={<StatusBadge modul='cuti' status={c.status} />}
         description={`${c.nomor} · ${c.pendidik?.nama ?? ''}`}
+        action={bisaBatal && <BatalkanPengajuan cuti={c} />}
       />
       <DetailLayout
         main={
@@ -104,7 +148,12 @@ function DetailBaca({
                 {c.catatan_perbaikan || 'Berkas perlu diperbaiki.'}
               </Callout>
             )}
-            {perbaikan && bisaPerbaiki && <FormPerbaikan cuti={c} />}
+            {c.status === 'dibatalkan' && (
+              <Callout tone='neutral' title='Pengajuan dibatalkan sekolah'>
+                {batal?.catatan}
+              </Callout>
+            )}
+            {perbaikan && operator && <FormPerbaikan cuti={c} />}
 
             {selesai && (
               <Panel className='flex flex-col gap-4'>
@@ -115,7 +164,10 @@ function DetailBaca({
                       label: 'Keputusan',
                       value: statusDef('cuti', c.status).label
                     },
-                    { label: 'Nomor surat izin', value: c.nomor_surat_izin },
+                    {
+                      label: ditolak ? 'Nomor surat penolakan' : 'Nomor surat izin',
+                      value: c.nomor_surat_izin
+                    },
                     {
                       label: 'Tanggal surat',
                       value: tgl(c.tanggal_surat_izin)
@@ -124,7 +176,7 @@ function DetailBaca({
                     ...(c.catatan_keputusan
                       ? [
                           {
-                            label: 'Catatan untuk sekolah',
+                            label: ditolak ? 'Alasan penolakan' : 'Catatan untuk sekolah',
                             value: c.catatan_keputusan
                           }
                         ]
@@ -133,9 +185,14 @@ function DetailBaca({
                 />
                 {c.surat_izin && (
                   <FileRow
-                    name='Surat izin cuti hasil pindai'
+                    name={ditolak ? 'Surat penolakan hasil pindai' : 'Surat izin cuti hasil pindai'}
                     meta={`${c.surat_izin.nama_asli} · ${formatSize(c.surat_izin.ukuran)}`}
-                    action={<LihatButton url={c.surat_izin.url} />}
+                    action={
+                      <LihatButton
+                        url={c.surat_izin.url}
+                        nama={ditolak ? 'surat penolakan' : 'surat izin cuti'}
+                      />
+                    }
                   />
                 )}
               </Panel>
@@ -161,7 +218,7 @@ function DetailBaca({
                 <FileRow
                   name='Surat permohonan bertanda tangan Kepala Sekolah'
                   meta={`${c.berkas_permohonan.nama_asli} · ${formatSize(c.berkas_permohonan.ukuran)}`}
-                  action={<LihatButton url={c.berkas_permohonan.url} />}
+                  action={<LihatButton url={c.berkas_permohonan.url} nama='surat permohonan' />}
                 />
               )}
               {c.surat_fisik_diterima_tanggal && (
@@ -222,12 +279,14 @@ function FormPerbaikan({ cuti: c }: { cuti: Cuti }) {
   const [berkas, setBerkas] = React.useState<File | null>(null);
   const [alasan, setAlasan] = React.useState(c.alasan);
   const [err, setErr] = React.useState<string>();
+  // Berkas digital sudah lolos periksa: dikembalikan karena surat fisik, jadi berkas tidak wajib diganti.
+  const berkasLolos = !!c.berkas_lengkap && !!c.berkas_terbaca;
 
   const mut = useMutation({
     mutationFn: () =>
       perbaikiCuti(c.id, {
-        berkas: berkas as File,
-        alasan: alasan.trim() && alasan.trim() !== c.alasan ? alasan.trim() : undefined
+        berkas: berkas ?? undefined,
+        alasan: alasan.trim() || c.alasan
       }),
     onSuccess: (r) => {
       qc.invalidateQueries({ queryKey: cutiKeys.all });
@@ -239,17 +298,30 @@ function FormPerbaikan({ cuti: c }: { cuti: Cuti }) {
   });
 
   const submit = () => {
-    const e = cekBerkas(berkas, 'Unggah ulang surat permohonan yang sudah diperbaiki.');
+    const e =
+      berkasLolos && !berkas
+        ? undefined
+        : cekBerkas(berkas, 'Unggah ulang surat permohonan yang sudah diperbaiki.');
     setErr(e);
     if (!e) mut.mutate();
   };
 
   return (
     <Panel className='flex flex-col gap-4'>
-      <PanelTitle sub='Unggah ulang berkas sesuai catatan Sudin. Status kembali menjadi Diajukan.'>
-        Perbaiki berkas
+      <PanelTitle
+        sub={
+          berkasLolos
+            ? 'Penuhi catatan Sudin, lalu kirim ulang. Berkas digital sudah lengkap, ganti hanya bila perlu.'
+            : 'Unggah ulang berkas sesuai catatan Sudin. Status kembali menjadi Diajukan.'
+        }
+      >
+        {berkasLolos ? 'Kirim ulang pengajuan' : 'Perbaiki berkas'}
       </PanelTitle>
-      <Field label='Surat permohonan bertanda tangan Kepala Sekolah' required error={err}>
+      <Field
+        label='Surat permohonan bertanda tangan Kepala Sekolah'
+        required={!berkasLolos}
+        error={err}
+      >
         {berkas ? (
           <FileRow
             tone={err ? 'error' : 'default'}
@@ -257,10 +329,10 @@ function FormPerbaikan({ cuti: c }: { cuti: Cuti }) {
             meta={formatSize(berkas.size)}
             action={
               <div className='flex items-center gap-1'>
-                <LihatButton file={berkas} />
+                <LihatButton file={berkas} nama='surat permohonan' />
                 <button
                   type='button'
-                  aria-label='Hapus berkas'
+                  aria-label='Hapus berkas surat permohonan'
                   onClick={() => setBerkas(null)}
                   className='text-ink-2 hover:bg-sunken cursor-pointer rounded-md p-1.5'
                 >
@@ -275,7 +347,7 @@ function FormPerbaikan({ cuti: c }: { cuti: Cuti }) {
             invalid={!!err}
             onChange={(f) => {
               setBerkas(f);
-              setErr(cekBerkas(f));
+              setErr(f ? cekBerkas(f) : undefined);
             }}
           />
         )}

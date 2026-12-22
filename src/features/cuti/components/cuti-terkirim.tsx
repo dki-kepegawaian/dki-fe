@@ -13,12 +13,12 @@ import { tanggalCuti } from '../utils';
 
 export function CutiTerkirim({ id }: { id: string }) {
   const router = useRouter();
-  const { data: c, isLoading, isError, refetch } = useQuery(cutiDetailQuery(id));
+  const { data: c, isLoading, error, refetch } = useQuery(cutiDetailQuery(id));
 
-  if (isError)
+  if (error)
     return (
       <Panel>
-        <ErrorState onRetry={() => refetch()} />
+        <ErrorState message={error.message} onRetry={() => refetch()} />
       </Panel>
     );
 

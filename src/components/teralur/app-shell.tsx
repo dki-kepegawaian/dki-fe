@@ -12,6 +12,7 @@ import { type NavIcon, ROLE_LABEL, navFor } from '@/config/nav-config';
 import { useMe } from '@/features/auth/api/queries';
 import { logout } from '@/features/auth/api/service';
 import { apiPage } from '@/lib/api';
+import { ErrorState } from './ui';
 import { cn } from '@/lib/utils';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import {
@@ -297,6 +298,7 @@ function TopBar({ crumb, onMenu }: { crumb: string; onMenu: () => void }) {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [crumb, setCrumb] = React.useState('Beranda');
   const [open, setOpen] = React.useState(false);
+  const me = useMe();
   const setCrumbStable = React.useCallback((c: string) => setCrumb(c), []);
 
   return (
@@ -314,7 +316,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className='flex min-w-0 flex-1 flex-col'>
           <TopBar crumb={crumb} onMenu={() => setOpen(true)} />
           <main id='main-content' className='flex w-full flex-1 flex-col'>
-            {children}
+            {/* Halaman menunggu data akun; tanpa ini, server yang putus tampil sebagai kerangka abu selamanya. */}
+            {me.isError && !me.data ? (
+              <div className='p-4 md:p-8'>
+                <ErrorState message={me.error.message} onRetry={() => void me.refetch()} />
+              </div>
+            ) : (
+              children
+            )}
           </main>
         </div>
       </div>

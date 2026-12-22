@@ -58,7 +58,8 @@ export function useUnggahBerkas() {
   }, [slots]);
 
   const uploading = Object.values(slots).some((s) => s.uploading);
-  return { slots, pick, ids, uploading };
+  const kosongkan = React.useCallback(() => setSlots({}), []);
+  return { slots, pick, ids, uploading, kosongkan };
 }
 
 export function UnggahSlot({
@@ -67,7 +68,7 @@ export function UnggahSlot({
   onPick,
   existing
 }: {
-  label: React.ReactNode;
+  label: string;
   slot?: Slot;
   onPick: (f: File) => void;
   /** Dokumen lama (mis. sebelum perbaikan), hanya untuk dilihat. */
@@ -113,7 +114,7 @@ export function UnggahSlot({
           title={label}
           meta={existing ?? 'PDF, maks. 2 MB · seret file atau pilih'}
           action={
-            <TrButton variant='secondary' onClick={pilih}>
+            <TrButton variant='secondary' aria-label={`Pilih file ${label}`} onClick={pilih}>
               Pilih file
             </TrButton>
           }
@@ -145,7 +146,7 @@ export function UnggahSlot({
           title={label}
           meta={<span className='text-st-ditolak-fg'>{slot.error}</span>}
           action={
-            <TrButton variant='secondary' onClick={pilih}>
+            <TrButton variant='secondary' aria-label={`Pilih ulang ${label}`} onClick={pilih}>
               Pilih ulang
             </TrButton>
           }
@@ -161,7 +162,7 @@ export function UnggahSlot({
         meta={`${slot.file.name} · PDF`}
         action={
           <div className='flex items-center gap-1'>
-            <TrButton variant='ghost' size='sm' onClick={pilih}>
+            <TrButton variant='ghost' size='sm' aria-label={`Ganti ${label}`} onClick={pilih}>
               Ganti
             </TrButton>
             <LihatButton onClick={() => lihatLokal(slot.file)} />

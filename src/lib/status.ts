@@ -34,21 +34,25 @@ export const KAMUS_STATUS: Record<Modul, Record<string, StatusDef>> = {
     menunggu_surat_fisik: S('Menunggu Surat Fisik', 'menunggu'),
     diproses_sudin: S('Diproses Sudin', 'diproses'),
     disetujui: S('Disetujui', 'selesai'),
-    ditolak: S('Ditolak', 'ditolak')
+    ditolak: S('Ditolak', 'ditolak'),
+    dibatalkan: S('Dibatalkan', 'ditolak')
   },
   pensiun: {
     diajukan: S('Diajukan', 'diproses'),
     perlu_perbaikan: S('Perlu Perbaikan', 'tindakan'),
     terverifikasi: S('Terverifikasi', 'diproses'),
     diusulkan_ke_bkd: S('Diusulkan ke BKD', 'eksternal'),
-    selesai: S('Selesai', 'selesai')
+    selesai: S('Selesai', 'selesai'),
+    dibatalkan: S('Dibatalkan', 'ditolak')
   },
   kenaikan_pangkat: {
     diajukan: S('Diajukan', 'diproses'),
     perlu_perbaikan: S('Perlu Perbaikan', 'tindakan'),
     terverifikasi: S('Terverifikasi', 'diproses'),
     diusulkan_ke_bkd: S('Diusulkan ke BKD', 'eksternal'),
-    selesai: S('Selesai', 'selesai')
+    selesai: S('Selesai', 'selesai'),
+    ditolak_bkd: S('Ditolak BKD', 'ditolak'),
+    dibatalkan: S('Dibatalkan', 'ditolak')
   },
   anjab: {
     draf: S('Draf', 'draf'),
@@ -65,7 +69,8 @@ export const KAMUS_STATUS: Record<Modul, Record<string, StatusDef>> = {
   dapodik: {
     baru: S('Baru', 'diproses'),
     perlu_info_tambahan: S('Perlu Info Tambahan', 'tindakan'),
-    selesai: S('Selesai', 'selesai')
+    selesai: S('Selesai', 'selesai'),
+    dibatalkan: S('Dibatalkan', 'ditolak')
   },
   kinerja_p3k: {
     draf: S('Draf', 'draf'),

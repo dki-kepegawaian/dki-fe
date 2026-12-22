@@ -183,7 +183,7 @@ function FormPerbaikan({ p }: { p: Pensiun }) {
                 { label: 'TMT pensiun', value: tmtLabel(p, true) }
               ]}
             />
-            <ProgressPanel steps={progresOperator(p.status)} />
+            <ProgressPanel steps={progresOperator(p.status, p.jumlah_berkas_wajib)} />
           </>
         }
       />

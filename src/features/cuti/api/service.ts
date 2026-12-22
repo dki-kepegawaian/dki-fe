@@ -26,7 +26,7 @@ export const getSisaTahunan = (pendidikId: string, tahun?: number) =>
 export const ajukanCuti = (v: AjukanCutiInput) =>
   api<Cuti>('/api/cuti', { method: 'POST', body: toFormData({ ...v }) });
 
-export const perbaikiCuti = (id: string, v: { berkas: File; alasan?: string }) =>
+export const perbaikiCuti = (id: string, v: { berkas?: File; alasan: string }) =>
   api<Cuti>(`/api/cuti/${id}/perbaikan`, {
     method: 'POST',
     body: toFormData({ ...v })
@@ -34,6 +34,13 @@ export const perbaikiCuti = (id: string, v: { berkas: File; alasan?: string }) =
 
 export const periksaCuti = (id: string, v: PeriksaInput) =>
   api<Cuti>(`/api/cuti/${id}/periksa`, { method: 'POST', body: v });
+
+/** Surat fisik bermasalah: kembalikan ke sekolah dengan catatan. */
+export const kembalikanCuti = (id: string, catatan: string) =>
+  api<Cuti>(`/api/cuti/${id}/kembalikan`, { method: 'POST', body: { catatan } });
+
+export const batalkanCuti = (id: string, alasan: string) =>
+  api<Cuti>(`/api/cuti/${id}/batalkan`, { method: 'POST', body: { alasan } });
 
 export const terimaSuratFisik = (v: TerimaSuratFisikInput) =>
   api<{ diterima: string[] }>('/api/cuti/terima-surat-fisik', {
@@ -54,5 +61,5 @@ export const getStafSudin = () =>
   apiPage<AkunRingkas>('/api/akun', {
     role: 'staf_sudin',
     aktif: 'true',
-    per_page: 100
+    per_page: 1000
   });

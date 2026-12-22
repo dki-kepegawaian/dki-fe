@@ -74,6 +74,7 @@ export interface Guru {
   status_kepegawaian: string;
   golongan: string;
   mapel_sk: string;
+  /** Sama dengan mapel_sk bila sekolah mengosongkannya. */
   mapel_riil: string;
   jp_riil: number;
   tmt_pensiun: string | null;

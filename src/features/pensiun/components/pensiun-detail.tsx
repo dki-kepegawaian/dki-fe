@@ -4,8 +4,9 @@
 //   staf_sudin: diajukan → P3 verifikasi, terverifikasi → P4 kirim BKD, diusulkan_ke_bkd → P5 SK.
 //   Selain itu (operator, pimpinan, admin, perlu_perbaikan, selesai) → detail hanya-baca.
 
-import { useQuery } from '@tanstack/react-query';
-import type * as React from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import * as React from 'react';
+import { toast } from 'sonner';
 import { Lu } from '@/components/icons';
 import { TrPage } from '@/components/teralur/page';
 import { Badge, StatusBadge } from '@/components/teralur/status-badge';
@@ -23,9 +24,11 @@ import {
   TrButton
 } from '@/components/teralur/ui';
 import { useMe } from '@/features/auth/api/queries';
+import { AlasanDialog } from '@/features/kenaikan-pangkat/components/alasan-dialog';
 import { tgl, tglJam, tglPanjang } from '@/lib/format';
 import { statusDef } from '@/lib/status';
-import { pensiunDetailQuery } from '../api/queries';
+import { pensiunDetailQuery, pensiunKeys } from '../api/queries';
+import { batalkanPensiun } from '../api/service';
 import type { Berkas, Pensiun } from '../api/types';
 import { KirimBkd } from './kirim-bkd';
 import {
@@ -40,6 +43,7 @@ import {
   pesanGalat,
   progresOperator,
   progresStaf,
+  STATUS_NIKAH,
   tmtLabel
 } from './shared';
 import { unduhSk } from './status-sekolah';
@@ -50,6 +54,44 @@ function NilaiBadge({ b }: { b: Berkas }) {
   if (b.valid === true) return <Badge tone='selesai'>Valid</Badge>;
   if (b.valid === false) return <Badge tone='ditolak'>Tidak valid</Badge>;
   return <Badge tone='draf'>Belum dinilai</Badge>;
+}
+
+function BatalkanPengajuan({ p }: { p: Pensiun }) {
+  const qc = useQueryClient();
+  const [buka, setBuka] = React.useState(false);
+  const batal = useMutation({
+    mutationFn: (alasan: string) => batalkanPensiun(p.id, alasan),
+    onSuccess: () => {
+      setBuka(false);
+      qc.invalidateQueries({ queryKey: pensiunKeys.all });
+      toast.success('Pengajuan pensiun dibatalkan', {
+        description: `${p.nomor} · ${p.pendidik?.nama ?? ''}`
+      });
+    },
+    onError: (e) => toast.error('Pengajuan gagal dibatalkan', { description: pesanGalat(e) })
+  });
+  return (
+    <>
+      <TrButton variant='secondary' onClick={() => setBuka(true)}>
+        Batalkan pengajuan
+      </TrButton>
+      <AlasanDialog
+        open={buka}
+        onOpenChange={setBuka}
+        title='Batalkan pengajuan pensiun?'
+        items={[
+          { label: 'Pegawai', value: `${p.pendidik?.nama ?? ''} · ${p.nomor}` },
+          { label: 'TMT pensiun', value: tmtLabel(p, true) }
+        ]}
+        placeholder='Contoh: salah pilih guru atau status pernikahan'
+        consequence='Sudin diberi tahu dan guru ini bisa diajukan lagi dengan berkas baru. Pengajuan yang dibatalkan tidak dapat dipulihkan.'
+        confirmLabel='Ya, batalkan pengajuan'
+        loadingText='Membatalkan…'
+        loading={batal.isPending}
+        onConfirm={(alasan) => batal.mutate(alasan)}
+      />
+    </>
+  );
 }
 
 function DetailBaca({ p, operator }: { p: Pensiun; operator: boolean }) {
@@ -72,13 +114,18 @@ function DetailBaca({ p, operator }: { p: Pensiun; operator: boolean }) {
           .filter(Boolean)
           .join(' · ')}
         action={
-          operator && p.status === 'perlu_perbaikan' ? (
-            <LinkButton
-              href={`/dashboard/pensiun/${p.id}/berkas`}
-              icon={<Lu.Upload className='size-4' />}
-            >
-              Unggah ulang {salah.length} berkas
-            </LinkButton>
+          operator && (p.status === 'diajukan' || p.status === 'perlu_perbaikan') ? (
+            <div className='flex flex-wrap items-center gap-2'>
+              <BatalkanPengajuan p={p} />
+              {p.status === 'perlu_perbaikan' && (
+                <LinkButton
+                  href={`/dashboard/pensiun/${p.id}/berkas`}
+                  icon={<Lu.Upload className='size-4' />}
+                >
+                  Unggah ulang {salah.length} berkas
+                </LinkButton>
+              )}
+            </div>
           ) : p.status === 'selesai' && p.sk ? (
             <TrButton icon={<Lu.Download className='size-4' />} onClick={() => unduhSk(p.sk!)}>
               Unduh SK pensiun
@@ -89,6 +136,11 @@ function DetailBaca({ p, operator }: { p: Pensiun; operator: boolean }) {
       <DetailLayout
         main={
           <>
+            {p.status === 'dibatalkan' && (
+              <Callout tone='neutral' title='Pengajuan dibatalkan sekolah'>
+                {p.riwayat?.find((r) => r.ke_status === 'dibatalkan')?.catatan}
+              </Callout>
+            )}
             {p.status === 'perlu_perbaikan' && salah.length > 0 && (
               <Callout tone='warning' title={`${salah.length} berkas tidak valid menurut Sudin`}>
                 <ul className='flex flex-col gap-1'>
@@ -210,12 +262,17 @@ function DetailBaca({ p, operator }: { p: Pensiun; operator: boolean }) {
               items={[
                 { label: 'Guru', value: p.pendidik?.nama },
                 { label: 'Pangkat/gol.', value: pangkatGol(p.pendidik) },
+                { label: 'Status pernikahan', value: STATUS_NIKAH[p.status_nikah] },
                 { label: 'TMT pensiun', value: tmtLabel(p, true) },
                 { label: 'Masa kerja', value: masaKerjaLabel(p.masa_kerja) },
                 { label: 'Diajukan', value: tgl(p.created_at) }
               ]}
             />
-            <ProgressPanel steps={operator ? progresOperator(p.status) : progresStaf(p, false)} />
+            <ProgressPanel
+              steps={
+                operator ? progresOperator(p.status, p.jumlah_berkas_wajib) : progresStaf(p, false)
+              }
+            />
           </>
         }
       />

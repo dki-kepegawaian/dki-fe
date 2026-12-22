@@ -23,7 +23,7 @@ import {
 import { useMe } from '@/features/auth/api/queries';
 import { ApiError, apiDownload } from '@/lib/api';
 import { tgl } from '@/lib/format';
-import { penilaianListQuery } from '../api/queries';
+import { penilaianListQuery, penilaianSemuaQuery } from '../api/queries';
 import type { Penilaian } from '../api/types';
 import { FinalHero } from './penilaian-detail-view';
 import { daftarPeriode, nilaiPredikat, parsePeriode, periodeKey, periodeLabel } from './shared';
@@ -96,17 +96,16 @@ export function ArsipView() {
 
   const periode = parsePeriode(q.periode);
   const list = useQuery(
-    penilaianListQuery({
+    penilaianSemuaQuery({
       status: 'final',
       tahun: periode?.tahun,
       semester: periode?.semester,
-      search: q.cari || undefined,
-      per_page: 100
+      search: q.cari || undefined
     })
   );
   // Kartu sorotan: dokumen Final terbaru, tidak ikut saringan.
   const terbaru = useQuery(penilaianListQuery({ status: 'final', per_page: 1 }));
-  const rows = React.useMemo(() => list.data?.data ?? [], [list.data]);
+  const rows = React.useMemo(() => list.data ?? [], [list.data]);
 
   const grup = React.useMemo(() => {
     const m = new Map<string, Penilaian[]>();
@@ -142,7 +141,7 @@ export function ArsipView() {
         main={
           list.isError ? (
             <Panel>
-              <ErrorState onRetry={() => list.refetch()} />
+              <ErrorState message={list.error.message} onRetry={() => list.refetch()} />
             </Panel>
           ) : list.isLoading ? (
             <div className='flex flex-col gap-3'>

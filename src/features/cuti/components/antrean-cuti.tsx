@@ -36,8 +36,12 @@ const CHIP: { value: StatusCuti; label: string }[] = [
   { value: 'menunggu_surat_fisik', label: 'Menunggu Surat Fisik' },
   { value: 'diproses_sudin', label: 'Diproses Sudin' },
   { value: 'disetujui', label: 'Disetujui' },
-  { value: 'ditolak', label: 'Ditolak' }
+  { value: 'ditolak', label: 'Ditolak' },
+  { value: 'dibatalkan', label: 'Dibatalkan' }
 ];
+
+// Hanya tampil bila ada isinya (Figma Q1 tidak menampilkannya).
+const CHIP_BILA_ADA: StatusCuti[] = ['ditolak', 'dibatalkan'];
 
 const PER_PAGE = 10;
 const BULAN_INI = bulanTahun(new Date());
@@ -65,9 +69,8 @@ export function AntreanCuti() {
   const total = Object.values(r).reduce((a, b) => a + (b ?? 0), 0);
   const options: ChipOption[] = [
     { value: 'semua', label: 'Semua', count: total },
-    // Chip "Ditolak" hanya tampil bila ada isinya (Figma Q1 tidak menampilkannya).
     ...CHIP.filter(
-      (c) => c.value !== 'ditolak' || (r.ditolak ?? 0) > 0 || status === 'ditolak'
+      (c) => !CHIP_BILA_ADA.includes(c.value) || (r[c.value] ?? 0) > 0 || status === c.value
     ).map((c) => ({ ...c, count: r[c.value] ?? 0 }))
   ];
 
@@ -177,7 +180,7 @@ export function AntreanCuti() {
 
       {list.isError ? (
         <div className='bg-surface border-line w-full rounded-[14px] border'>
-          <ErrorState onRetry={() => list.refetch()} />
+          <ErrorState message={list.error.message} onRetry={() => list.refetch()} />
         </div>
       ) : (
         <TrTable

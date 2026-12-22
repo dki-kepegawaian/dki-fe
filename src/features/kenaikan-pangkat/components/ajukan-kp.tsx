@@ -11,6 +11,7 @@ import { Badge } from '@/components/teralur/status-badge';
 import {
   Callout,
   DetailLayout,
+  EmptyState,
   ErrorState,
   FieldError,
   FieldLabel,
@@ -22,15 +23,25 @@ import {
   controlCls
 } from '@/components/teralur/ui';
 import { useMe } from '@/features/auth/api/queries';
+import type { Me } from '@/features/auth/api/types';
 import { nip as fmtNip } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { kpKeys, kpPerkiraanQuery, kpPersyaratanQuery } from '../api/queries';
 import { ajukanKP, cariPendidik } from '../api/service';
 import type { DokumenRingkas } from '../api/types';
 import { BerkasUnggahRow, useSlotBerkas } from './berkas-unggah';
-import { golPanah, KP_BASE, labelPeriode, langkahKP, periodeSekarang } from './shared';
+import {
+  golPanah,
+  KETERANGAN_BERKAS,
+  KP_BASE,
+  labelPeriode,
+  langkahKP,
+  periodeSekarang
+} from './shared';
 
-const DRAF_KEY = 'teralur.kp.draf';
+// Komputer sekolah dipakai bersama: draf disimpan per akun.
+const DRAF_LAMA = 'teralur.kp.draf';
+const drafKey = (akunId: string) => `${DRAF_LAMA}.${akunId}`;
 
 interface Draf {
   pendidik_id: string;
@@ -38,9 +49,11 @@ interface Draf {
   berkas: Record<string, DokumenRingkas>;
 }
 
-function bacaDraf(): Draf | null {
+function bacaDraf(akunId: string): Draf | null {
   try {
-    const raw = localStorage.getItem(DRAF_KEY);
+    // Draf versi lama tidak menyimpan pemiliknya.
+    localStorage.removeItem(DRAF_LAMA);
+    const raw = localStorage.getItem(drafKey(akunId));
     return raw ? (JSON.parse(raw) as Draf) : null;
   } catch {
     return null;
@@ -48,7 +61,22 @@ function bacaDraf(): Draf | null {
 }
 
 export function AjukanKP() {
-  const me = useMe();
+  const { data: me } = useMe();
+  if (!me) return null;
+  if (me.role !== 'operator_sekolah')
+    return (
+      <Panel className='w-full'>
+        <EmptyState
+          icon={<Lu.Lock className='size-5' />}
+          title='Tidak punya akses'
+          description='Pengajuan kenaikan pangkat diisi oleh Operator Sekolah.'
+        />
+      </Panel>
+    );
+  return <FormAjukan key={me.id} me={me} />;
+}
+
+function FormAjukan({ me }: { me: Me }) {
   const router = useRouter();
   const params = useSearchParams();
   const qc = useQueryClient();
@@ -63,7 +91,7 @@ export function AjukanKP() {
 
   // Pulihkan draf (Simpan draf) sekali saat halaman dibuka.
   React.useEffect(() => {
-    const d = bacaDraf();
+    const d = bacaDraf(me.id);
     if (!d) return;
     const dariUrl = params.get('pendidik');
     if (dariUrl && dariUrl !== d.pendidik_id) return;
@@ -115,7 +143,7 @@ export function AjukanKP() {
         berkas: Object.fromEntries(daftar.map((j) => [j.kode, slots[j.kode]?.dokumen?.id ?? '']))
       }),
     onSuccess: (res) => {
-      localStorage.removeItem(DRAF_KEY);
+      localStorage.removeItem(drafKey(me.id));
       qc.invalidateQueries({ queryKey: kpKeys.all });
       toast.success('Pengajuan kenaikan pangkat terkirim', {
         description: `${res.nomor} · ${res.pendidik?.nama ?? ''}`
@@ -133,7 +161,7 @@ export function AjukanKP() {
     const berkas: Record<string, DokumenRingkas> = {};
     for (const [k, v] of Object.entries(slots)) if (v.dokumen && !v.gagal) berkas[k] = v.dokumen;
     localStorage.setItem(
-      DRAF_KEY,
+      drafKey(me.id),
       JSON.stringify({ pendidik_id: pendidikId, nip: nipInput, berkas })
     );
     toast.success('Draf tersimpan', {
@@ -163,7 +191,7 @@ export function AjukanKP() {
         back={{ href: KP_BASE, label: 'Kembali ke kenaikan pangkat' }}
         title='Buat pengajuan kenaikan pangkat'
         badge={<Badge tone='draf'>Draf</Badge>}
-        description={`Periode ${labelPeriode(pk?.periode ?? periodeSekarang().periode)} · ${me.data?.sekolah_nama ?? ''}`}
+        description={`Periode ${labelPeriode(pk?.periode ?? periodeSekarang().periode)} · ${me.sekolah_nama ?? ''}`}
       />
       <DetailLayout
         main={
@@ -259,6 +287,7 @@ export function AjukanKP() {
                   <BerkasUnggahRow
                     key={j.kode}
                     label={j.label}
+                    keterangan={KETERANGAN_BERKAS[j.kode]}
                     slot={slots[j.kode]}
                     onFile={(f) => unggah(j.kode, f)}
                   />

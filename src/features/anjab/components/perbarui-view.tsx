@@ -262,7 +262,6 @@ function Perbarui({
   const totalRombel = toRombel(rombel).reduce((a, r) => a + r.jumlah_rombel, 0);
   const totalSiswa = toRombel(rombel).reduce((a, r) => a + r.jumlah_siswa, 0);
   const pensiun = guru.filter((g) => !g.dihitung).length;
-  const kurangMapel = guru.filter((g) => g.dihitung && !g.mapel_riil).length;
 
   const guruColumns: Column<Guru>[] = [
     {
@@ -316,28 +315,23 @@ function Perbarui({
               }
               className={cn(
                 'text-ink w-[170px] cursor-pointer rounded-[8px] border px-2.5 py-1.5 text-[13px] outline-none',
-                !g.mapel_riil
-                  ? 'border-st-ditolak-fg'
-                  : g.mapel_riil !== g.mapel_sk
-                    ? 'border-st-tindakan-fg bg-st-tindakan-bg'
-                    : 'border-control bg-surface'
+                g.mapel_riil !== g.mapel_sk
+                  ? 'border-st-tindakan-fg bg-st-tindakan-bg'
+                  : 'border-control bg-surface'
               )}
             >
-              {!g.mapel_riil && <option value=''>Pilih mapel</option>}
               {mapelOpsi.map((m) => (
                 <option key={m} value={m}>
                   {m}
                 </option>
               ))}
             </select>
-            {g.mapel_riil && g.mapel_riil !== g.mapel_sk && (
-              <Badge tone='tindakan'>Beda dengan SK</Badge>
-            )}
+            {g.mapel_riil !== g.mapel_sk && <Badge tone='tindakan'>Beda dengan SK</Badge>}
           </div>
         ) : (
           <div className='flex flex-col items-start gap-1.5 self-start'>
-            <span className={cn(!g.dihitung && 'text-ink-2')}>{g.mapel_riil || '—'}</span>
-            {g.dihitung && g.mapel_riil && g.mapel_riil !== g.mapel_sk && (
+            <span className={cn(!g.dihitung && 'text-ink-2')}>{g.mapel_riil}</span>
+            {g.dihitung && g.mapel_riil !== g.mapel_sk && (
               <Badge tone='tindakan'>Beda dengan SK</Badge>
             )}
           </div>
@@ -357,7 +351,7 @@ function Perbarui({
               onSave={(jp) =>
                 ubah.mutate({
                   guru: g,
-                  mapel_riil: g.mapel_riil || g.mapel_sk,
+                  mapel_riil: g.mapel_riil,
                   jp_riil: jp
                 })
               }
@@ -417,6 +411,9 @@ function Perbarui({
       {data.status === 'ditetapkan' && (
         <Callout tone='success' title='Hasil Anjab sudah ditetapkan Sudin'>
           Ditetapkan {data.ditinjau_at ? tgl(data.ditinjau_at) : ''}. Data tidak bisa diubah lagi.
+          {data.catatan_sudin && (
+            <p className='mt-1 whitespace-pre-line'>Catatan Sudin: {data.catatan_sudin}</p>
+          )}
         </Callout>
       )}
       <DetailLayout
@@ -529,7 +526,6 @@ function Perbarui({
               />
               <TableFooter>
                 Menampilkan {guru.length} dari {guru.length} guru.
-                {editable && kurangMapel > 0 && ` ${kurangMapel} guru belum diisi mapel riil.`}
               </TableFooter>
               {editable && (
                 <div className='flex flex-wrap items-center gap-3 pt-2'>
@@ -824,7 +820,7 @@ function TambahGuruDialog({
           {res.isLoading ? (
             <SkeletonRows columns={2} rows={3} />
           ) : res.error ? (
-            <ErrorState onRetry={() => void res.refetch()} />
+            <ErrorState message={res.error.message} onRetry={() => void res.refetch()} />
           ) : kandidat.length === 0 ? (
             <p className='text-ink-2 px-4 py-6 text-center text-[13px]'>
               {debounced ? 'Tidak ada guru yang cocok.' : 'Semua guru sekolah sudah ada di daftar.'}

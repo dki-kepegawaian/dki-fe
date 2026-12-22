@@ -69,7 +69,7 @@ export function NotifikasiView() {
   });
   // Panel "Belum dibaca" (staf): rekap per modul dari notifikasi yang belum dibaca.
   const unread = useQuery({
-    ...notifikasiListQuery({ per_page: 100, belum_dibaca: 1 }),
+    ...notifikasiListQuery({ per_page: 1000, belum_dibaca: 1 }),
     enabled: !operator && !!me
   });
 

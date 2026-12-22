@@ -26,7 +26,14 @@ import { cn } from '@/lib/utils';
 import { pensiunKeys } from '../api/queries';
 import { verifikasiPensiun } from '../api/service';
 import type { Berkas, Pensiun } from '../api/types';
-import { KelompokTitle, kelompokkan, pangkatGol, pesanGalat, progresStaf } from './shared';
+import {
+  KelompokTitle,
+  kelompokkan,
+  pangkatGol,
+  pesanGalat,
+  progresStaf,
+  STATUS_NIKAH
+} from './shared';
 
 type Nilai = { valid: boolean | null; catatan: string };
 
@@ -327,6 +334,7 @@ export function VerifikasiBerkas({ p }: { p: Pensiun }) {
               items={[
                 { label: 'Guru', value: p.pendidik?.nama },
                 { label: 'Pangkat/gol.', value: pangkatGol(p.pendidik) },
+                { label: 'Status pernikahan', value: STATUS_NIKAH[p.status_nikah] },
                 { label: 'TMT pensiun', value: tglPanjang(p.tmt_pensiun) }
               ]}
             />

@@ -361,7 +361,7 @@ export function KeputusanListView() {
           {pg && <span className='text-ink-2 text-xs'>{pg.total} kasus disiplin</span>}
         </div>
         {list.isError ? (
-          <ErrorState onRetry={() => void list.refetch()} />
+          <ErrorState message={list.error.message} onRetry={() => void list.refetch()} />
         ) : (
           <TrTable
             bare

@@ -46,6 +46,7 @@ import {
   LihatButton,
   Pill,
   ProgresDisiplin,
+  ResetPinPanel,
   RingkasanPegawai,
   Segmented,
   UploadRow,
@@ -396,7 +397,7 @@ export function PemeriksaanScreen({
               {hasilRow(
                 'tanggapan_pegawai',
                 'Tanggapan tertulis pegawai',
-                'Wajib sebelum rekomendasi · PDF, JPG, PNG, maks. 10 MB',
+                'Wajib sebelum rekomendasi. Bila pegawai menolak, unggah berita acara penolakan · PDF, JPG, PNG, maks. 10 MB',
                 tanggapan,
                 setTanggapan
               )}
@@ -845,7 +846,7 @@ export function TindakLanjutScreen({ d }: { d: Disiplin }) {
                             ? 'Ganti bukti penyampaian'
                             : 'Bukti penyampaian keputusan kepada pegawai'
                         }
-                        hint='Tanda terima bertanda tangan pegawai · PDF, JPG, PNG, maks. 10 MB'
+                        hint='Tanda terima bertanda tangan pegawai. Bila pegawai menolak, unggah berita acara penolakan · PDF, JPG, PNG, maks. 10 MB'
                         file={bukti}
                         onChange={setBukti}
                       />
@@ -1044,6 +1045,7 @@ export function TindakLanjutScreen({ d }: { d: Disiplin }) {
               />
             )}
             <ProgresDisiplin d={d} peran='staf' />
+            {tercatat && <ResetPinPanel d={d} />}
           </>
         }
       />

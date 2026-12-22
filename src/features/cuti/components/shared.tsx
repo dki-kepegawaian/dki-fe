@@ -2,7 +2,8 @@
 
 import * as React from 'react';
 import { Lu } from '@/components/icons';
-import { TrButton, controlCls } from '@/components/teralur/ui';
+import { ConfirmDialog } from '@/components/teralur/confirm-dialog';
+import { Field, TrButton, TrTextarea, controlCls } from '@/components/teralur/ui';
 import { ApiError, apiBlob, apiOpen } from '@/lib/api';
 import { cn } from '@/lib/utils';
 
@@ -57,7 +58,16 @@ export function PillRadio<V extends string>({
 }
 
 /** Tombol "Lihat" berkas lokal (File) atau berkas backend (url). */
-export function LihatButton({ file, url }: { file?: File | null; url?: string }) {
+export function LihatButton({
+  file,
+  url,
+  nama
+}: {
+  file?: File | null;
+  url?: string;
+  /** Nama berkas untuk pembaca layar. */
+  nama: string;
+}) {
   const [busy, setBusy] = React.useState(false);
   const open = async () => {
     if (file) {
@@ -78,6 +88,7 @@ export function LihatButton({ file, url }: { file?: File | null; url?: string })
     <TrButton
       variant='ghost'
       size='sm'
+      aria-label={`Lihat ${nama}`}
       loading={busy}
       onClick={open}
       icon={<Lu.Eye className='size-4' />}
@@ -122,6 +133,44 @@ export function BerkasPreview({ url, mime }: { url: string; mime: string }) {
         <iframe src={src} title='Pratinjau berkas' className='size-full border-0' />
       )}
     </div>
+  );
+}
+
+/** Dialog konfirmasi dengan isian alasan atau catatan yang wajib diisi (maks 1.000 karakter). */
+export function DialogAlasan({
+  label,
+  placeholder,
+  onKirim,
+  ...dialog
+}: Omit<React.ComponentProps<typeof ConfirmDialog>, 'children' | 'onConfirm'> & {
+  label: string;
+  placeholder?: string;
+  onKirim: (isi: string) => void;
+}) {
+  const [isi, setIsi] = React.useState('');
+  const [err, setErr] = React.useState('');
+  return (
+    <ConfirmDialog
+      {...dialog}
+      onConfirm={() => {
+        if (!isi.trim()) return setErr(`${label} wajib diisi.`);
+        onKirim(isi.trim());
+      }}
+    >
+      <Field label={label} required error={err}>
+        <TrTextarea
+          rows={3}
+          maxLength={1000}
+          value={isi}
+          invalid={!!err}
+          placeholder={placeholder}
+          onChange={(e) => {
+            setIsi(e.target.value);
+            setErr('');
+          }}
+        />
+      </Field>
+    </ConfirmDialog>
   );
 }
 

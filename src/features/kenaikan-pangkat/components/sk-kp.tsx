@@ -21,8 +21,9 @@ import {
 } from '@/components/teralur/ui';
 import { nip, tgl } from '@/lib/format';
 import { kpKeys, pendidikQuery } from '../api/queries';
-import { unggahSKKP } from '../api/service';
+import { tolakBkdKP, unggahSKKP } from '../api/service';
 import type { KenaikanPangkat } from '../api/types';
+import { AlasanDialog } from './alasan-dialog';
 import {
   cekPdf,
   gabung,
@@ -42,7 +43,7 @@ interface Errors {
   sk?: string;
 }
 
-export function SkKP({ data }: { data: KenaikanPangkat }) {
+export function SkKP({ data, staf }: { data: KenaikanPangkat; staf: boolean }) {
   const qc = useQueryClient();
   const pendidik = useQuery(pendidikQuery(data.pendidik?.id ?? ''));
   const [nomor, setNomor] = React.useState('');
@@ -70,6 +71,21 @@ export function SkKP({ data }: { data: KenaikanPangkat }) {
     },
     onError: (e) => toast.error('Gagal menyimpan SK', { description: e.message })
   });
+
+  const [tolak, setTolak] = React.useState(false);
+  const catatTolak = useMutation({
+    mutationFn: (alasan: string) => tolakBkdKP(data.id, alasan),
+    onSuccess: (res) => {
+      qc.invalidateQueries({ queryKey: kpKeys.all });
+      setTolak(false);
+      toast.success('Penolakan BKD tercatat', {
+        description: `${res.nomor} · ${res.pendidik?.nama ?? ''}`
+      });
+    },
+    onError: (e) => toast.error('Gagal mencatat penolakan', { description: e.message })
+  });
+  // Guru sudah pindah ke Sudin lain: hanya admin yang boleh mencatat SK.
+  const lewatAdmin = staf && data.pindah_sudin;
 
   function lanjut() {
     const e: Errors = {};
@@ -100,6 +116,13 @@ export function SkKP({ data }: { data: KenaikanPangkat }) {
       <DetailLayout
         main={
           <>
+            {data.pindah_sudin && (
+              <Callout tone='warning' title='Guru sudah pindah ke Sudin lain'>
+                {staf
+                  ? 'Hubungi admin untuk mencatat SK ini.'
+                  : 'SK dicatat oleh admin karena Sudin asal tidak lagi berwenang atas data guru ini.'}
+              </Callout>
+            )}
             <Panel className='flex flex-col gap-4'>
               <h2 className='text-ink text-base leading-[1.4] font-semibold'>Data SK dari BKD</h2>
               <Field label='Nomor SK' required error={errors.nomor_sk}>
@@ -168,7 +191,17 @@ export function SkKP({ data }: { data: KenaikanPangkat }) {
               <Callout tone='info' title='Saat disimpan'>
                 Pangkat di data induk diperbarui, status menjadi Selesai, dan sekolah diberi tahu.
               </Callout>
-              <div className='flex items-center justify-end gap-3'>
+              <div className='flex flex-wrap items-center justify-end gap-3'>
+                {staf && (
+                  <TrButton
+                    variant='secondary'
+                    className='mr-auto text-[15px]'
+                    icon={<Lu.X className='size-4' />}
+                    onClick={() => setTolak(true)}
+                  >
+                    Catat penolakan BKD
+                  </TrButton>
+                )}
                 <Link
                   href={KP_BASE}
                   className='text-action px-4 py-2.5 text-[15px] font-medium hover:underline'
@@ -178,6 +211,7 @@ export function SkKP({ data }: { data: KenaikanPangkat }) {
                 <TrButton
                   className='text-[15px]'
                   icon={<Lu.Save className='size-4' />}
+                  disabled={lewatAdmin}
                   onClick={lanjut}
                 >
                   Simpan SK &amp; perbarui pangkat
@@ -218,6 +252,22 @@ export function SkKP({ data }: { data: KenaikanPangkat }) {
         loadingText='Menyimpan…'
         loading={simpan.isPending}
         onConfirm={() => simpan.mutate()}
+      />
+      <AlasanDialog
+        open={tolak}
+        onOpenChange={setTolak}
+        title='Catat penolakan BKD?'
+        items={[
+          { label: 'Pegawai', value: gabung(data.pendidik?.nama, nip(data.pendidik?.nip)) },
+          { label: 'Pangkat', value: `${sebelum} → ${sesudah}` }
+        ]}
+        label='Alasan penolakan BKD'
+        placeholder='mis. Angka kredit belum memenuhi syarat.'
+        consequence='Status menjadi Ditolak BKD, sekolah diberi tahu, dan guru bisa diusulkan lagi. Tindakan ini tidak dapat dibatalkan.'
+        confirmLabel='Ya, catat penolakan'
+        loadingText='Menyimpan…'
+        loading={catatTolak.isPending}
+        onConfirm={(alasan) => catatTolak.mutate(alasan)}
       />
     </>
   );

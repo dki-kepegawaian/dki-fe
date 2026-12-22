@@ -166,6 +166,7 @@ function Impor({ periode, canEdit }: { periode: Periode; canEdit: boolean }) {
       ...galat.map((g) => [g.baris, g.lembar, g.kolom, g.nilai, g.masalah])
     ]);
 
+  const tanpaBeban = !periode.beban?.length;
   const sedang = validasi.isPending || simpan.isPending;
 
   return (
@@ -383,7 +384,16 @@ function Impor({ periode, canEdit }: { periode: Periode; canEdit: boolean }) {
         aside={<StafProgres periode={periode} step={periode.terkunci ? undefined : 2} />}
       />
       <ConfirmDialog
-        open={confirmBuka}
+        open={confirmBuka && tanpaBeban}
+        onOpenChange={setConfirmBuka}
+        title='Masa pembaruan belum bisa dibuka'
+        consequence='Beban JP per mapel belum diisi. Lengkapi dulu di pengaturan periode, karena kebutuhan guru dihitung dari sana.'
+        cancelLabel='Tutup'
+        confirmLabel='Atur parameter'
+        onConfirm={() => router.push(`/dashboard/anjab/periode?id=${periode.id}`)}
+      />
+      <ConfirmDialog
+        open={confirmBuka && !tanpaBeban}
         onOpenChange={setConfirmBuka}
         title={`Buka masa pembaruan ${periode.tahun_ajaran}?`}
         items={[

@@ -15,7 +15,6 @@ import {
   EmptyState,
   ErrorState,
   Field,
-  FieldLabel,
   FilePicker,
   PageTitle,
   Pager,
@@ -32,11 +31,13 @@ import {
 } from '@/components/teralur/ui';
 import { useMe } from '@/features/auth/api/queries';
 import { ApiError } from '@/lib/api';
+import { selCsv } from '@/lib/csv';
 import { tgl } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { kinerjaKeys, pegawaiQuery, penilaianListQuery, ringkasanQuery } from '../api/queries';
-import { getPenilaianList, tetapkanFinal } from '../api/service';
+import { getPenilaianSemua, tetapkanFinal } from '../api/service';
 import type { Pegawai, Penilaian } from '../api/types';
+import { BukaKembaliButton } from './buka-kembali';
 import {
   daftarPeriode,
   LihatButton,
@@ -53,7 +54,7 @@ export function KinerjaView() {
   const { data: me, isLoading } = useMe();
   if (isLoading || !me) return null;
   if (me.role === 'operator_sekolah') return <PilihPegawai sekolah={me.sekolah_nama} />;
-  return <AntreanTtd bisaFinal={me.role === 'staf_sudin' || me.role === 'admin'} />;
+  return <AntreanTtd bisaFinal={me.role === 'staf_sudin'} />;
 }
 
 /* ---------------------------------------------------------------- KP1 · Operator */
@@ -67,7 +68,9 @@ function PilihPegawai({ sekolah }: { sekolah?: string }) {
   const periode = parsePeriode(q.periode) ?? periodeSekarang();
   const list = useQuery(pegawaiQuery({ ...periode, page: q.page }));
   const rows = list.data?.data;
-  const belum = (rows ?? []).filter((r) => !r.penilaian || r.penilaian.status === 'draf').length;
+  const belum = (rows ?? []).filter(
+    (r) => !r.penilaian || (r.penilaian.status === 'draf' && !r.penilaian.di_sekolah_lain)
+  ).length;
   const pk = periodeKey(periode);
 
   const href = (r: Pegawai) =>
@@ -82,14 +85,30 @@ function PilihPegawai({ sekolah }: { sekolah?: string }) {
       key: 'pegawai',
       header: 'Pegawai',
       width: 'flex',
-      cell: (r) => <PersonCell large name={r.pendidik.nama} sub={r.pendidik.jabatan} />
+      cell: (r) => (
+        <PersonCell
+          large
+          name={r.pendidik.nama}
+          sub={[
+            r.pendidik.jabatan,
+            r.penilaian?.di_sekolah_lain && `dinilai di ${r.penilaian.sekolah_nama}`,
+            r.penilaian &&
+              !r.penilaian.di_sekolah_lain &&
+              r.sekolah &&
+              r.sekolah.nama !== r.penilaian.sekolah_nama &&
+              `sudah pindah ke ${r.sekolah.nama}`
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        />
+      )
     },
     {
       key: 'nilai',
       header: 'Nilai akhir',
       width: 90,
       cell: (r) =>
-        r.penilaian && r.penilaian.status !== 'draf'
+        r.penilaian && !r.penilaian.di_sekolah_lain && r.penilaian.status !== 'draf'
           ? nilaiPredikat(r.penilaian.nilai_akhir, r.penilaian.predikat)
           : '—'
     },
@@ -104,11 +123,14 @@ function PilihPegawai({ sekolah }: { sekolah?: string }) {
       header: '',
       width: 90,
       align: 'right',
-      cell: (r) => (
-        <RowLink href={href(r)}>
-          {!r.penilaian || r.penilaian.status === 'draf' ? 'Nilai' : 'Buka'}
-        </RowLink>
-      )
+      cell: (r) =>
+        r.penilaian?.di_sekolah_lain ? (
+          '—'
+        ) : (
+          <RowLink href={href(r)}>
+            {!r.penilaian || r.penilaian.status === 'draf' ? 'Nilai' : 'Buka'}
+          </RowLink>
+        )
     }
   ];
 
@@ -156,7 +178,7 @@ function PilihPegawai({ sekolah }: { sekolah?: string }) {
         <h2 className='text-ink text-base leading-[1.4] font-semibold'>Pegawai P3K Paruh Waktu</h2>
         {list.isError ? (
           <Panel>
-            <ErrorState onRetry={() => list.refetch()} />
+            <ErrorState message={list.error.message} onRetry={() => list.refetch()} />
           </Panel>
         ) : (
           <TrTable
@@ -192,11 +214,10 @@ function PilihPegawai({ sekolah }: { sekolah?: string }) {
 /* ---------------------------------------------------------------- KP4 · Staf Sudin */
 
 async function unduhRekap(periode: { tahun: number; semester: 1 | 2 }) {
-  const res = await getPenilaianList({ ...periode, per_page: 500 });
-  const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const semua = await getPenilaianSemua(periode);
   const lines = [
     ['Nomor', 'Pegawai', 'Jabatan', 'Sekolah', 'Periode', 'Nilai akhir', 'Predikat', 'Status'],
-    ...res.data.map((p) => [
+    ...semua.map((p) => [
       p.nomor,
       p.pendidik?.nama,
       p.pendidik?.jabatan,
@@ -206,7 +227,7 @@ async function unduhRekap(periode: { tahun: number; semester: 1 | 2 }) {
       p.predikat,
       p.status
     ])
-  ].map((r) => r.map(esc).join(','));
+  ].map((r) => r.map(selCsv).join(','));
   const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -264,7 +285,7 @@ function AntreanTtd({ bisaFinal }: { bisaFinal: boolean }) {
               </h2>
               <Panel className='px-4 pt-3 pb-4'>
                 {list.isError ? (
-                  <ErrorState onRetry={() => list.refetch()} />
+                  <ErrorState message={list.error.message} onRetry={() => list.refetch()} />
                 ) : (
                   <AntreanTable
                     rows={rows}
@@ -467,11 +488,9 @@ function PanelFinal({ p, bisaFinal }: { p: Penilaian; bisaFinal: boolean }) {
 
       {bisaFinal ? (
         <>
-          <div className='flex flex-col gap-1.5'>
-            <FieldLabel required>Hasil pindai dokumen bertanda tangan</FieldLabel>
+          <Field label='Hasil pindai dokumen bertanda tangan' required error={error}>
             <FilePicker file={berkas} onChange={pickBerkas} invalid={!!error} />
-            {error && <p className='text-st-ditolak-fg text-xs'>{error}</p>}
-          </div>
+          </Field>
           <div className='flex flex-col gap-2'>
             <TrCheckbox
               checked={ttdJelas}
@@ -484,7 +503,7 @@ function PanelFinal({ p, bisaFinal }: { p: Penilaian; bisaFinal: boolean }) {
               label='Nama pegawai, periode, dan nilai sama dengan dokumen sistem'
             />
           </div>
-          <div>
+          <div className='flex flex-wrap gap-3'>
             <TrButton
               icon={<Lu.Archive className='size-4' />}
               disabled={!siap}
@@ -492,6 +511,7 @@ function PanelFinal({ p, bisaFinal }: { p: Penilaian; bisaFinal: boolean }) {
             >
               Tetapkan Final & arsipkan
             </TrButton>
+            <BukaKembaliButton p={p} />
           </div>
           <ConfirmDialog
             open={confirm}

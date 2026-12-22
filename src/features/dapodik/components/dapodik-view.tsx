@@ -27,13 +27,17 @@ import { ApiError, apiDownload } from '@/lib/api';
 import { tgl } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { ringkasanQuery, tiketListQuery } from '../api/queries';
-import type { DapodikJenis, Tiket } from '../api/types';
-import { JENIS, jenisLabel, selisihHari } from './shared';
+import type { DapodikJenis, DapodikStatus, Tiket } from '../api/types';
+import { JENIS, jenisLabel, selisihHari, tiketFinal } from './shared';
 
 export function DapodikView() {
   const { data: me, isLoading } = useMe();
   if (isLoading || !me) return null;
-  return me.role === 'operator_sekolah' ? <PilihLayanan /> : <AntreanTiket sudin={me.sudin_nama} />;
+  return me.role === 'operator_sekolah' ? (
+    <PilihLayanan />
+  ) : (
+    <AntreanTiket sudin={me.sudin_nama} staf={me.role === 'staf_sudin'} />
+  );
 }
 
 /* ---------------------------------------------------------------- DP1 · Operator */
@@ -44,6 +48,15 @@ function PilihLayanan() {
   const [page, setPage] = React.useState(1);
   const list = useQuery(tiketListQuery({ page, per_page: 10 }));
   const perluInfo = useQuery(tiketListQuery({ status: 'perlu_info_tambahan', per_page: 1 }));
+  // Radiogroup: hanya pilihan aktif yang masuk urutan Tab; panah memindahkan pilihan.
+  const pindah = (e: React.KeyboardEvent<HTMLButtonElement>, i: number) => {
+    const geser = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!geser) return;
+    e.preventDefault();
+    const n = (i + geser + JENIS.length) % JENIS.length;
+    setJenis(JENIS[n].value);
+    (e.currentTarget.parentElement?.children[n] as HTMLElement | undefined)?.focus();
+  };
   const tindakan = perluInfo.data?.data[0];
 
   const columns: Column<Tiket>[] = [
@@ -87,8 +100,12 @@ function PilihLayanan() {
 
       <Panel className='flex flex-col gap-4'>
         <PanelTitle>Pilih jenis layanan</PanelTitle>
-        <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3' role='radiogroup'>
-          {JENIS.map((j) => {
+        <div
+          className='grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3'
+          role='radiogroup'
+          aria-label='Jenis layanan'
+        >
+          {JENIS.map((j, i) => {
             const active = j.value === jenis;
             return (
               <button
@@ -96,6 +113,8 @@ function PilihLayanan() {
                 type='button'
                 role='radio'
                 aria-checked={active}
+                tabIndex={active ? 0 : -1}
+                onKeyDown={(e) => pindah(e, i)}
                 onClick={() => setJenis(j.value)}
                 className={cn(
                   'flex cursor-pointer flex-col gap-2 rounded-[14px] p-4 text-left transition-colors',
@@ -132,7 +151,7 @@ function PilihLayanan() {
         <h2 className='text-ink text-base leading-[1.4] font-semibold'>Tiket saya</h2>
         {list.isError ? (
           <Panel>
-            <ErrorState onRetry={() => list.refetch()} />
+            <ErrorState message={list.error.message} onRetry={() => list.refetch()} />
           </Panel>
         ) : (
           <TrTable
@@ -167,18 +186,19 @@ function PilihLayanan() {
 
 /* ---------------------------------------------------------------- DP3 · Staf Sudin */
 
-type Saring = 'semua' | 'baru' | 'perlu_info_tambahan' | 'selesai';
+type Saring = 'semua' | DapodikStatus;
 
 const SARING_LABEL: Record<Saring, string> = {
   semua: 'Semua',
   baru: 'Baru',
   perlu_info_tambahan: 'Perlu Info Tambahan',
-  selesai: 'Selesai'
+  selesai: 'Selesai',
+  dibatalkan: 'Dibatalkan'
 };
 
 function TenggatCell({ t }: { t: Tiket }) {
   const hari = selisihHari(t.tenggat);
-  const aktif = t.status !== 'selesai';
+  const aktif = !tiketFinal(t);
   const label =
     aktif && hari < 0
       ? `${tgl(t.tenggat).replace(/ \d{4}$/, '')} · lewat ${-hari} hari`
@@ -195,7 +215,7 @@ function TenggatCell({ t }: { t: Tiket }) {
   );
 }
 
-function AntreanTiket({ sudin }: { sudin?: string }) {
+function AntreanTiket({ sudin, staf }: { sudin?: string; staf: boolean }) {
   const [q, setQ] = useQueryStates(
     {
       status: parseAsString.withDefault('baru'),
@@ -228,10 +248,11 @@ function AntreanTiket({ sudin }: { sudin?: string }) {
   const [unduh, setUnduh] = React.useState(false);
 
   const r = ringkasan.data ?? {};
-  const total = (r.baru ?? 0) + (r.perlu_info_tambahan ?? 0) + (r.selesai ?? 0);
+  const total =
+    (r.baru ?? 0) + (r.perlu_info_tambahan ?? 0) + (r.selesai ?? 0) + (r.dibatalkan ?? 0);
   const count = (s: Saring) => (ringkasan.data ? (s === 'semua' ? total : (r[s] ?? 0)) : undefined);
   const jatuh = (list.data?.data ?? []).filter(
-    (t) => t.status !== 'selesai' && selisihHari(t.tenggat) <= 0
+    (t) => !tiketFinal(t) && selisihHari(t.tenggat) <= 0
   );
 
   const columns: Column<Tiket>[] = [
@@ -264,7 +285,11 @@ function AntreanTiket({ sudin }: { sudin?: string }) {
       header: '',
       width: 90,
       align: 'right',
-      cell: (t) => <RowLink href={`/dashboard/dapodik/${t.id}`}>Tinjau</RowLink>
+      cell: (t) => (
+        <RowLink href={`/dashboard/dapodik/${t.id}`}>
+          {staf && !tiketFinal(t) ? 'Tinjau' : 'Buka'}
+        </RowLink>
+      )
     }
   ];
 
@@ -345,7 +370,7 @@ function AntreanTiket({ sudin }: { sudin?: string }) {
 
       {list.isError ? (
         <Panel>
-          <ErrorState onRetry={() => list.refetch()} />
+          <ErrorState message={list.error.message} onRetry={() => list.refetch()} />
         </Panel>
       ) : (
         <TrTable

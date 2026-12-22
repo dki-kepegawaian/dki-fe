@@ -6,7 +6,8 @@ export type StatusCuti =
   | 'menunggu_surat_fisik'
   | 'diproses_sudin'
   | 'disetujui'
-  | 'ditolak';
+  | 'ditolak'
+  | 'dibatalkan';
 
 export type JenisCuti =
   | 'tahunan'
@@ -130,9 +131,11 @@ export interface TerimaSuratFisikInput {
 
 export interface KeputusanInput {
   keputusan: 'disetujui' | 'ditolak';
-  nomor_surat_izin: string;
-  tanggal_surat_izin: string;
-  surat_izin: File;
+  /** Nomor, tanggal, dan pindaian wajib untuk 'disetujui', opsional untuk 'ditolak'. */
+  nomor_surat_izin?: string;
+  tanggal_surat_izin?: string;
+  surat_izin?: File;
+  /** Alasan penolakan; wajib untuk 'ditolak'. */
   catatan?: string;
 }
 

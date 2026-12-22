@@ -23,6 +23,8 @@ export function tautanKeRute(tautan?: string): string | null {
   if (tautan.startsWith('/dashboard')) return tautan;
   const [seg, ...rest] = tautan.replace(/^\/+/, '').split('/');
   const m = SEGMEN[seg];
+  // Pengingat tenggat menulis "/anjab/<id>", padahal id-nya data Anjab sekolah.
+  if (seg === 'anjab' && /^[0-9a-f-]{36}$/i.test(rest[0] ?? '')) rest.unshift('sekolah');
   return ['/dashboard', m?.route ?? seg, ...rest].filter(Boolean).join('/');
 }
 

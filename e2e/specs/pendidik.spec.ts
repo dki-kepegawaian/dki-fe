@@ -1,0 +1,259 @@
+import { HalamanPendidik } from '../pages/pendidik';
+import { NPSN, digitUnik, nipUnik, unik } from '../support/data';
+import { badanGuru, buatArsip } from '../support/navigasi';
+import { expect, test } from '../support/test';
+
+test.describe('Data Pendidik', () => {
+  test('GURU-POS-01 staf menambah guru', { tag: '@sanity' }, async ({ masuk }) => {
+    const nama = unik('Guru Layar');
+    const nip = nipUnik();
+    const p = new HalamanPendidik(await masuk('staf'));
+    await p.bukaDaftar();
+    await p.bukaTambah();
+    const d = p.dialogTambah;
+    await p.isian('Nama lengkap', d).fill(nama);
+    await p.isian('NIP', d).fill(nip);
+    await p.isian('Status kepegawaian', d).selectOption('PNS');
+    await p.isian('Sekolah', d).selectOption({ label: 'SMP Negeri 45 Jakarta · Kebon Jeruk' });
+    await p.simpanBaru();
+    await expect(p.toast('Pendidik ditambahkan')).toBeVisible();
+    await p.cari.fill(nama);
+    await expect(p.baris(nama)).toBeVisible();
+  });
+
+  test('GURU-POS-02 staf mengubah guru', { tag: '@regression' }, async ({ api, masuk }) => {
+    const g = await api.guru(NPSN.smpn45);
+    const p = new HalamanPendidik(await masuk('staf'));
+    await p.buka(`/dashboard/pendidik/${g.id}`, g.nama);
+    await p.tombol('Ubah data').click();
+    await p.isian('Golongan', p.dialogUbah).fill('III/b');
+    await p.tombol('Simpan perubahan').click();
+    await expect(p.toast('Data pendidik disimpan')).toBeVisible();
+    await expect(p.nilai('Golongan')).toHaveText('III/b');
+  });
+
+  test(
+    'GURU-POS-03 guru pindah sekolah membawa arsip',
+    { tag: '@regression' },
+    async ({ api, masuk }) => {
+      const g = await api.guru(NPSN.smpn45);
+      const arsip = await buatArsip(api, 'operator', g.id);
+      await api.ok('operator', 'GET', `/api/arsip/${arsip.id}`);
+
+      const p = new HalamanPendidik(await masuk('staf'));
+      await p.buka(`/dashboard/pendidik/${g.id}`, g.nama);
+      await p.tombol('Ubah data').click();
+      await p
+        .isian('Sekolah', p.dialogUbah)
+        .selectOption({ label: 'SD Negeri Rawa Buaya 09 · Cengkareng' });
+      await p.tombol('Simpan perubahan').click();
+      await expect(p.toast('Data pendidik disimpan')).toBeVisible();
+
+      await api.gagal('operator', 404, 'GET', `/api/arsip/${arsip.id}`);
+      await api.gagal('operator', 404, 'GET', `/api/arsip/${arsip.id}/unduh`);
+      await api.ok('operatorSd', 'GET', `/api/arsip/${arsip.id}`);
+      expect((await api.kirim('operatorSd', 'GET', `/api/arsip/${arsip.id}/unduh`)).status()).toBe(
+        200
+      );
+      const b = await masuk('operatorSd');
+      await b.goto(`/dashboard/arsip/${arsip.id}`);
+      await expect(b.getByRole('main').getByText(arsip.jenis_dokumen).first()).toBeVisible();
+    }
+  );
+
+  test('GURU-POS-04 cari dan saring guru', { tag: '@regression' }, async ({ api, masuk }) => {
+    const nama = unik('Saringan');
+    const pns = await api.guru(NPSN.smpn45, { nama: `${nama} A` });
+    const pppk = await api.guru(NPSN.smpn45, {
+      nama: `${nama} B`,
+      status_kepegawaian: 'PPPK',
+      golongan: 'IX'
+    });
+    const p = new HalamanPendidik(await masuk('staf'));
+    await p.bukaDaftar();
+    await p.cari.fill(nama);
+    await expect(p.baris(pns.nama)).toBeVisible();
+    await expect(p.baris(pppk.nama)).toBeVisible();
+
+    await p.tab(/^PPPK\s*\d+$/).click();
+    await expect(p.baris(pppk.nama)).toBeVisible();
+    await expect(p.baris(pns.nama)).toHaveCount(0);
+
+    await p.tab(/^Semua/).click();
+    await p.cari.fill(pns.nip.slice(0, 15));
+    await expect(p.baris(pns.nama)).toBeVisible();
+    await expect(p.baris(pppk.nama)).toHaveCount(0);
+
+    // "Hapus saringan" hanya ada saat hasil kosong.
+    await p.tab(/^KKI/).click();
+    await p.tombol('Hapus saringan').click();
+    await expect(p.cari).toHaveValue('');
+    await expect(p.page).not.toHaveURL(/search=|status=/);
+    await expect(p.tab(/^Semua/)).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('GURU-NEG-01 NIP sudah dipakai', { tag: '@regression' }, async ({ api, masuk }) => {
+    const g = await api.guru(NPSN.smpn45);
+    const p = new HalamanPendidik(await masuk('staf'));
+    await p.bukaDaftar();
+    await p.bukaTambah();
+    const d = p.dialogTambah;
+    await p.isian('Nama lengkap', d).fill(unik('Guru Kembar'));
+    await p.isian('NIP', d).fill(g.nip);
+    await p.isian('Sekolah', d).selectOption({ label: 'SMP Negeri 45 Jakarta · Kebon Jeruk' });
+    await p.simpanBaru();
+    await expect(p.toast('Gagal menyimpan pendidik')).toContainText('NIP sudah terdaftar');
+    await expect(d).toBeVisible();
+  });
+
+  test(
+    'GURU-NEG-02 format NIP, NIK, NUPTK, email salah',
+    { tag: '@regression' },
+    async ({ masuk }) => {
+      const p = new HalamanPendidik(await masuk('staf'));
+      let kirim = 0;
+      p.page.on('request', (r) => {
+        if (r.method() === 'POST' && r.url().endsWith('/api/pendidik')) kirim++;
+      });
+      await p.bukaDaftar();
+      await p.bukaTambah();
+      const d = p.dialogTambah;
+      for (const [label, nilai] of [
+        ['Nama lengkap', unik('Guru Salah')],
+        ['NIP', '12ab'],
+        ['NIK', 'abc'],
+        ['NUPTK', '123'],
+        ['Email', 'salah@tanpa']
+      ])
+        await p.isian(label, d).fill(nilai);
+      await p.simpanBaru();
+      for (const pesan of [
+        'NIP 18 digit angka.',
+        'NIK 16 digit angka.',
+        'NUPTK 16 digit angka.',
+        'Format email belum benar.',
+        'Pilih sekolah.'
+      ])
+        await expect(d.getByText(pesan)).toBeVisible();
+      expect(kirim).toBe(0);
+    }
+  );
+
+  test(
+    'GURU-NEG-03 operator tidak bisa menambah atau mengubah guru',
+    { tag: '@api' },
+    async ({ api, masuk }) => {
+      const g = await api.guru(NPSN.smpn45);
+      const p = new HalamanPendidik(await masuk('operator'));
+      await p.buka('/dashboard/pendidik', 'Data guru sekolah');
+      await expect(p.tombol('Tambah pendidik')).toHaveCount(0);
+      await p.buka(`/dashboard/pendidik/${g.id}`, g.nama);
+      await expect(p.tombol('Ubah data')).toHaveCount(0);
+      const badan = badanGuru(g, { sekolah_id: await api.sekolahId(NPSN.smpn45), nama: 'Diubah' });
+      await api.gagal('operator', 403, 'POST', '/api/pendidik', {
+        json: { ...badan, nip: nipUnik() }
+      });
+      await api.gagal('operator', 403, 'PUT', `/api/pendidik/${g.id}`, { json: badan });
+      expect((await api.ok('admin', 'GET', `/api/pendidik/${g.id}`)).nama).toBe(g.nama);
+    }
+  );
+
+  test(
+    'GURU-NEG-04 NIK tidak dikirim utuh ke peran yang tidak perlu',
+    { tag: '@api' },
+    async ({ api }) => {
+      const nik = digitUnik(16);
+      const g = await api.guru(NPSN.smpn45, { nik });
+      expect((await api.ok('staf', 'GET', `/api/pendidik/${g.id}`)).nik).toBe(nik);
+      const res = await api.kirim('pimpinan', 'GET', `/api/pendidik/${g.id}`);
+      expect(res.status()).toBe(200);
+      expect(await res.text()).not.toContain(nik);
+    }
+  );
+
+  test(
+    'GURU-BND-01 panjang NIP 17, 18, 19 dan NIK 15, 16, 17',
+    { tag: '@regression' },
+    async ({ api, masuk }) => {
+      const p = new HalamanPendidik(await masuk('staf'));
+      await p.bukaDaftar();
+      await p.bukaTambah();
+      const d = p.dialogTambah;
+      const nip = p.isian('NIP', d);
+      const nik = p.isian('NIK', d);
+      await nip.fill(digitUnik(17));
+      await nik.fill(digitUnik(15));
+      await p.simpanBaru();
+      await expect(d.getByText('NIP 18 digit angka.')).toBeVisible();
+      await expect(d.getByText('NIK 16 digit angka.')).toBeVisible();
+      // Lebih satu digit tidak bisa diketik.
+      for (const [isian, max] of [
+        [nip, 18],
+        [nik, 16]
+      ] as const) {
+        await isian.clear();
+        await isian.pressSequentially(digitUnik(max + 1));
+        await expect(isian).toHaveValue(new RegExp(`^\\d{${max}}$`));
+      }
+      await p.simpanBaru();
+      await expect(d.getByText(/(NIP|NIK) \d+ digit angka\./)).toHaveCount(0);
+
+      // Server menolak panjang yang sama.
+      const sekolah_id = await api.sekolahId(NPSN.smpn45);
+      const dasar = { sekolah_id, nama: unik('Batas NIP'), status_kepegawaian: 'PNS' };
+      for (const salah of [{ nip: digitUnik(19) }, { nik: digitUnik(17) }])
+        await api.gagal('staf', 400, 'POST', '/api/pendidik', { json: { ...dasar, ...salah } });
+    }
+  );
+
+  test('GURU-BND-02 guru tanpa NIP (KKI)', { tag: '@regression' }, async ({ masuk }) => {
+    const nama = unik('Guru KKI');
+    const p = new HalamanPendidik(await masuk('staf'));
+    await p.bukaDaftar();
+    await p.bukaTambah();
+    const d = p.dialogTambah;
+    await p.isian('Nama lengkap', d).fill(nama);
+    await p.isian('Status kepegawaian', d).selectOption('KKI');
+    await p.isian('Sekolah', d).selectOption({ label: 'SMP Negeri 45 Jakarta · Kebon Jeruk' });
+    await p.simpanBaru();
+    await expect(p.toast('Pendidik ditambahkan')).toBeVisible();
+    await p.cari.fill(nama);
+    await expect(p.baris(nama)).toContainText('Tanpa NIP');
+  });
+
+  test('GURU-BND-03 lebih dari 100 sekolah', { tag: '@regression' }, async ({ api, masuk }) => {
+    // Paginasi server dibuktikan dengan panggilan sungguhan: per_page membatasi hasil.
+    const res = await api.kirim('admin', 'GET', '/api/sekolah', { query: { per_page: 1 } });
+    const nyata = await res.json();
+    expect(nyata.data).toHaveLength(1);
+    expect(nyata.pagination.max_page).toBe(nyata.pagination.total);
+
+    // Master sekolah tidak bisa ditambah lewat API, jadi 101 sekolah dipalsukan berhalaman.
+    const semua = Array.from({ length: 101 }, (_, i) => ({
+      ...nyata.data[0],
+      id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
+      nama: `Sekolah Uji ${i + 1}`
+    }));
+    const page = await masuk('admin');
+    await page.route(/\/api\/sekolah(\?|$)/, (r) => {
+      const q = new URL(r.request().url()).searchParams;
+      const per = Math.min(Number(q.get('per_page') ?? 10), 1000);
+      const hal = Number(q.get('page') ?? 1);
+      return r.fulfill({
+        headers: { 'Access-Control-Allow-Origin': '*' },
+        json: {
+          data: semua.slice((hal - 1) * per, hal * per),
+          pagination: { page: hal, per_page: per, max_page: Math.ceil(101 / per), total: 101 }
+        }
+      });
+    });
+    const p = new HalamanPendidik(page);
+    await p.bukaDaftar();
+    await p.bukaTambah();
+    const pilihan = p.isian('Sekolah', p.dialogTambah).locator('option');
+    await expect(pilihan.filter({ hasText: 'Sekolah Uji 100 ·' })).toHaveCount(1);
+    await expect(pilihan.filter({ hasText: 'Sekolah Uji 101 ·' })).toHaveCount(1, {
+      timeout: 5000
+    });
+  });
+});

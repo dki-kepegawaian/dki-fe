@@ -7,7 +7,7 @@ export const authKeys = {
 };
 
 export const meQuery = () =>
-  queryOptions({ queryKey: authKeys.me, queryFn: getMe, staleTime: 5 * 60 * 1000 });
+  queryOptions({ queryKey: authKeys.me, queryFn: getMe, staleTime: 5 * 60 * 1000, retry: 1 });
 
 export const riwayatMasukQuery = () =>
   queryOptions({ queryKey: authKeys.riwayat, queryFn: getRiwayatMasuk });

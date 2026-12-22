@@ -39,11 +39,12 @@ const TAB = {
     label: 'Dalam proses',
     status: 'diajukan,menunggu_surat_fisik,diproses_sudin'
   },
-  selesai: { label: 'Selesai', status: 'disetujui,ditolak' }
+  selesai: { label: 'Selesai', status: 'disetujui,ditolak,dibatalkan' }
 } as const;
 type TabKey = keyof typeof TAB;
 
 const LANGKAH = 10;
+const MAKS_BARIS = 1000; // batas per_page server
 const TAHUN_INI = new Date().getFullYear();
 
 function useDebounced<T>(v: T, ms = 350) {
@@ -196,8 +197,8 @@ export function StatusCutiSekolah() {
       {nPerbaikan > 0 && (
         <Callout tone='warning' title={`${nPerbaikan} pengajuan perlu perbaikan`}>
           {nPerbaikan === 1 && contoh
-            ? `Unggah ulang berkas ${contoh.nomor} sesuai catatan Sudin.`
-            : 'Unggah ulang berkas sesuai catatan Sudin.'}
+            ? `Perbaiki ${contoh.nomor} sesuai catatan Sudin.`
+            : 'Perbaiki sesuai catatan Sudin, lalu kirim ulang.'}
         </Callout>
       )}
 
@@ -245,6 +246,7 @@ export function StatusCutiSekolah() {
           <input
             value={cari}
             onChange={(e) => setCari(e.target.value)}
+            aria-label='Cari nama atau nomor'
             placeholder='Cari nama atau nomor'
             className='text-ink placeholder:text-ink-3 w-full bg-transparent text-[13px] outline-none'
           />
@@ -253,7 +255,7 @@ export function StatusCutiSekolah() {
 
       {list.isError ? (
         <div className='bg-surface border-line w-full rounded-[14px] border'>
-          <ErrorState onRetry={() => list.refetch()} />
+          <ErrorState message={list.error.message} onRetry={() => list.refetch()} />
         </div>
       ) : (
         <TrTable
@@ -299,7 +301,7 @@ export function StatusCutiSekolah() {
             Menampilkan {shown} dari {p.total} pengajuan
           </TableFooter>
           <div className='flex-1' />
-          {shown < p.total && (
+          {shown < p.total && perPage < MAKS_BARIS && (
             <TrButton
               variant='secondary'
               loading={list.isFetching}
