@@ -37,15 +37,9 @@ import { cn } from '@/lib/utils';
 import { anjabKeys, periodeQuery, sekolahListQuery, sekolahSemuaQuery } from '../api/queries';
 import { getSekolahSemua, kirimPengingat, perpanjangTenggat } from '../api/service';
 import type { AnjabSekolah, Periode } from '../api/types';
-import {
-  LinkButton,
-  StafProgres,
-  isStaf,
-  sisaHari,
-  terkirim,
-  unduhCsv,
-  usePeriodeAktif
-} from './shared';
+import { sisaHari } from '../periode';
+import { PeriodeSwitcher } from './periode-switcher';
+import { LinkButton, StafProgres, isStaf, terkirim, unduhCsv, usePeriodeAktif } from './shared';
 
 const STATUS_OPSI = [
   { value: '', label: 'Semua status' },
@@ -58,7 +52,7 @@ const STATUS_OPSI = [
 /** A3 · Masa Pembaruan Data (Staf Sudin, Pimpinan, Admin). */
 export function PantauView() {
   const { data: me } = useMe();
-  const { list, items, aktif, setPeriodeId } = usePeriodeAktif();
+  const { list, items, aktif, saatIni, setPeriodeId } = usePeriodeAktif();
   const staf = isStaf(me?.role);
   const detail = useQuery({
     ...periodeQuery(aktif?.id ?? ''),
@@ -92,7 +86,7 @@ export function PantauView() {
       </TrPage>
     );
 
-  if (!aktif || !detail.data)
+  if (!aktif || !saatIni || !detail.data)
     return (
       <TrPage crumb={crumb}>
         <PageTitle
@@ -126,7 +120,8 @@ export function PantauView() {
         periode={detail.data}
         staf={staf}
         periodeList={items}
-        onPeriode={(id) => void setPeriodeId(id)}
+        saatIni={saatIni}
+        onPeriode={setPeriodeId}
       />
     </TrPage>
   );
@@ -136,11 +131,13 @@ function Pantau({
   periode,
   staf,
   periodeList,
+  saatIni,
   onPeriode
 }: {
   periode: Periode;
   staf: boolean;
   periodeList: Periode[];
+  saatIni: Periode;
   onPeriode: (id: string) => void;
 }) {
   const qc = useQueryClient();
@@ -281,25 +278,9 @@ function Pantau({
     <>
       <PageTitle
         title='Analisis Jabatan'
-        description={`Kebutuhan guru tahun ajaran ${periode.tahun_ajaran}`}
+        description='Hitungan kebutuhan guru per sekolah untuk satu tahun ajaran.'
         action={
           <>
-            {periodeList.length > 1 && (
-              <div className='w-full sm:w-[190px]'>
-                <TrSelect
-                  aria-label='Periode'
-                  value={periode.id}
-                  onChange={(e) => onPeriode(e.target.value)}
-                  className='py-2 text-sm'
-                >
-                  {periodeList.map((x) => (
-                    <option key={x.id} value={x.id}>
-                      Periode {x.tahun_ajaran}
-                    </option>
-                  ))}
-                </TrSelect>
-              </div>
-            )}
             {periode.terkunci && (
               <LinkButton
                 variant='ghost'
@@ -329,6 +310,17 @@ function Pantau({
             )}
           </>
         }
+      />
+      <PeriodeSwitcher
+        items={periodeList}
+        aktif={periode}
+        saatIni={saatIni}
+        onChange={(id) => {
+          // Halaman dan kecamatan periode ini belum tentu ada di periode lain.
+          setSearch('');
+          void setF(null);
+          onPeriode(id);
+        }}
       />
       <DetailLayout
         main={

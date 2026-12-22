@@ -1,3 +1,4 @@
+import { periodeSaatIni } from '@/features/anjab/periode';
 import { api, apiDownload, apiPage } from '@/lib/api';
 import type {
   AnjabPeriode,
@@ -35,10 +36,10 @@ export const getRingkasan = (bulan?: string) =>
 export const unduhRekapPdf = (bulan: string) =>
   apiDownload('/api/dasbor/ringkasan/pdf', `rekap-kepegawaian-${bulan}.pdf`, { bulan });
 
-/** Periode Anjab terbaru (tahun ajaran terbaru dulu). */
+/** Periode Anjab saat ini; aturannya sama dengan halaman Analisis Jabatan. */
 export async function getAnjabPeriodeTerbaru(): Promise<AnjabPeriode | null> {
-  const res = await apiPage<AnjabPeriode>('/api/anjab/periode', { per_page: 1 });
-  return res.data[0] ?? null;
+  const res = await apiPage<AnjabPeriode>('/api/anjab/periode', { per_page: 50 });
+  return periodeSaatIni(res.data) ?? null;
 }
 
 export const getAnjabSekolah = (q: { periode_id?: string; status?: string; per_page?: number }) =>

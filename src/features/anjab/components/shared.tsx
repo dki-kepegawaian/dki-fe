@@ -13,6 +13,7 @@ import {
 import { selCsv } from '@/lib/csv';
 import { periodeListQuery } from '../api/queries';
 import type { Jenjang, Periode, Progres } from '../api/types';
+import { periodeSaatIni } from '../periode';
 
 export const ROMAWI = [
   '',
@@ -55,26 +56,21 @@ export const desimal = (n: number) =>
     maximumFractionDigits: 1
   }).format(n);
 
-/** Hari tersisa sampai tanggal (YYYY-MM-DD) termasuk hari itu; negatif bila lewat. */
-export function sisaHari(tanggal: string): number {
-  const now = new Date();
-  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  const [y, m, d] = tanggal.split('-').map(Number);
-  return Math.round((Date.UTC(y, m - 1, d) - today) / 86_400_000);
-}
-
 export const terkirim = (p?: Progres) => (p ? p.dikirim + p.dikembalikan + p.ditetapkan : 0);
 
-/** Periode aktif: ?periode= di URL, selain itu periode terbaru. */
-export function usePeriodeAktif() {
-  const [periodeId, setPeriodeId] = useQueryState(
-    'periode',
-    parseAsString.withOptions({ shallow: true })
-  );
+/**
+ * Periode yang dilihat: ?periode= di URL, selain itu periode saat ini.
+ * `hanyaDibuka` untuk operator sekolah: periode yang baru disiapkan Sudin belum berisi apa-apa baginya.
+ */
+export function usePeriodeAktif(hanyaDibuka = false) {
+  const [periodeId, setId] = useQueryState('periode', parseAsString.withOptions({ shallow: true }));
   const list = useQuery(periodeListQuery());
-  const items = list.data?.data ?? [];
-  const aktif = items.find((p) => p.id === periodeId) ?? items[0];
-  return { list, items, aktif, setPeriodeId };
+  const semua = list.data?.data ?? [];
+  const items = hanyaDibuka ? semua.filter((p) => p.dibuka_at) : semua;
+  const saatIni = periodeSaatIni(items);
+  const aktif = items.find((p) => p.id === periodeId) ?? saatIni;
+  const setPeriodeId = (id: string) => void setId(id === saatIni?.id ? null : id);
+  return { list, items, aktif, saatIni, setPeriodeId };
 }
 
 /** Panel Progres alur Anjab untuk Staf Sudin (A1–A3). */

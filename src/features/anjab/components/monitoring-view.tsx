@@ -27,12 +27,13 @@ import { cn } from '@/lib/utils';
 import { monitoringQuery } from '../api/queries';
 import { downloadLaporanPdf, downloadMonitoringExcel } from '../api/service';
 import type { Monitoring, Periode, Rekomendasi } from '../api/types';
+import { PeriodeSwitcher } from './periode-switcher';
 import { LinkButton, usePeriodeAktif } from './shared';
 
 /** A6 · Monitoring & Rekomendasi Pemerataan (Staf Sudin, Pimpinan, Admin). */
 export function MonitoringView() {
   const { data: me } = useMe();
-  const { list, items, aktif, setPeriodeId } = usePeriodeAktif();
+  const { list, items, aktif, saatIni, setPeriodeId } = usePeriodeAktif();
   const mon = useQuery({
     ...monitoringQuery(aktif?.id ?? ''),
     enabled: !!aktif && me?.role !== 'operator_sekolah'
@@ -69,7 +70,7 @@ export function MonitoringView() {
             }}
           />
         </Panel>
-      ) : !aktif || !mon.data ? (
+      ) : !aktif || !saatIni || !mon.data ? (
         <>
           <PageTitle title='Rekomendasi pemerataan guru' />
           <Panel>
@@ -85,7 +86,8 @@ export function MonitoringView() {
           data={mon.data}
           periode={aktif}
           periodeList={items}
-          onPeriode={(id) => void setPeriodeId(id)}
+          saatIni={saatIni}
+          onPeriode={setPeriodeId}
           updatedAt={mon.dataUpdatedAt}
         />
       )}
@@ -97,12 +99,14 @@ function MonitoringBody({
   data,
   periode,
   periodeList,
+  saatIni,
   onPeriode,
   updatedAt
 }: {
   data: Monitoring;
   periode: Periode;
   periodeList: Periode[];
+  saatIni: Periode;
   onPeriode: (id: string) => void;
   updatedAt: number;
 }) {
@@ -184,8 +188,12 @@ function MonitoringBody({
   return (
     <>
       <PageTitle
+        back={{
+          href: `/dashboard/anjab?periode=${periode.id}`,
+          label: 'Kembali ke Analisis Jabatan'
+        }}
         title='Rekomendasi pemerataan guru'
-        description={`Periode ${ta} · data per ${tgl(updatedAt)}`}
+        description={`Data per ${tgl(updatedAt)}`}
         action={
           <>
             <TrButton
@@ -209,6 +217,16 @@ function MonitoringBody({
         }
       />
 
+      <PeriodeSwitcher
+        items={periodeList}
+        aktif={periode}
+        saatIni={saatIni}
+        onChange={(id) => {
+          setMapel('');
+          onPeriode(id);
+        }}
+      />
+
       <Panel className='flex flex-col overflow-hidden p-0 md:flex-row'>
         <div className='bg-canvas relative flex min-h-[160px] items-center justify-center md:w-[300px] md:shrink-0'>
           <Image
@@ -223,20 +241,6 @@ function MonitoringBody({
         <div className='flex flex-1 flex-col gap-4 p-6'>
           <div className='flex flex-wrap items-center gap-3'>
             <h2 className='text-ink flex-1 text-lg font-semibold'>Periode {ta}</h2>
-            {periodeList.length > 1 && (
-              <TrSelect
-                aria-label='Periode'
-                value={periode.id}
-                onChange={(e) => onPeriode(e.target.value)}
-                className='w-auto py-1.5 text-[13px]'
-              >
-                {periodeList.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    Periode {p.tahun_ajaran}
-                  </option>
-                ))}
-              </TrSelect>
-            )}
             <span className='text-ink-2 text-[13px] font-medium'>
               {belum > 0 ? `${belum} sekolah belum ditetapkan` : 'Semua sekolah sudah ditetapkan'}
             </span>

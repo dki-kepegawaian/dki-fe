@@ -48,11 +48,13 @@ import {
   updateRombel
 } from '../api/service';
 import type { AnjabSekolah, Guru, Kelompok, Periode, Rombel } from '../api/types';
-import { TINGKAT, desimal, kelas, sisaHari, usePeriodeAktif } from './shared';
+import { sisaHari } from '../periode';
+import { PeriodeSwitcher } from './periode-switcher';
+import { TINGKAT, desimal, kelas, usePeriodeAktif } from './shared';
 
 /** A4 untuk operator: data Anjab sekolahnya pada periode terbaru. */
 export function OperatorHome() {
-  const { list, aktif } = usePeriodeAktif();
+  const { list, items, aktif, saatIni, setPeriodeId } = usePeriodeAktif(true);
   const sekolah = useQuery({
     ...sekolahListQuery({ periode_id: aktif?.id, per_page: 1 }),
     enabled: !!aktif
@@ -68,6 +70,9 @@ export function OperatorHome() {
       </TrPage>
     );
   const err = list.error || sekolah.error;
+  const pemilih = aktif && saatIni && (
+    <PeriodeSwitcher items={items} aktif={aktif} saatIni={saatIni} onChange={setPeriodeId} />
+  );
   if (err)
     return (
       <TrPage crumb='Analisis Jabatan'>
@@ -86,6 +91,7 @@ export function OperatorHome() {
     return (
       <TrPage crumb='Analisis Jabatan'>
         <PageTitle title='Perbarui rombel & data guru' />
+        {pemilih}
         <Panel>
           <EmptyState
             icon={<Lu.ChartColumn className='size-5' />}
@@ -95,11 +101,19 @@ export function OperatorHome() {
         </Panel>
       </TrPage>
     );
-  return <PerbaruiView id={row.id} back={false} />;
+  return <PerbaruiView id={row.id} back={false} pemilih={pemilih} />;
 }
 
 /** A4 · Perbarui Rombel & Guru (operator sekolah). */
-export function PerbaruiView({ id, back = true }: { id: string; back?: boolean }) {
+export function PerbaruiView({
+  id,
+  back = true,
+  pemilih
+}: {
+  id: string;
+  back?: boolean;
+  pemilih?: React.ReactNode;
+}) {
   const detail = useQuery(sekolahQuery(id));
   const periode = useQuery({
     ...periodeQuery(detail.data?.periode_id ?? ''),
@@ -124,7 +138,13 @@ export function PerbaruiView({ id, back = true }: { id: string; back?: boolean }
           />
         </Panel>
       ) : (
-        <Perbarui key={detail.data.id} data={detail.data} periode={periode.data} back={back} />
+        <Perbarui
+          key={detail.data.id}
+          data={detail.data}
+          periode={periode.data}
+          back={back}
+          pemilih={pemilih}
+        />
       )}
     </TrPage>
   );
@@ -172,11 +192,13 @@ const validKelompok = (f: KelompokForm) =>
 function Perbarui({
   data,
   periode,
-  back
+  back,
+  pemilih
 }: {
   data: AnjabSekolah;
   periode: Periode;
   back: boolean;
+  pemilih?: React.ReactNode;
 }) {
   const qc = useQueryClient();
   const { data: me } = useMe();
@@ -438,6 +460,7 @@ function Perbarui({
         badge={<StatusBadge modul='anjab' status={data.status} />}
         description={`${data.sekolah.nama} · tahun ajaran ${data.tahun_ajaran} · isi sebelum ${tgl(data.tenggat)}. Sudin memakai data ini untuk menghitung kekurangan dan kelebihan guru.`}
       />
+      {pemilih}
       {kembali && data.catatan_sudin && (
         <Callout tone='warning' title='Dikembalikan Sudin: perbaiki lalu kirim ulang'>
           {data.catatan_sudin}

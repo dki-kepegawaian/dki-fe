@@ -254,6 +254,35 @@ test.describe('Analisis Jabatan', () => {
     }
   );
 
+  test('ANJAB-POS-09 pindah antar periode', { tag: '@regression' }, async ({ api, masuk }) => {
+    const { periode: berjalan } = await siapkan(api, { letak: 'atas' });
+    const disiapkan = await buatPeriode(api, {}, 'atas');
+    const pemilih = (h: HalamanAnjab) => h.tombol(/^Ganti periode/);
+    const kembali = `Kembali ke periode saat ini (${berjalan.tahun_ajaran})`;
+
+    const staf = new HalamanAnjab(await masuk('staf'));
+    await staf.buka('/dashboard/anjab', 'Analisis Jabatan');
+    // Periode yang masih diisi sekolah tetap tampil walau tahun berikutnya sudah disiapkan.
+    await expect(pemilih(staf)).toContainText(berjalan.tahun_ajaran);
+    await pemilih(staf).click();
+    await staf.page
+      .getByRole('menuitemradio', { name: new RegExp(`^${disiapkan.tahun_ajaran}`) })
+      .click();
+    await expect(pemilih(staf)).toContainText(disiapkan.tahun_ajaran);
+    await expect(staf.page).toHaveURL(new RegExp(`periode=${disiapkan.id}`));
+    await staf.tombol(kembali).click();
+    await expect(pemilih(staf)).toContainText(berjalan.tahun_ajaran);
+
+    const op = new HalamanAnjab(await masuk('operator'));
+    await op.buka('/dashboard/anjab', 'Perbarui rombel & data guru');
+    await expect(pemilih(op)).toContainText(berjalan.tahun_ajaran);
+    await expect(op.rombel('VII')).toHaveValue('9');
+    await pemilih(op).click();
+    await expect(
+      op.page.getByRole('menuitemradio', { name: new RegExp(`^${disiapkan.tahun_ajaran}`) })
+    ).toHaveCount(0);
+  });
+
   test('ANJAB-NEG-10 satu tingkat tanpa beban JP', { tag: '@api' }, async ({ api }) => {
     const p = await buatPeriode(api, { beban: beban().filter((b) => b.tingkat !== 9) });
     const galat = await api.gagal('staf', 400, 'POST', `/api/anjab/periode/${p.id}/buka`);
