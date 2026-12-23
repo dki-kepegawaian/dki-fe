@@ -57,6 +57,19 @@ export function KinerjaView() {
   return <AntreanTtd bisaFinal={me.role === 'staf_sudin'} />;
 }
 
+function LogbookButton() {
+  const router = useRouter();
+  return (
+    <TrButton
+      variant='secondary'
+      icon={<Lu.CalendarDays className='size-4' />}
+      onClick={() => router.push('/dashboard/kinerja-p3k/logbook')}
+    >
+      Logbook harian
+    </TrButton>
+  );
+}
+
 /* ---------------------------------------------------------------- KP1 · Operator */
 
 function PilihPegawai({ sekolah }: { sekolah?: string }) {
@@ -140,13 +153,16 @@ function PilihPegawai({ sekolah }: { sekolah?: string }) {
         title='Nilai kinerja P3K Paruh Waktu'
         description={`${sekolah ?? ''} · ${list.data?.pagination.total ?? 0} pegawai`}
         action={
-          <TrButton
-            variant='secondary'
-            icon={<Lu.Archive className='size-4' />}
-            onClick={() => router.push('/dashboard/kinerja-p3k/arsip')}
-          >
-            Arsip Final
-          </TrButton>
+          <div className='flex flex-wrap gap-3'>
+            <LogbookButton />
+            <TrButton
+              variant='secondary'
+              icon={<Lu.Archive className='size-4' />}
+              onClick={() => router.push('/dashboard/kinerja-p3k/arsip')}
+            >
+              Arsip Final
+            </TrButton>
+          </div>
         }
       />
 
@@ -256,26 +272,29 @@ function AntreanTtd({ bisaFinal }: { bisaFinal: boolean }) {
         title='Unggah dokumen bertanda tangan'
         description={`${periodeKoma(periode)} · ${total} dokumen menunggu`}
         action={
-          <TrButton
-            variant='secondary'
-            loading={rekap}
-            loadingText='Mengunduh…'
-            icon={<Lu.Download className='size-4' />}
-            onClick={async () => {
-              setRekap(true);
-              try {
-                await unduhRekap(periode);
-              } catch (e) {
-                toast.error('Rekap gagal diunduh', {
-                  description: e instanceof ApiError ? e.message : undefined
-                });
-              } finally {
-                setRekap(false);
-              }
-            }}
-          >
-            Unduh rekap
-          </TrButton>
+          <div className='flex flex-wrap gap-3'>
+            <LogbookButton />
+            <TrButton
+              variant='secondary'
+              loading={rekap}
+              loadingText='Mengunduh…'
+              icon={<Lu.Download className='size-4' />}
+              onClick={async () => {
+                setRekap(true);
+                try {
+                  await unduhRekap(periode);
+                } catch (e) {
+                  toast.error('Rekap gagal diunduh', {
+                    description: e instanceof ApiError ? e.message : undefined
+                  });
+                } finally {
+                  setRekap(false);
+                }
+              }}
+            >
+              Unduh rekap
+            </TrButton>
+          </div>
         }
       />
       <DetailLayout
