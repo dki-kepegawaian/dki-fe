@@ -20,7 +20,7 @@ import { sekolahProfilQuery, sudinListQuery } from '@/features/profil/api/querie
 import { tambahSekolah, ubahSekolah } from '@/features/profil/api/service';
 import type { Sekolah, SekolahPayload } from '@/features/profil/api/types';
 
-export const JENJANG = ['SD', 'SMP', 'SMA', 'SMK', 'SLB'];
+export const JENJANG = ['PAUD', 'SD', 'SMP', 'SMA', 'SMK', 'SLB'];
 
 type FormState = SekolahPayload & { sudin_id: string };
 type Errors = Partial<Record<keyof FormState, string>>;

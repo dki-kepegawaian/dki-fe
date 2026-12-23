@@ -58,7 +58,7 @@ test.describe('Kelola Sekolah', () => {
     await k.isian('Sudin', d).selectOption({ label: 'Sudin Jakarta Selatan' });
     await k.isian('Nama sekolah', d).fill(s.nama);
     await k.isian('NPSN', d).fill(s.npsn);
-    await k.isian('Jenjang', d).selectOption('SLB');
+    await k.isian('Jenjang', d).selectOption('PAUD');
     await k.tombol('Simpan sekolah').click();
     await expect(k.toast('Sekolah ditambahkan')).toBeVisible();
     const cari = { query: { search: s.npsn } };
