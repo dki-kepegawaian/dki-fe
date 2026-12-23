@@ -18,8 +18,8 @@ test.describe('Kelola Akun', () => {
       await k.isian('Nama lengkap', d).fill(a.nama);
       await k.isian('Nama pengguna', d).fill(a.user);
       await k.isian('Email dinas', d).fill(`${a.user}@teralur.test`);
-      await k.isian('Peran', d).selectOption('operator_sekolah');
-      await k.isian('Sekolah', d).selectOption({ label: 'SMP Negeri 45 Jakarta' });
+      await k.pilih(k.isian('Peran', d), 'Operator Sekolah');
+      await k.pilih(k.isian('Sekolah', d), 'SMP Negeri 45 Jakarta');
       await k.isian('Kata sandi awal', d).fill(a.sandi);
       await k.tombol('Buat akun').click();
       await expect(k.toast('Akun dibuat')).toContainText('Operator Sekolah');
@@ -93,7 +93,7 @@ test.describe('Kelola Akun', () => {
       await k.tombol('Tambah akun').click();
       const d = k.dialogTambah;
       await k.isian('Nama lengkap', d).fill(unik('Akun Kembar'));
-      await k.isian('Peran', d).selectOption('admin');
+      await k.pilih(k.isian('Peran', d), 'Admin Sudin');
       await k.isian('Kata sandi awal', d).fill('Sandi12345');
       await k.isian('Nama pengguna', d).fill(lain);
       await k.isian('Email dinas', d).fill(a.email);
@@ -167,7 +167,7 @@ test.describe('Kelola Akun', () => {
     });
     await k.bukaAkun();
     await k.tombol('Tambah akun').click();
-    await k.isian('Peran', k.dialogTambah).selectOption('operator_sekolah');
+    await k.pilih(k.isian('Peran', k.dialogTambah), 'Operator Sekolah');
     await k.tombol('Buat akun').click();
     await expect(k.dialogTambah.getByText('Pilih sekolah.')).toBeVisible();
     expect(kirim).toBe(0);
@@ -209,6 +209,24 @@ test.describe('Kelola Akun', () => {
         await expect(d.getByText('Isi nama lengkap.')).toBeVisible();
         await expect(pesan, `"${nilai}"`).toHaveCount(ditolak ? 1 : 0);
       }
+    }
+  );
+
+  test(
+    'AKUN-POS-03 isian terisi dari data guru',
+    { tag: '@regression' },
+    async ({ api, masuk }) => {
+      const guru = await api.guru(NPSN.smpn45, { email: `guru.${digitUnik(8)}@teralur.test` });
+      const k = new HalamanAkun(await masuk('admin'));
+      await k.bukaAkun();
+      await k.tombol('Tambah akun').click();
+      const d = k.dialogTambah;
+      await k.isian('Nama lengkap', d).fill(guru.nama);
+      await k.opsi(new RegExp(guru.nama)).click();
+      await expect(k.isian('Nama lengkap', d)).toHaveValue(guru.nama);
+      await expect(k.isian('NIP', d)).toHaveValue(guru.nip);
+      await expect(k.isian('Email dinas', d)).toHaveValue(guru.email);
+      await expect(k.isian('Sekolah', d)).toContainText('SMP Negeri 45 Jakarta');
     }
   );
 });

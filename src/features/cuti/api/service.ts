@@ -5,7 +5,6 @@ import type {
   Cuti,
   CutiFilter,
   KeputusanInput,
-  Pendidik,
   PeriksaInput,
   RingkasanCuti,
   SisaTahunan,
@@ -56,9 +55,6 @@ export const catatKeputusan = (id: string, v: KeputusanInput) =>
     method: 'POST',
     body: toFormData({ ...v })
   });
-
-export const cariPendidik = (search: string) =>
-  apiPage<Pendidik>('/api/pendidik', { search, per_page: 8 });
 
 export const getStafSudin = () =>
   apiPage<AkunRingkas>('/api/akun', {

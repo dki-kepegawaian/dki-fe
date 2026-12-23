@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { HalamanDasbor } from '../pages/dasbor';
-import { NPSN, hariKerja, unik } from '../support/data';
+import { NPSN, hariKerja, tanggal, unik } from '../support/data';
 import {
   JS,
   buatCuti,
@@ -12,6 +12,7 @@ import {
   kembalikanCuti,
   perbaikiCuti
 } from '../support/navigasi';
+import { bulanTahun } from '../../src/lib/format';
 import { expect, test } from '../support/test';
 
 test.describe('Dasbor, Tugas & Rekap', () => {
@@ -103,11 +104,13 @@ test.describe('Dasbor, Tugas & Rekap', () => {
       await d.buka('/dashboard');
       await d.tautan('Rekap kepegawaian').first().click();
       await expect(d.judul('Rekap kepegawaian')).toBeVisible();
-      const bulanIni = await d.pilihBulan.inputValue();
-      const lalu = await d.pilihBulan.locator('option').nth(11).getAttribute('value');
+      // Pilihan: bulan ini dan 11 bulan sebelumnya.
+      const [y, m] = tanggal().split('-').map(Number);
+      const bulanIni = tanggal().slice(0, 7);
+      const lalu = new Date(Date.UTC(y, m - 12, 1)).toISOString().slice(0, 7);
 
-      for (const bulan of [lalu!, bulanIni]) {
-        await d.pilihBulan.selectOption(bulan);
+      for (const bulan of [lalu, bulanIni]) {
+        await d.pilih(d.pilihBulan, bulanTahun(`${bulan}-01`));
         await expect(async () => {
           const r = await api.ok('pimpinan', 'GET', '/api/dasbor/ringkasan', { query: { bulan } });
           const cuti = r.modul.find((m: { kode: string }) => m.kode === 'cuti');
@@ -120,7 +123,7 @@ test.describe('Dasbor, Tugas & Rekap', () => {
         }).toPass();
       }
 
-      await d.pilihBulan.selectOption(lalu!);
+      await d.pilih(d.pilihBulan, bulanTahun(`${lalu}-01`));
       const unduhan = d.page.waitForEvent('download');
       await d.tombol('Unduh rekap (PDF)').click();
       const berkas = await unduhan;
@@ -228,8 +231,8 @@ test.describe('Dasbor, Tugas & Rekap', () => {
       const d = new HalamanDasbor(await masuk(staf.sesi));
       await d.page.clock.setFixedTime('2027-01-01T00:30:00+07:00');
       await d.page.goto('/dashboard/rekap');
-      await expect(d.pilihBulan).toHaveValue('2027-01');
-      await d.pilihBulan.selectOption('2026-02');
+      await expect(d.pilihBulan).toHaveText('Januari 2027');
+      await d.pilih(d.pilihBulan, 'Februari 2026');
       await expect(d.kartu('Cuti').getByText('Belum ada data bulan ini.')).toBeVisible();
     }
   );

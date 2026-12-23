@@ -3,6 +3,7 @@ import { HalamanCuti } from '../pages/cuti';
 import type { Api } from '../support/api';
 import { ajukanCuti, formCuti, notifikasi, periksaCuti, senin, terimaSurat } from '../support/cuti';
 import { hariKerja, MB, NPSN, pdf, pdfPalsu, tanggal, unik } from '../support/data';
+import { tglPanjang } from '../../src/lib/format';
 import { expect, test } from '../support/test';
 
 const POST_CUTI = /\/api\/cuti$/;
@@ -36,7 +37,7 @@ test.describe('Cuti', () => {
     // Surat fisik: buka dari detail, pengajuan ini sudah terpilih.
     await expect(staf.judul('Penerimaan surat fisik')).toBeVisible();
     await expect(staf.centang(`Pilih ${cuti.nomor}`)).toBeChecked();
-    await staf.isian('Tanggal diterima').fill(tanggal(-1));
+    await staf.isiTanggal(staf.isian('Tanggal diterima'), tanggal(-1));
     await staf.tombol('Tandai diterima (1)').click();
     await expect(staf.toast('Surat fisik diterima')).toContainText(cuti.nomor);
 
@@ -143,7 +144,7 @@ test.describe('Cuti', () => {
       const m = new HalamanCuti(await masuk('staf'));
       await m.buka('/dashboard/cuti/surat-fisik', 'Penerimaan surat fisik');
       for (const c of cuti) await m.centang(`Pilih ${c.nomor}`).check();
-      await m.isian('Tanggal diterima').fill(tanggal(-1));
+      await m.isiTanggal(m.isian('Tanggal diterima'), tanggal(-1));
       await m.tombol('Tandai diterima (3)').click();
       await expect(m.toast('Surat fisik diterima')).toBeVisible();
 
@@ -225,14 +226,16 @@ test.describe('Cuti', () => {
       const awalPekan = s.toISOString().slice(0, 10);
       s.setUTCDate(s.getUTCDate() + 1);
 
-      await m.isi({ mulai: hariKerja(2, senin()), selesai: senin() });
+      // Kalender menutup tanggal sebelum mulai, jadi tanggal mulai yang dimundurkan belakangan.
+      await m.isi({ mulai: senin(), selesai: senin() });
+      await m.isiTanggal(m.mulai(), hariKerja(2, senin()));
       await m.kirim.click();
       await expect(
         m.page.getByText('Tanggal selesai tidak boleh sebelum tanggal mulai.')
       ).toBeVisible();
 
-      await m.mulai().fill(awalPekan);
-      await m.selesai().fill(s.toISOString().slice(0, 10));
+      await m.isiTanggal(m.mulai(), awalPekan);
+      await m.isiTanggal(m.selesai(), s.toISOString().slice(0, 10));
       await m.kirim.click();
       await expect(m.page.getByText('Rentang tanggal tidak mencakup hari kerja.')).toBeVisible();
     }
@@ -245,13 +248,13 @@ test.describe('Cuti', () => {
     const m = new HalamanCuti(await masuk('operator'));
     await m.bukaAjukan();
     await m.pilihGuru(guru);
-    await m.jenis().selectOption({ label: 'Cuti alasan penting' });
+    await m.pilih(m.jenis(), 'Cuti alasan penting');
     await m.isi({ mulai: `${t}-01-07`, selesai: `${t}-01-08`, berkas: pdf('surat.pdf') });
     await m.kirim.click();
     await expect(m.toast('Gagal mengirim pengajuan')).toContainText(
       'pendidik sudah punya pengajuan cuti pada rentang tanggal tersebut'
     );
-    await expect(m.mulai()).toHaveValue(`${t}-01-07`);
+    await expect(m.mulai()).toHaveText(`7 Januari ${t}`);
     await expect(m.alasan()).toHaveValue('Keperluan keluarga');
   });
 
@@ -402,7 +405,7 @@ test.describe('Cuti', () => {
       await m.kirim.click();
       await expect(m.toast('Gagal mengirim pengajuan')).toBeVisible();
       await expect(m.alasan()).toHaveValue('Keperluan keluarga');
-      await expect(m.mulai()).toHaveValue(senin());
+      await expect(m.mulai()).toHaveText(tglPanjang(senin()));
       await expect(m.page.getByText(/surat\.pdf/)).toBeVisible();
       await m.page.unroute(POST_CUTI);
       await m.kirim.click();
@@ -551,16 +554,14 @@ test.describe('Cuti', () => {
       await m.bukaAjukan();
       await tab(m.nip());
       await m.page.keyboard.type(guru.nama);
-      const pilihan = m.tombol(new RegExp(guru.nama));
-      await expect(pilihan).toBeVisible();
-      await tab(pilihan);
+      await expect(m.opsi(new RegExp(guru.nama))).toBeVisible();
+      await m.page.keyboard.press('ArrowDown');
       await m.page.keyboard.press('Enter');
       await expect(m.page.getByText('Data ditemukan')).toBeVisible();
-      // Urutan ketik isian tanggal mengikuti bahasa browser, jadi nilainya diisi sesudah fokus.
       await tab(m.mulai());
-      await m.mulai().fill(senin());
+      await m.isiTanggal(m.mulai(), senin());
       await tab(m.selesai());
-      await m.selesai().fill(senin());
+      await m.isiTanggal(m.selesai(), senin());
       await tab(m.alasan());
       await m.page.keyboard.type('Keperluan keluarga');
       const pemilih = m.tombol(/Surat permohonan bertanda tangan Kepala Sekolah/);
@@ -643,7 +644,7 @@ test.describe('Cuti', () => {
       await m.pilihGuru(guru);
       await expect(m.pemilihBerkas).toHaveCount(1);
       await m.isi({ mulai: senin(), selesai: senin(), berkas: pdf('surat.pdf') });
-      await m.jenis().selectOption('sakit');
+      await m.pilih(m.jenis(), 'Cuti sakit');
       await m.unggah('Surat keterangan dokter (opsional)', pdf('dokter.pdf'));
       const dibuat = m.page.waitForResponse(
         (r) => /\/api\/cuti$/.test(r.url()) && r.request().method() === 'POST'
@@ -668,17 +669,17 @@ test.describe('Cuti', () => {
       });
       const m = new HalamanCuti(await masuk('staf'));
       await m.buka('/dashboard/cuti');
-      await m.page.getByLabel('Saring jenis cuti').selectOption('alasan_penting');
-      await m.page.getByLabel('Saring sekolah').selectOption(c.sekolah.id);
-      await m.page.getByLabel('Saring bulan cuti').selectOption('2027-08');
+      await m.pilih(m.page.getByLabel('Saring jenis cuti'), 'Cuti alasan penting');
+      await m.pilih(m.page.getByLabel('Saring sekolah'), c.sekolah.nama);
+      await m.pilih(m.page.getByLabel('Saring bulan cuti'), 'Agustus 2027');
       await expect(m.baris(c.nomor)).toBeVisible();
-      await m.page.getByLabel('Saring bulan cuti').selectOption('2027-09');
+      await m.pilih(m.page.getByLabel('Saring bulan cuti'), 'September 2027');
       await expect(m.baris(c.nomor)).toBeHidden();
-      await m.page.getByLabel('Saring bulan cuti').selectOption('2027-08');
-      await m.page.getByLabel('Saring jenis cuti').selectOption('besar');
+      await m.pilih(m.page.getByLabel('Saring bulan cuti'), 'Agustus 2027');
+      await m.pilih(m.page.getByLabel('Saring jenis cuti'), 'Cuti besar');
       await expect(m.baris(c.nomor)).toBeHidden();
       await m.tombol('Hapus filter').first().click();
-      await expect(m.page.getByLabel('Saring jenis cuti')).toHaveValue('');
+      await expect(m.page.getByLabel('Saring jenis cuti')).toContainText('Jenis: semua');
       await expect(m.page).toHaveURL(/\/dashboard\/cuti$/);
     }
   );

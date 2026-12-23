@@ -10,6 +10,7 @@ import { Lu } from '@/components/icons';
 import { initials } from '@/components/teralur/app-shell';
 import { ConfirmDialog } from '@/components/teralur/confirm-dialog';
 import { Badge } from '@/components/teralur/status-badge';
+import { TrSelect } from '@/components/teralur/pilihan';
 import {
   type Column,
   EmptyState,
@@ -19,8 +20,7 @@ import {
   Pager,
   PersonCell,
   TrButton,
-  TrTable,
-  TrSelect
+  TrTable
 } from '@/components/teralur/ui';
 import {
   DropdownMenu,

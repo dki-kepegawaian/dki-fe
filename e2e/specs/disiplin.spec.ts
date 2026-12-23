@@ -29,9 +29,12 @@ test.describe('Sikap Disiplin', () => {
 
     await operator.bukaLaporkan();
     await operator.pilihGuru(guru.nama);
-    await operator.isian('Jenis dugaan pelanggaran').selectOption('ketidakhadiran');
+    await operator.pilih(
+      operator.isian('Jenis dugaan pelanggaran'),
+      'Ketidakhadiran tanpa keterangan'
+    );
     await operator.isian('Uraian').fill('12 hari kerja tanpa keterangan.');
-    await operator.page.locator('input[type=date]').fill(tanggal(-10));
+    await operator.isiTanggal(operator.page.getByLabel('Tanggal kejadian 1'), tanggal(-10));
     await operator.page.getByPlaceholder('Kejadian').fill('Tidak hadir');
     await operator.unggahKotak('Bukti awal', pdf('rekap.pdf'));
     await operator.centang(/Saya menyatakan laporan ini/).check();
@@ -52,7 +55,8 @@ test.describe('Sikap Disiplin', () => {
     await expect(staf.lencana).toHaveText('Pemeriksaan');
 
     await staf.isian('Nomor surat').fill('e-0412/KP.03.02');
-    await staf.isian('Tanggal pemeriksaan').fill(`${tanggal(-1)}T09:00`);
+    await staf.isiTanggal(staf.isian('Tanggal pemeriksaan'), tanggal(-1));
+    await staf.page.getByLabel('Jam', { exact: true }).fill('09:00');
     await staf.unggahKotak('Berita Acara Pemeriksaan', pdf('bap.pdf'));
     await staf.unggahKotak('Tanggapan tertulis pegawai', pdf('tanggapan.pdf'));
     await staf.isian('Ringkasan hasil pemeriksaan').fill('Pegawai mengakui.');
@@ -62,7 +66,7 @@ test.describe('Sikap Disiplin', () => {
     await staf.isian('Dasar hukum').fill(REKOMENDASI.dasar_hukum);
     await staf.isian('Dugaan terbukti').fill(REKOMENDASI.dugaan_terbukti);
     await staf.radio('Ringan').click();
-    await staf.isian('Jenis hukuman').selectOption('teguran_tertulis');
+    await staf.pilih(staf.isian('Jenis hukuman'), 'Teguran tertulis');
     await staf.isian('Justifikasi').fill(REKOMENDASI.justifikasi);
     await staf.tombol('Ajukan ke pimpinan').click();
     await staf.konfirmasi('Ya, ajukan');
@@ -90,7 +94,7 @@ test.describe('Sikap Disiplin', () => {
 
     await staf.bukaKasus(id);
     await staf.unggahKotak('Bukti penyampaian keputusan', pdf('tanda-terima.pdf'));
-    await staf.isian('Tanggal diterima pegawai').fill(tanggal());
+    await staf.isiTanggal(staf.isian('Tanggal diterima pegawai'), tanggal());
     await staf.centang(/Hukuman dicatat di I'DIS BKN/).check();
     await staf.radio('Tidak ada').click();
     await staf.tombol('Simpan tindak lanjut').click();
@@ -108,9 +112,9 @@ test.describe('Sikap Disiplin', () => {
       const d = new HalamanDisiplin(await masuk('operator'));
       await d.bukaLaporkan();
       await d.pilihGuru(guru.nama);
-      await d.isian('Jenis dugaan pelanggaran').selectOption('jam_kerja');
+      await d.pilih(d.isian('Jenis dugaan pelanggaran'), 'Tidak menaati ketentuan jam kerja');
       await d.isian('Uraian').fill('Sering terlambat.');
-      await d.page.locator('input[type=date]').fill(tanggal(-3));
+      await d.isiTanggal(d.page.getByLabel('Tanggal kejadian 1'), tanggal(-3));
       await d.page.getByPlaceholder('Kejadian').fill('Terlambat');
       await d.unggahKotak('Bukti awal', pdf('rekap.pdf'));
       await d.centang(/Saya menyatakan laporan ini/).check();
@@ -182,7 +186,7 @@ test.describe('Sikap Disiplin', () => {
       await d.bukaKasus(k.id);
       await d.radio('Ubah tingkat hukuman').click();
       await d.radio('Sedang').click();
-      await d.isian('Jenis hukuman').selectOption('potong_tukin_9_bulan');
+      await d.pilih(d.isian('Jenis hukuman'), 'Pemotongan tunjangan kinerja 25% selama 9 bulan');
       await d.isian('Catatan pimpinan').fill('Akumulasi masuk hukuman sedang.');
       await d.tombol('Tetapkan keputusan').click();
       await d.konfirmasi('Ya, tetapkan keputusan');
@@ -376,7 +380,7 @@ test.describe('Sikap Disiplin', () => {
       const cari = d.page.waitForResponse((r) => r.url().includes('/api/pendidik?'));
       await d.cariGuru.fill(guru.nama);
       await cari;
-      const opsi = d.tombol(guru.nama);
+      const opsi = d.opsi(new RegExp(guru.nama));
       await expect(opsi.or(d.page.getByText('Tidak ada guru dengan NIP'))).toBeVisible();
       if ((await opsi.count()) === 0) return; // KKI tidak ditawarkan
       await opsi.click();
@@ -459,11 +463,11 @@ test.describe('Sikap Disiplin', () => {
     await d.bukaKasus(k.id);
     await d.isian('Nomor keputusan').fill(`e-${k.nomor}`);
     await d.unggahKotak('Salinan keputusan', pdf('sk.pdf'));
-    await d.isian('Masa hukuman mulai').fill(tanggal(-1));
-    await d.tombol('Catat keputusan final').click();
-    await expect(
-      d.page.getByText('Masa hukuman tidak boleh mulai sebelum tanggal keputusan.')
-    ).toBeVisible();
+    // Sebelum tanggal keputusan tidak bisa dipilih di kalender, dan ditolak server.
+    await d.isian('Masa hukuman mulai').click();
+    await expect(d.page.locator(`td[data-day="${tanggal()}"] button`)).toBeEnabled();
+    await expect(d.page.locator(`td[data-day="${tanggal(-1)}"] button:enabled`)).toHaveCount(0);
+    await d.page.keyboard.press('Escape');
     await api.gagal('staf', 400, 'POST', `/api/disiplin/${k.id}/catat-keputusan`, {
       form: {
         nomor_keputusan: 'x',
@@ -473,7 +477,7 @@ test.describe('Sikap Disiplin', () => {
       }
     });
 
-    await d.isian('Masa hukuman mulai').fill(mulai);
+    await d.isiTanggal(d.isian('Masa hukuman mulai'), mulai);
     await d.tombol('Catat keputusan final').click();
     await d.konfirmasi('Ya, catat keputusan');
     await expect(d.lencana).toHaveText('Tindak Lanjut');
@@ -493,9 +497,12 @@ test.describe('Sikap Disiplin', () => {
       await d.page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
       await d.bukaLaporkan();
       await d.pilihGuru(guru.nama);
-      await d.isian('Jenis dugaan pelanggaran').selectOption('lainnya');
+      await d.pilih(
+        d.isian('Jenis dugaan pelanggaran'),
+        'Pelanggaran kewajiban atau larangan lainnya'
+      );
       await d.isian('Uraian').fill('Uji aksesibilitas.');
-      await d.page.locator('input[type=date]').fill(tanggal(-1));
+      await d.isiTanggal(d.page.getByLabel('Tanggal kejadian 1'), tanggal(-1));
       await d.page.getByPlaceholder('Kejadian').fill('Kejadian');
       await d.unggahKotak('Bukti awal', pdf());
       await d.centang(/Saya menyatakan laporan ini/).check();
@@ -524,9 +531,9 @@ test.describe('Sikap Disiplin', () => {
       const d = new HalamanDisiplin(await masuk('staf'));
       await d.buka('/dashboard/disiplin', 'Sikap Disiplin');
       await expect(d.baris(nomor)).toContainText('Sisa 4 hari kerja');
-      await d.page.getByLabel('Saring tenggat').selectOption('dekat');
+      await d.pilih(d.page.getByLabel('Saring tenggat'), 'Sisa ≤ 5 hari kerja');
       await expect(d.baris(nomor)).toBeVisible();
-      await d.page.getByLabel('Saring tenggat').selectOption('lewat');
+      await d.pilih(d.page.getByLabel('Saring tenggat'), 'Lewat tenggat');
       await expect(d.baris(nomor)).toBeHidden();
       // Server tidak bisa dimundurkan, jadi penanda lewat diuji dengan jam browser.
       for (const [n, teks] of [

@@ -9,6 +9,8 @@ import { toast } from 'sonner';
 import { Lu } from '@/components/icons';
 import { TrPage } from '@/components/teralur/page';
 import { Badge } from '@/components/teralur/status-badge';
+import { TrSelect } from '@/components/teralur/pilihan';
+import { MonthInput } from '@/components/teralur/tanggal';
 import {
   Callout,
   DetailLayout,
@@ -22,14 +24,13 @@ import {
   Skeleton,
   SummaryPanel,
   TrButton,
-  TrCheckbox,
-  TrInput,
-  TrSelect
+  TrCheckbox
 } from '@/components/teralur/ui';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { useMe } from '@/features/auth/api/queries';
-import { nip, tglPanjang } from '@/lib/format';
-import { cariPendidikQuery, pensiunKeys, perkiraanQuery, persyaratanQuery } from '../api/queries';
+import { CariGuru } from '@/features/pendidik/components/cari-guru';
+import { tglPanjang } from '@/lib/format';
+import { pensiunKeys, perkiraanQuery, persyaratanQuery } from '../api/queries';
 import { ajukanPensiun } from '../api/service';
 import type { JenisBerkas, Perkiraan, StatusNikah } from '../api/types';
 import { UnggahSlot, useUnggahBerkas } from './berkas-unggah';
@@ -53,15 +54,6 @@ const inisial = (nama: string) =>
     .slice(0, 2)
     .map((w) => w[0].toUpperCase())
     .join('');
-
-function useDebounced<T>(v: T, ms = 350) {
-  const [d, setD] = React.useState(v);
-  React.useEffect(() => {
-    const t = setTimeout(() => setD(v), ms);
-    return () => clearTimeout(t);
-  }, [v, ms]);
-  return d;
-}
 
 /* ---------------------------------------------------------------- Dialog daftar berkas */
 
@@ -172,14 +164,11 @@ function LangkahGuru({
   onLanjut: () => void;
 }) {
   const { data: me } = useMe();
-  const [q, setQ] = React.useState(pilihan ? nip(pilihan.perkiraan.pendidik.nip) : '');
-  const [dipilih, setPendidikId] = React.useState(pilihan?.perkiraan.pendidik.id ?? '');
+  const [guru, setGuru] = React.useState<Pick<Perkiraan['pendidik'], 'id' | 'nip' | 'nama'> | null>(
+    pilihan?.perkiraan.pendidik ?? null
+  );
   const [lihat, setLihat] = React.useState(false);
-  const [touched, setTouched] = React.useState(false);
-  const search = useDebounced(/^[\d\s]+$/.test(q) ? q.replace(/\s/g, '') : q.trim());
-  const cari = useQuery(cariPendidikQuery(dipilih ? '' : search));
-  // NIP lengkap yang cocok persis → langsung terpilih.
-  const pendidikId = dipilih || cari.data?.find((p) => p.nip && p.nip === search)?.id || '';
+  const pendidikId = guru?.id ?? '';
   const perkiraan = useQuery(perkiraanQuery(pendidikId));
   const persyaratan = useQuery(persyaratanQuery(pilihan?.statusNikah ?? 'menikah'));
   const jumlah = persyaratan.data?.length ?? 14;
@@ -203,14 +192,6 @@ function LangkahGuru({
     pilihan?.aps && /^\d{4}-\d{2}$/.test(pilihan.bulanAps) && pilihan.bulanAps >= bulanDepan();
   const siap = !!d && !sudahAda && !bukanPns && (pilihan?.aps ? apsValid : bisaBup);
 
-  const hasil = !pendidikId && search.length >= 3 ? cari.data : undefined;
-  let nipError: string | undefined;
-  if (touched && !pendidikId) {
-    if (!q.trim()) nipError = 'Masukkan NIP guru.';
-    else if (hasil && hasil.length === 0)
-      nipError = 'Guru dengan NIP ini tidak ditemukan di sekolah Anda.';
-  }
-
   return (
     <>
       <PageTitle
@@ -225,46 +206,15 @@ function LangkahGuru({
         main={
           <Panel className='flex flex-col gap-5'>
             <PanelTitle>Guru yang diajukan</PanelTitle>
-            <Field label='NIP guru' required error={nipError} hint='Masukkan 18 digit NIP.'>
-              <div className='relative'>
-                <Lu.Search className='text-ink-2 pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2' />
-                <TrInput
-                  value={q}
-                  invalid={!!nipError}
-                  placeholder='Cari NIP atau nama guru'
-                  className='pl-11'
-                  onBlur={() => setTouched(true)}
-                  onChange={(e) => {
-                    setQ(e.target.value);
-                    if (pendidikId) {
-                      setPendidikId('');
-                      if (pilihan) onPilih(null);
-                    }
-                  }}
-                />
-              </div>
-            </Field>
-            {hasil && hasil.length > 0 && (
-              <ul className='border-line -mt-2 flex flex-col overflow-hidden rounded-[12px] border'>
-                {hasil.map((p) => (
-                  <li key={p.id} className='border-line border-t first:border-t-0'>
-                    <button
-                      type='button'
-                      onClick={() => {
-                        setPendidikId(p.id);
-                        setQ(nip(p.nip) || p.nama);
-                      }}
-                      className='hover:bg-sunken flex w-full cursor-pointer flex-col gap-0.5 px-4 py-2.5 text-left leading-[1.4]'
-                    >
-                      <span className='text-ink text-sm font-medium'>{p.nama}</span>
-                      <span className='text-ink-2 text-xs'>
-                        {[nip(p.nip), p.status_kepegawaian, p.jabatan].filter(Boolean).join(' · ')}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <CariGuru
+              dipilih={guru}
+              onPilih={(p) => {
+                setGuru(p);
+                if (!p && pilihan) onPilih(null);
+              }}
+              hint='Ketik NIP atau nama, lalu pilih dari daftar.'
+              pesanKosong='Guru dengan NIP ini tidak ditemukan di sekolah Anda.'
+            />
             {pendidikId && perkiraan.isPending && (
               <Skeleton className='h-40 w-full rounded-[14px]' />
             )}
@@ -337,12 +287,11 @@ function LangkahGuru({
                           hint='TMT selalu tanggal 1 pada bulan yang dipilih.'
                           className='sm:max-w-[320px]'
                         >
-                          <TrInput
-                            type='month'
+                          <MonthInput
                             value={pilihan.bulanAps}
                             min={bulanDepan()}
                             invalid={!!pilihan.bulanAps && !apsValid}
-                            onChange={(e) => onPilih({ ...pilihan, bulanAps: e.target.value })}
+                            onChange={(v) => onPilih({ ...pilihan, bulanAps: v })}
                           />
                         </Field>
                       )}
@@ -364,13 +313,7 @@ function LangkahGuru({
               <LinkButton href='/dashboard/pensiun' variant='secondary'>
                 Batal
               </LinkButton>
-              <TrButton
-                disabled={!siap}
-                onClick={() => {
-                  setTouched(true);
-                  if (siap) onLanjut();
-                }}
-              >
+              <TrButton disabled={!siap} onClick={onLanjut}>
                 Lanjut unggah berkas
                 <Lu.ChevronRight className='size-4' />
               </TrButton>

@@ -8,6 +8,7 @@ import * as React from 'react';
 import { toast } from 'sonner';
 import { Lu } from '@/components/icons';
 import { ConfirmDialog } from '@/components/teralur/confirm-dialog';
+import { DateInput } from '@/components/teralur/tanggal';
 import {
   Callout,
   type Column,
@@ -260,12 +261,11 @@ export function KirimBkdKP() {
                   />
                 </Field>
                 <Field label='Tanggal kirim' required error={errors.tanggal}>
-                  <TrInput
-                    type='date'
+                  <DateInput
                     value={tanggal}
                     max={tglIso()}
                     invalid={!!errors.tanggal}
-                    onChange={(e) => setTanggal(e.target.value)}
+                    onChange={setTanggal}
                   />
                 </Field>
               </div>

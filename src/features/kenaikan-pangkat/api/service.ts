@@ -62,9 +62,5 @@ export const unggahSKKP = (
   v: { nomor_sk: string; tanggal_sk: string; tmt_pangkat: string; sk: File }
 ) => api<KenaikanPangkat>(`${P}/${id}/sk`, { method: 'POST', body: toFormData(v) });
 
-/** Cari guru berdasarkan NIP (K2 "Cari data"). */
-export const cariPendidik = (search: string) =>
-  apiPage<PendidikData>('/api/pendidik', { search, per_page: 5 });
-
 export const getPendidik = (id: string) => api<PendidikData>(`/api/pendidik/${id}`);
 export const getSekolah = (id: string) => api<SekolahData>(`/api/sekolah/${id}`);

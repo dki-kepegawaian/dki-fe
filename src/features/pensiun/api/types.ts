@@ -113,15 +113,6 @@ export interface Perkiraan {
   kendala: string[];
 }
 
-/** Item GET /api/pendidik (hanya field yang dipakai). */
-export interface PendidikCari {
-  id: string;
-  nama: string;
-  nip: string | null;
-  status_kepegawaian: string;
-  jabatan: string;
-}
-
 export interface PensiunFilter {
   status?: string;
   search?: string;

@@ -2,7 +2,6 @@
 
 // DS1 Laporkan Dugaan Pelanggaran (operator sekolah).
 
-import { useQuery } from '@tanstack/react-query';
 import { useMe } from '@/features/auth/api/queries';
 import { useRouter } from 'next/navigation';
 import * as React from 'react';
@@ -16,6 +15,8 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog';
+import { TrSelect } from '@/components/teralur/pilihan';
+import { DateInput } from '@/components/teralur/tanggal';
 import {
   Callout,
   DetailLayout,
@@ -27,33 +28,20 @@ import {
   TrButton,
   TrCheckbox,
   TrInput,
-  TrSelect,
-  TrTextarea,
-  controlCls
+  TrTextarea
 } from '@/components/teralur/ui';
-import { nip } from '@/lib/format';
-import { cn } from '@/lib/utils';
-import { cariPendidik, laporDisiplin } from '../api/service';
+import { CariGuru } from '@/features/pendidik/components/cari-guru';
+import { laporDisiplin } from '../api/service';
 import type { Kronologi, PendidikCari } from '../api/types';
 import { JENIS_PELANGGARAN } from '../constants';
 import {
   AksesTerbatas,
   CardTitle,
-  DateInput,
   ProgresDisiplin,
   UploadRow,
   hariIni,
   useKasusMutation
 } from './parts';
-
-function useDebounced<T>(v: T, ms = 300) {
-  const [x, setX] = React.useState(v);
-  React.useEffect(() => {
-    const t = setTimeout(() => setX(v), ms);
-    return () => clearTimeout(t);
-  }, [v, ms]);
-  return x;
-}
 
 function PegawaiPicker({
   value,
@@ -64,64 +52,15 @@ function PegawaiPicker({
   onChange: (p: PendidikCari | null) => void;
   error?: string;
 }) {
-  const [q, setQ] = React.useState('');
-  const [open, setOpen] = React.useState(false);
-  const term = useDebounced(q.trim());
-  const res = useQuery({
-    queryKey: ['disiplin', 'cari-pendidik', term],
-    queryFn: () => cariPendidik(term),
-    enabled: term.length >= 2
-  });
-
   return (
     <div className='flex flex-col gap-4'>
-      <Field label='NIP pegawai' required error={error}>
-        <div className='relative'>
-          <Lu.Search className='text-ink-2 pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2' />
-          <input
-            value={value && !open ? nip(value.nip) || value.nama : q}
-            onChange={(e) => {
-              setQ(e.target.value);
-              setOpen(true);
-              if (value) onChange(null);
-            }}
-            onFocus={() => setOpen(true)}
-            onBlur={() => setTimeout(() => setOpen(false), 150)}
-            placeholder='Cari NIP atau nama guru'
-            className={cn(controlCls(!!error), 'pl-10')}
-          />
-          {open && term.length >= 2 && (
-            <div className='bg-surface border-line absolute top-full right-0 left-0 z-20 mt-1 max-h-72 overflow-y-auto rounded-[12px] border p-1 shadow-lg'>
-              {res.isPending ? (
-                <p className='text-ink-2 px-3 py-2.5 text-[13px]'>Mencari…</p>
-              ) : (res.data?.data.length ?? 0) === 0 ? (
-                <p className='text-ink-2 px-3 py-2.5 text-[13px]'>
-                  Tidak ada guru dengan NIP atau nama itu di sekolah Anda.
-                </p>
-              ) : (
-                res.data?.data.map((p) => (
-                  <button
-                    key={p.id}
-                    type='button'
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => {
-                      onChange(p);
-                      setQ('');
-                      setOpen(false);
-                    }}
-                    className='hover:bg-sunken flex w-full cursor-pointer flex-col items-start rounded-[8px] px-3 py-2 text-left leading-[1.4]'
-                  >
-                    <span className='text-ink text-[13px] font-medium'>{p.nama}</span>
-                    <span className='text-ink-2 text-xs'>
-                      {[nip(p.nip), p.status_kepegawaian, p.jabatan].filter(Boolean).join(' · ')}
-                    </span>
-                  </button>
-                ))
-              )}
-            </div>
-          )}
-        </div>
-      </Field>
+      <CariGuru
+        label='NIP pegawai'
+        dipilih={value}
+        onPilih={onChange}
+        error={error}
+        pesanKosong='Tidak ada guru dengan NIP atau nama itu di sekolah Anda.'
+      />
       {value && (
         <div className='bg-sunken rounded-[12px] p-4'>
           <InfoGrid

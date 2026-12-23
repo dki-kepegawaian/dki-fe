@@ -8,6 +8,7 @@ import { parseAsInteger, parseAsString, useQueryStates } from 'nuqs';
 import * as React from 'react';
 import { Lu } from '@/components/icons';
 import { Crumb, initials } from '@/components/teralur/app-shell';
+import { ImporDialog } from '@/components/teralur/impor-dialog';
 import { SearchBox } from '@/components/teralur/search-box';
 import { Badge } from '@/components/teralur/status-badge';
 import {
@@ -28,7 +29,7 @@ import { SekolahFilter } from '@/features/profil/components/sekolah-filter';
 import { nip } from '@/lib/format';
 import { mapelAnjabQuery, pendidikCountsQuery, pendidikListQuery } from '../api/queries';
 import { type AnjabGuru, type Pendidik, STATUS_KEPEGAWAIAN, statusLabel } from '../api/types';
-import { identitas, kelengkapan } from '../utils';
+import { berlaku, identitas, kelengkapan } from '../utils';
 import { PendidikFormDialog } from './pendidik-form-dialog';
 
 const PER_PAGE = 20;
@@ -57,6 +58,7 @@ function DataPendidik({ role }: { role: string }) {
   const [f, setF] = useFilters();
   const pengelola = role === 'staf_sudin' || role === 'admin';
   const [tambah, setTambah] = React.useState(false);
+  const [impor, setImpor] = React.useState(false);
   const base = {
     search: f.search || undefined,
     sekolah_id: f.sekolah || undefined
@@ -113,7 +115,9 @@ function DataPendidik({ role }: { role: string }) {
           <span className='bg-sunken text-ink rounded-[6px] px-1.5 py-0.5 text-xs font-medium'>
             {statusLabel(p.status_kepegawaian)}
           </span>
-          <span className='text-ink-2 text-xs'>Golongan {p.golongan || '—'}</span>
+          {(p.golongan || berlaku(p.status_kepegawaian, 'golongan')) && (
+            <span className='text-ink-2 text-xs'>Golongan {p.golongan || 'belum diisi'}</span>
+          )}
         </div>
       )
     },
@@ -152,9 +156,18 @@ function DataPendidik({ role }: { role: string }) {
         description='Data induk guru dari Excel Sudin · dipakai Anjab dan persuratan'
         action={
           pengelola && (
-            <TrButton icon={<Lu.Plus className='size-4' />} onClick={() => setTambah(true)}>
-              Tambah pendidik
-            </TrButton>
+            <>
+              <TrButton
+                variant='secondary'
+                icon={<Lu.Upload className='size-4' />}
+                onClick={() => setImpor(true)}
+              >
+                Impor Excel
+              </TrButton>
+              <TrButton icon={<Lu.Plus className='size-4' />} onClick={() => setTambah(true)}>
+                Tambah pendidik
+              </TrButton>
+            </>
           )
         }
       />
@@ -228,6 +241,14 @@ function DataPendidik({ role }: { role: string }) {
               />
             )
           }
+        />
+      )}
+      {impor && (
+        <ImporDialog
+          jenis='guru'
+          path='/api/pendidik'
+          templat='templat-guru.xlsx'
+          onClose={() => setImpor(false)}
         />
       )}
       {pengelola && (

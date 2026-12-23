@@ -6,6 +6,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { parseAsString, useQueryState } from 'nuqs';
 import { toast } from 'sonner';
 import { Lu } from '@/components/icons';
+import { TrSelect } from '@/components/teralur/pilihan';
 import { ErrorState, PageTitle, Skeleton, TrButton } from '@/components/teralur/ui';
 import { useMe } from '@/features/auth/api/queries';
 import { bulanTahun, rentang, tglPanjang } from '@/lib/format';
@@ -128,23 +129,18 @@ export function RekapView() {
         description={`${wilayah} · ${kini ? `per ${tglPanjang(akhir)}` : bulanTahun(awal)}`}
         action={
           <>
-            <label className='bg-surface border-control text-ink relative inline-flex items-center gap-2 rounded-[10px] border py-2.5 pr-3 pl-3.5 text-sm leading-[1.4] font-medium'>
-              <Lu.CalendarDays className='size-4 shrink-0' />
-              <span>{bulanTahun(awal)}</span>
-              <Lu.ChevronDown className='size-4 shrink-0' />
-              <select
-                aria-label='Pilih bulan'
-                value={bulan}
-                onChange={(e) => setBulan(e.target.value)}
-                className='absolute inset-0 cursor-pointer opacity-0'
-              >
-                {PILIHAN_BULAN.map((b) => (
-                  <option key={b} value={b}>
-                    {bulanTahun(tglBulan(b))}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <TrSelect
+              aria-label='Pilih bulan'
+              value={bulan}
+              onChange={(e) => setBulan(e.target.value)}
+              className='w-auto min-w-[180px] font-medium'
+            >
+              {PILIHAN_BULAN.map((b) => (
+                <option key={b} value={b}>
+                  {bulanTahun(tglBulan(b))}
+                </option>
+              ))}
+            </TrSelect>
             <TrButton
               icon={<Lu.Download className='size-4' />}
               loading={unduh.isPending}

@@ -9,6 +9,7 @@ import * as React from 'react';
 import { toast } from 'sonner';
 import { Lu } from '@/components/icons';
 import { Badge, StatusBadge } from '@/components/teralur/status-badge';
+import { TrSelect } from '@/components/teralur/pilihan';
 import {
   type Column,
   EmptyState,
@@ -19,7 +20,6 @@ import {
   PersonCell,
   StatCard,
   TrButton,
-  TrSelect,
   TrTable
 } from '@/components/teralur/ui';
 import { useMe } from '@/features/auth/api/queries';

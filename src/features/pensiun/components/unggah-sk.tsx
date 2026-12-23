@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { Lu } from '@/components/icons';
 import { ConfirmDialog } from '@/components/teralur/confirm-dialog';
 import { StatusBadge } from '@/components/teralur/status-badge';
+import { DateInput } from '@/components/teralur/tanggal';
 import {
   Callout,
   DetailLayout,
@@ -132,12 +133,11 @@ export function UnggahSk({ p }: { p: Pensiun }) {
               </Field>
               <div className='grid grid-cols-1 gap-5 sm:grid-cols-2'>
                 <Field label='Tanggal SK' required error={coba ? errors.tanggal : undefined}>
-                  <TrInput
-                    type='date'
+                  <DateInput
                     value={tanggal}
                     max={hariIni()}
                     invalid={coba && !!errors.tanggal}
-                    onChange={(e) => setTanggal(e.target.value)}
+                    onChange={setTanggal}
                   />
                 </Field>
                 <Field
@@ -150,12 +150,7 @@ export function UnggahSk({ p }: { p: Pensiun }) {
                       : undefined
                   }
                 >
-                  <TrInput
-                    type='date'
-                    value={tmt}
-                    invalid={coba && !!errors.tmt}
-                    onChange={(e) => setTmt(e.target.value)}
-                  />
+                  <DateInput value={tmt} invalid={coba && !!errors.tmt} onChange={setTmt} />
                 </Field>
               </div>
               <Field

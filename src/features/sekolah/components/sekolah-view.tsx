@@ -6,6 +6,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { parseAsInteger, parseAsString, useQueryStates } from 'nuqs';
 import * as React from 'react';
 import { Lu } from '@/components/icons';
+import { TrSelect } from '@/components/teralur/pilihan';
 import {
   type Column,
   EmptyState,
@@ -14,8 +15,7 @@ import {
   Pager,
   PersonCell,
   TrButton,
-  TrTable,
-  TrSelect
+  TrTable
 } from '@/components/teralur/ui';
 import {
   DropdownMenu,
@@ -26,7 +26,12 @@ import {
 import { useMe } from '@/features/auth/api/queries';
 import { sekolahHalamanQuery } from '@/features/profil/api/queries';
 import type { Sekolah } from '@/features/profil/api/types';
-import { JENJANG, SekolahDetailDialog, SekolahFormDialog } from './sekolah-dialogs';
+import {
+  ImporSekolahDialog,
+  JENJANG,
+  SekolahDetailDialog,
+  SekolahFormDialog
+} from './sekolah-dialogs';
 
 const PER_PAGE = 20;
 
@@ -67,6 +72,7 @@ export function SekolahView() {
 
   /** undefined = tertutup, null = sekolah baru. */
   const [form, setForm] = React.useState<Sekolah | null>();
+  const [impor, setImpor] = React.useState(false);
   const [detail, setDetail] = React.useState<string | null>(null);
 
   if (me && !pengelola)
@@ -134,9 +140,18 @@ export function SekolahView() {
         title='Kelola sekolah'
         description={`Data master sekolah · ${admin ? 'semua wilayah' : `Sudin ${me?.sudin_nama ?? ''}`}`}
         action={
-          <TrButton icon={<Lu.Plus className='size-4' />} onClick={() => setForm(null)}>
-            Tambah sekolah
-          </TrButton>
+          <>
+            <TrButton
+              variant='secondary'
+              icon={<Lu.Upload className='size-4' />}
+              onClick={() => setImpor(true)}
+            >
+              Impor Excel
+            </TrButton>
+            <TrButton icon={<Lu.Plus className='size-4' />} onClick={() => setForm(null)}>
+              Tambah sekolah
+            </TrButton>
+          </>
         }
       />
       <div className='flex w-full flex-wrap items-center gap-2'>
@@ -215,6 +230,7 @@ export function SekolahView() {
           onOpenChange={(o) => !o && setForm(undefined)}
         />
       )}
+      {impor && <ImporSekolahDialog admin={admin} onClose={() => setImpor(false)} />}
       {detail && <SekolahDetailDialog id={detail} onClose={() => setDetail(null)} />}
     </>
   );

@@ -8,6 +8,7 @@ import * as React from 'react';
 import { toast } from 'sonner';
 import { Lu } from '@/components/icons';
 import { ConfirmDialog } from '@/components/teralur/confirm-dialog';
+import { MonthInput } from '@/components/teralur/tanggal';
 import {
   type Column,
   EmptyState,
@@ -48,11 +49,7 @@ const bulanSah = (v: string) => (/^\d{4}-(0[1-9]|1[0-2])$/.test(v) ? v : hariIni
 function PilihBulan({ bulan, onChange }: { bulan: string; onChange: (b: string) => void }) {
   return (
     <Field label='Bulan' className='w-full sm:w-[220px]'>
-      <TrInput
-        type='month'
-        value={bulan}
-        onChange={(e) => e.target.value && onChange(e.target.value)}
-      />
+      <MonthInput value={bulan} onChange={onChange} />
     </Field>
   );
 }

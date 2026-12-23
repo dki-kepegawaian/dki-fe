@@ -148,11 +148,9 @@ test.describe('Generator Surat', () => {
       const cari = s.page.waitForResponse((r) => r.url().includes('/api/pendidik?'));
       await s.cariGuru(nip.slice(0, 10));
       await cari;
-      await expect(
-        s.ditemukan.or(s.kotak('NIP guru').getByText(/18 digit|tidak ditemukan/))
-      ).toBeVisible();
+      // Hanya disarankan di dropdown; gurunya belum terpilih sampai diklik.
+      await expect(s.page.getByRole('option').first()).toBeVisible();
       await expect(s.ditemukan).toBeHidden();
-      await expect(s.kotak('NIP guru')).toContainText(/18 digit/);
     }
   );
 
@@ -164,7 +162,7 @@ test.describe('Generator Surat', () => {
     await s.bukaBaru('aktif_mengajar');
     await s.cariGuru(guru.nama);
     await expect(s.ditemukan).toBeHidden();
-    await s.tombol(new RegExp(guru.nama)).click();
+    await s.opsi(new RegExp(guru.nama)).click();
     await expect(s.ditemukan).toBeVisible();
     await s.isian('Perihal').fill('Keterangan aktif mengajar');
     await s.tombol('Pratinjau surat').click();
@@ -223,7 +221,7 @@ test.describe('Generator Surat', () => {
       const s = new HalamanSurat(await masuk('staf'));
       await s.bukaSurat(k.id, true);
       await s.isian('Nomor surat').fill('');
-      await s.isian('Tanggal surat').fill(`${tahun}-01-15`);
+      await s.isiTanggal(s.isian('Tanggal surat'), `${tahun}-01-15`);
       await s.tombol('Simpan draf').click();
       await expect(s.toast('Draf surat tersimpan')).toBeVisible();
       await expect(s.isian('Nomor surat')).toHaveValue(POLA_NOMOR(tahun));

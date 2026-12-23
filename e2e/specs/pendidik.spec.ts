@@ -1,7 +1,33 @@
+import { readFile } from 'node:fs/promises';
 import { HalamanPendidik } from '../pages/pendidik';
+import { xlsx } from '../support/anjab';
 import { NPSN, digitUnik, nipUnik, unik } from '../support/data';
 import { badanGuru, buatArsip } from '../support/navigasi';
 import { expect, test } from '../support/test';
+
+const KOLOM_IMPOR = [
+  'NPSN',
+  'Nama',
+  'Status Kepegawaian',
+  'NIP',
+  'Jabatan',
+  'NIK',
+  'NUPTK',
+  'NRK',
+  'NIKKI',
+  'Tanggal Lahir',
+  'Golongan',
+  'Pangkat',
+  'TMT CPNS',
+  'TMT Golongan',
+  'Jabatan Dapodik',
+  'Program Studi',
+  'Sertifikasi',
+  'Email',
+  'Telepon',
+  'Alamat Domisili',
+  'Kota Domisili'
+];
 
 test.describe('Data Pendidik', () => {
   test('GURU-POS-01 staf menambah guru', { tag: '@sanity' }, async ({ masuk }) => {
@@ -13,8 +39,8 @@ test.describe('Data Pendidik', () => {
     const d = p.dialogTambah;
     await p.isian('Nama lengkap', d).fill(nama);
     await p.isian('NIP', d).fill(nip);
-    await p.isian('Status kepegawaian', d).selectOption('PNS');
-    await p.isian('Sekolah', d).selectOption({ label: 'SMP Negeri 45 Jakarta · Kebon Jeruk' });
+    await p.pilih(p.isian('Status kepegawaian', d), 'PNS');
+    await p.pilih(p.isian('Sekolah', d), 'SMP Negeri 45 Jakarta · Kebon Jeruk');
     await p.simpanBaru();
     await expect(p.toast('Pendidik ditambahkan')).toBeVisible();
     await p.cari.fill(nama);
@@ -43,9 +69,7 @@ test.describe('Data Pendidik', () => {
       const p = new HalamanPendidik(await masuk('staf'));
       await p.buka(`/dashboard/pendidik/${g.id}`, g.nama);
       await p.tombol('Ubah data').click();
-      await p
-        .isian('Sekolah', p.dialogUbah)
-        .selectOption({ label: 'SD Negeri Rawa Buaya 09 · Cengkareng' });
+      await p.pilih(p.isian('Sekolah', p.dialogUbah), 'SD Negeri Rawa Buaya 09 · Cengkareng');
       await p.tombol('Simpan perubahan').click();
       await expect(p.toast('Data pendidik disimpan')).toBeVisible();
 
@@ -100,7 +124,7 @@ test.describe('Data Pendidik', () => {
     const d = p.dialogTambah;
     await p.isian('Nama lengkap', d).fill(unik('Guru Kembar'));
     await p.isian('NIP', d).fill(g.nip);
-    await p.isian('Sekolah', d).selectOption({ label: 'SMP Negeri 45 Jakarta · Kebon Jeruk' });
+    await p.pilih(p.isian('Sekolah', d), 'SMP Negeri 45 Jakarta · Kebon Jeruk');
     await p.simpanBaru();
     await expect(p.toast('Gagal menyimpan pendidik')).toContainText('NIP sudah terdaftar');
     await expect(d).toBeVisible();
@@ -213,8 +237,8 @@ test.describe('Data Pendidik', () => {
     await p.bukaTambah();
     const d = p.dialogTambah;
     await p.isian('Nama lengkap', d).fill(nama);
-    await p.isian('Status kepegawaian', d).selectOption('KKI');
-    await p.isian('Sekolah', d).selectOption({ label: 'SMP Negeri 45 Jakarta · Kebon Jeruk' });
+    await p.pilih(p.isian('Status kepegawaian', d), 'KKI');
+    await p.pilih(p.isian('Sekolah', d), 'SMP Negeri 45 Jakarta · Kebon Jeruk');
     await p.simpanBaru();
     await expect(p.toast('Pendidik ditambahkan')).toBeVisible();
     await p.cari.fill(nama);
@@ -250,10 +274,72 @@ test.describe('Data Pendidik', () => {
     const p = new HalamanPendidik(page);
     await p.bukaDaftar();
     await p.bukaTambah();
-    const pilihan = p.isian('Sekolah', p.dialogTambah).locator('option');
+    await p.isian('Sekolah', p.dialogTambah).click();
+    const pilihan = page.getByRole('option');
     await expect(pilihan.filter({ hasText: 'Sekolah Uji 100 ·' })).toHaveCount(1);
     await expect(pilihan.filter({ hasText: 'Sekolah Uji 101 ·' })).toHaveCount(1, {
       timeout: 5000
     });
   });
+
+  test('GURU-POS-04 impor dari Excel', { tag: '@regression' }, async ({ api, masuk }) => {
+    const nama = unik('Guru Impor');
+    const lama = await api.guru(NPSN.smpn45);
+    const p = new HalamanPendidik(await masuk('staf'));
+    await p.bukaDaftar();
+    await p.tombol('Impor Excel').click();
+    const d = p.dialog('Impor guru dari Excel');
+    const unduhan = p.page.waitForEvent('download');
+    await d.getByRole('button', { name: 'Unduh templat' }).click();
+    // Templat yang belum diisi terbaca, tetapi tidak ada yang disimpan.
+    await d.locator('input[type=file]').setInputFiles({
+      name: 'templat-guru.xlsx',
+      mimeType: 'application/octet-stream',
+      buffer: await readFile(await (await unduhan).path())
+    });
+    await expect(d.getByText('Berkas belum berisi data')).toBeVisible();
+    await expect(d.getByRole('button', { name: 'Simpan guru' })).toBeDisabled();
+
+    await d.getByRole('button', { name: /^Hapus/ }).click();
+    await d.locator('input[type=file]').setInputFiles(
+      xlsx({
+        Guru: [
+          KOLOM_IMPOR,
+          [NPSN.smpn45, nama, 'KKI', '', 'Guru IPA'],
+          [NPSN.smpn45, 'NIP kembar', 'PNS', lama.nip, 'Guru IPA']
+        ]
+      })
+    );
+    await expect(d.getByText('1 dari 2 baris siap disimpan')).toBeVisible();
+    await d.getByRole('button', { name: 'Simpan 1 guru' }).click();
+    await expect(p.toast('1 guru ditambahkan')).toBeVisible();
+    await p.cari.fill(nama);
+    await expect(p.baris(nama)).toContainText('KKI');
+  });
+
+  test(
+    'GURU-POS-05 hanya isian yang berlaku untuk statusnya yang tampil',
+    { tag: '@regression' },
+    async ({ api, masuk }) => {
+      const kki = await api.guru(NPSN.smpn45, {
+        status_kepegawaian: 'KKI',
+        nip: null,
+        pangkat: '',
+        golongan: ''
+      });
+      const pns = await api.guru(NPSN.smpn45, { tmt_cpns: '' });
+      const p = new HalamanPendidik(await masuk('staf'));
+      await p.buka(`/dashboard/pendidik/${kki.id}`, kki.nama);
+      await expect(p.nilai('NIKKI')).toHaveText('Belum diisi');
+      for (const label of ['NIP', 'NRK', 'Golongan', 'Pangkat', 'TMT CPNS', 'TMT golongan'])
+        await expect(p.nilai(label)).toHaveCount(0);
+      await p.buka(`/dashboard/pendidik/${pns.id}`, pns.nama);
+      await expect(p.nilai('TMT CPNS')).toHaveText('Belum diisi');
+      for (const label of ['NRK', 'NIKKI']) await expect(p.nilai(label)).toHaveCount(0);
+      await p.tombol('Ubah data').click();
+      await expect(p.isian('NIKKI', p.dialogUbah)).toHaveCount(0);
+      await p.pilih(p.isian('Status kepegawaian', p.dialogUbah), 'KKI');
+      await expect(p.isian('NIKKI', p.dialogUbah)).toBeVisible();
+    }
+  );
 });

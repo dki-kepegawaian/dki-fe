@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { parseAsInteger, parseAsString, useQueryStates } from 'nuqs';
 import * as React from 'react';
 import { Lu } from '@/components/icons';
+import { TrSelect } from '@/components/teralur/pilihan';
 import {
   type Column,
   EmptyState,
@@ -19,7 +20,6 @@ import {
   SkeletonRows,
   TrButton,
   TrInput,
-  TrSelect,
   TrTable
 } from '@/components/teralur/ui';
 import { useMe } from '@/features/auth/api/queries';

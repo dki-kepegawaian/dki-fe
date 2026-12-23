@@ -1,4 +1,5 @@
 import { Halaman } from '../pages/base';
+import { xlsx } from '../support/anjab';
 import { NPSN, digitUnik, unik } from '../support/data';
 import { buatStaf } from '../support/navigasi';
 import { expect, test } from '../support/test';
@@ -15,7 +16,7 @@ test.describe('Kelola Sekolah', () => {
   test(
     'SEKOLAH-POS-01 staf menambah lalu mengubah sekolah',
     { tag: '@regression' },
-    async ({ masuk }) => {
+    async ({ api, masuk }) => {
       const s = isi();
       const k = new Halaman(await masuk('staf'));
       await k.buka('/dashboard');
@@ -29,9 +30,14 @@ test.describe('Kelola Sekolah', () => {
       await expect(k.isian('Sudin', d)).toHaveCount(0);
       await k.isian('Nama sekolah', d).fill(s.nama);
       await k.isian('NPSN', d).fill(s.npsn);
-      await k.isian('Jenjang', d).selectOption('SLB');
+      await k.pilih(k.isian('Jenjang', d), 'SLB');
+      await expect(k.isian('Kepala sekolah', d)).toHaveCount(0);
+      await k.pilih(k.isian('Kecamatan', d), 'Kebon Jeruk');
       await k.tombol('Simpan sekolah').click();
       await expect(k.toast('Sekolah ditambahkan')).toContainText(s.npsn);
+
+      // Kepala sekolah dipilih dari guru sekolah itu.
+      const kepala = (await api.guru(s.npsn, { nama: unik('Kepala Uji') })).nama;
 
       await k.page.getByRole('textbox', { name: 'Cari sekolah' }).fill(s.npsn);
       await k.baris(s.nama).getByRole('button', { name: 'Kelola' }).click();
@@ -39,9 +45,9 @@ test.describe('Kelola Sekolah', () => {
       const u = k.dialog('Ubah sekolah');
       await expect(k.isian('NPSN', u)).toBeDisabled();
       await expect(k.isian('Jenjang', u)).toBeDisabled();
-      await k.isian('Kepala sekolah', u).fill('Dra. Kepala Uji');
+      await k.pilih(k.isian('Kepala sekolah', u), kepala);
       await k.tombol('Simpan perubahan').click();
-      await expect(k.baris(s.nama)).toContainText('Dra. Kepala Uji');
+      await expect(k.baris(s.nama)).toContainText(kepala);
 
       await k.baris(s.nama).getByRole('button', { name: 'Kelola' }).click();
       await k.page.getByRole('menuitem', { name: 'Lihat detail' }).click();
@@ -55,10 +61,10 @@ test.describe('Kelola Sekolah', () => {
     await k.buka('/dashboard/sekolah', 'Kelola sekolah');
     await k.tombol('Tambah sekolah').click();
     const d = k.dialog('Tambah sekolah');
-    await k.isian('Sudin', d).selectOption({ label: 'Sudin Jakarta Selatan' });
+    await k.pilih(k.isian('Sudin', d), 'Sudin Jakarta Selatan');
     await k.isian('Nama sekolah', d).fill(s.nama);
     await k.isian('NPSN', d).fill(s.npsn);
-    await k.isian('Jenjang', d).selectOption('PAUD');
+    await k.pilih(k.isian('Jenjang', d), 'PAUD');
     await k.tombol('Simpan sekolah').click();
     await expect(k.toast('Sekolah ditambahkan')).toBeVisible();
     const cari = { query: { search: s.npsn } };
@@ -98,5 +104,33 @@ test.describe('Kelola Sekolah', () => {
     await k.buka('/dashboard/sekolah');
     await expect(k.page.getByText('Halaman ini hanya untuk Sudin')).toBeVisible();
     await expect(k.tombol('Tambah sekolah')).toHaveCount(0);
+  });
+
+  test('SEKOLAH-POS-03 impor dari Excel', { tag: '@regression' }, async ({ api, masuk }) => {
+    const s = isi();
+    const k = new Halaman(await masuk('staf'));
+    await k.buka('/dashboard/sekolah', 'Kelola sekolah');
+    await k.tombol('Impor Excel').click();
+    const d = k.dialog('Impor sekolah dari Excel');
+    const unduhan = k.page.waitForEvent('download');
+    await d.getByRole('button', { name: 'Unduh templat' }).click();
+    expect((await unduhan).suggestedFilename()).toBe('templat-sekolah.xlsx');
+
+    await d.locator('input[type=file]').setInputFiles(
+      xlsx({
+        Sekolah: [
+          ['NPSN', 'Nama', 'Jenjang', 'Kecamatan', 'Alamat'],
+          [s.npsn, s.nama, 'SLB', 'Kembangan', 'Jl. Uji 1'],
+          [NPSN.smpn45, 'Sudah ada', 'SMP', 'Kebon Jeruk', ''],
+          [digitUnik(8), 'Salah wilayah', 'SD', 'Tebet', '']
+        ]
+      })
+    );
+    await expect(d.getByText('1 dari 3 baris siap disimpan')).toBeVisible();
+    await expect(d.getByLabel('Baris bermasalah')).toContainText('Tebet');
+    await d.getByRole('button', { name: 'Simpan 1 sekolah' }).click();
+    await expect(k.toast('1 sekolah ditambahkan')).toBeVisible();
+    const [baru] = await api.ok('staf', 'GET', '/api/sekolah', { query: { search: s.npsn } });
+    expect(baru).toMatchObject({ nama: s.nama, kecamatan: 'Kembangan' });
   });
 });

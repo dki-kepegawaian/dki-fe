@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import * as React from 'react';
 import { toast } from 'sonner';
 import { Lu } from '@/components/icons';
+import { TrSelect } from '@/components/teralur/pilihan';
 import {
   Callout,
   DetailLayout,
@@ -17,10 +18,10 @@ import {
   SummaryPanel,
   TrButton,
   TrInput,
-  TrSelect,
   TrTextarea
 } from '@/components/teralur/ui';
 import { useMe } from '@/features/auth/api/queries';
+import { isiDariGuru, NamaGuruInput } from '@/features/pendidik/components/cari-guru';
 import { ApiError } from '@/lib/api';
 import { angka, nip } from '@/lib/format';
 import { dapodikKeys, pendidikSekolahQuery, sekolahQuery } from '../api/queries';
@@ -202,7 +203,24 @@ function AjukanForm({ jenis }: { jenis: DapodikJenis }) {
               {jenis === 'revisi_akun_operator' && (
                 <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
                   {field('nama_operator_lama', 'Nama operator lama')}
-                  {field('nama_operator_baru', 'Nama operator baru')}
+                  <Field label='Nama operator baru' required error={errors.nama_operator_baru}>
+                    <NamaGuruInput
+                      value={isian.nama_operator_baru ?? ''}
+                      onChange={(v) => setIsian((s) => ({ ...s, nama_operator_baru: v }))}
+                      onPilih={(p, lama) =>
+                        setIsian((s) => ({
+                          ...s,
+                          nama_operator_baru: p.nama,
+                          email_operator_baru: isiDariGuru(
+                            s.email_operator_baru ?? '',
+                            p.email,
+                            lama?.email
+                          )
+                        }))
+                      }
+                      invalid={!!errors.nama_operator_baru}
+                    />
+                  </Field>
                   {field('nik_operator_baru', 'NIK operator baru', {
                     inputMode: 'numeric',
                     maxLength: 19

@@ -7,7 +7,6 @@ import type {
   KeputusanInput,
   LaporInput,
   PemeriksaanInput,
-  PendidikCari,
   RekomendasiInput,
   ResetPinResponse,
   TindakLanjutInput,
@@ -22,9 +21,6 @@ export const getDisiplinList = (f: DisiplinFilter) =>
 export const getDisiplinRingkasan = () => api<DisiplinRingkasan>(`${BASE}/ringkasan`);
 
 export const getDisiplin = (id: string) => api<Disiplin>(`${BASE}/${id}`);
-
-export const cariPendidik = (search: string) =>
-  apiPage<PendidikCari>('/api/pendidik', { search, per_page: 8 });
 
 export const lihatBerkas = (url: string) => apiOpen(url);
 export const unduhBerkas = (url: string, nama: string) => apiDownload(url, nama);

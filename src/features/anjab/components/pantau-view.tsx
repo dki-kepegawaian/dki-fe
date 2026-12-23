@@ -9,6 +9,8 @@ import { Lu } from '@/components/icons';
 import { ConfirmDialog } from '@/components/teralur/confirm-dialog';
 import { TrPage } from '@/components/teralur/page';
 import { StatusBadge } from '@/components/teralur/status-badge';
+import { TrSelect } from '@/components/teralur/pilihan';
+import { DateInput } from '@/components/teralur/tanggal';
 import {
   Callout,
   type Column,
@@ -26,7 +28,6 @@ import {
   TableFooter,
   TrButton,
   TrInput,
-  TrSelect,
   TrTable
 } from '@/components/teralur/ui';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -648,13 +649,12 @@ function TenggatDialog({
           notifikasi tenggat baru.
         </DialogDescription>
         <Field label='Tenggat baru' required error={error}>
-          <TrInput
-            type='date'
+          <DateInput
             value={tanggal}
             min={periode.tanggal_tutup}
             invalid={!!error}
-            onChange={(e) => {
-              setTanggal(e.target.value);
+            onChange={(v) => {
+              setTanggal(v);
               setError(undefined);
             }}
           />

@@ -8,6 +8,8 @@ import { toast } from 'sonner';
 import { Lu } from '@/components/icons';
 import { ConfirmDialog } from '@/components/teralur/confirm-dialog';
 import { StatusBadge } from '@/components/teralur/status-badge';
+import { TrSelect } from '@/components/teralur/pilihan';
+import { DateInput } from '@/components/teralur/tanggal';
 import {
   DetailLayout,
   Field,
@@ -20,7 +22,6 @@ import {
   SummaryPanel,
   TrButton,
   TrInput,
-  TrSelect,
   TrTextarea
 } from '@/components/teralur/ui';
 import { tgl, tglPanjang } from '@/lib/format';
@@ -162,12 +163,11 @@ export function KirimBkd({ p }: { p: Pensiun }) {
               </Field>
               <div className='grid grid-cols-1 gap-5 sm:grid-cols-2'>
                 <Field label='Tanggal kirim' required error={coba ? errors.tanggal : undefined}>
-                  <TrInput
-                    type='date'
+                  <DateInput
                     value={tanggal}
                     max={hariIni()}
                     invalid={coba && !!errors.tanggal}
-                    onChange={(e) => setTanggal(e.target.value)}
+                    onChange={setTanggal}
                   />
                 </Field>
                 <Field label='Cara kirim' required error={coba ? errors.cara : undefined}>

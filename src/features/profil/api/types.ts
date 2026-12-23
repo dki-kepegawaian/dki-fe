@@ -7,6 +7,8 @@ export interface Sudin {
   kontak_telepon: string;
   kontak_email: string;
   jam_layanan: string;
+  /** Daftar kecamatan wilayah; hanya dari GET /api/sudin. */
+  kecamatan?: string[];
   created_at: string;
   updated_at: string;
 }

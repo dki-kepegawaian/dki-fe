@@ -6,6 +6,7 @@ import * as React from 'react';
 import { toast } from 'sonner';
 import { Lu } from '@/components/icons';
 import { TrPage } from '@/components/teralur/page';
+import { TrSelect } from '@/components/teralur/pilihan';
 import {
   type Column,
   EmptyState,
@@ -17,7 +18,6 @@ import {
   RowLink,
   SkeletonRows,
   TrButton,
-  TrSelect,
   TrTable
 } from '@/components/teralur/ui';
 import { useMe } from '@/features/auth/api/queries';

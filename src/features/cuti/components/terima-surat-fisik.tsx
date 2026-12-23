@@ -7,6 +7,8 @@ import * as React from 'react';
 import { toast } from 'sonner';
 import { Lu } from '@/components/icons';
 import { Crumb } from '@/components/teralur/app-shell';
+import { TrSelect } from '@/components/teralur/pilihan';
+import { DateInput } from '@/components/teralur/tanggal';
 import {
   type Column,
   DetailLayout,
@@ -20,7 +22,6 @@ import {
   PersonCell,
   ProgressPanel,
   TrButton,
-  TrSelect,
   TrTable,
   TrTextarea
 } from '@/components/teralur/ui';
@@ -31,7 +32,7 @@ import { kembalikanCuti, terimaSuratFisik } from '../api/service';
 import type { Cuti } from '../api/types';
 import { hariLiburQuery } from '@/lib/hari-kerja';
 import { hariIniISO, hariKerjaSejak, jenisLabel } from '../utils';
-import { DateInput, DialogAlasan, PillRadio, pesanGalat } from './shared';
+import { DialogAlasan, PillRadio, pesanGalat } from './shared';
 
 function Cek({
   checked,

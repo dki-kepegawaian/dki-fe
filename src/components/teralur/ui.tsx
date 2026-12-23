@@ -712,6 +712,9 @@ export function FieldHint({ children, id }: { children?: React.ReactNode; id?: s
   );
 }
 
+/** Panel melayang (dropdown, kalender): garis tepi supaya terpisah dari kartu putih di bawahnya. */
+export const panelCls = 'border-line border shadow-[0_8px_24px_rgba(0,34,102,0.14)] ring-0';
+
 export const controlCls = (invalid?: boolean) =>
   cn(
     'bg-surface text-ink placeholder:text-ink-3 w-full rounded-[10px] border px-3.5 py-2.5 text-sm leading-[1.4] outline-none transition-colors disabled:bg-sunken disabled:text-ink-2',
@@ -746,7 +749,7 @@ export function Field({
   // Tanpa isian teks (unggah berkas, kartu pilihan), pembungkusnya menjadi grup berlabel.
   React.useEffect(() => {
     const el = ref.current?.querySelector<HTMLElement>(
-      'input:not([type=file]):not([type=hidden]), select, textarea'
+      'input:not([type=file]):not([type=hidden]):not([aria-hidden=true]), textarea, [data-isian]'
     );
     if (el && !el.id) el.id = `${uid}-isian`;
     setIdIsian(el?.id);
@@ -797,24 +800,6 @@ export const TrTextarea = React.forwardRef<
       className={cn(controlCls(invalid), 'resize-y', className)}
       {...props}
     />
-  );
-});
-
-export const TrSelect = React.forwardRef<
-  HTMLSelectElement,
-  React.SelectHTMLAttributes<HTMLSelectElement> & { invalid?: boolean }
->(function TrSelect({ className, invalid, children, ...props }, ref) {
-  return (
-    <div className='relative w-full'>
-      <select
-        ref={ref}
-        className={cn(controlCls(invalid), 'cursor-pointer appearance-none pr-10', className)}
-        {...props}
-      >
-        {children}
-      </select>
-      <Lu.ChevronDown className='text-ink-2 pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2' />
-    </div>
   );
 });
 

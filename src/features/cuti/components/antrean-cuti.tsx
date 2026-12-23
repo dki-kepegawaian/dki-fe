@@ -8,6 +8,7 @@ import * as React from 'react';
 import { toast } from 'sonner';
 import { Lu } from '@/components/icons';
 import { StatusBadge } from '@/components/teralur/status-badge';
+import { TrSelect } from '@/components/teralur/pilihan';
 import {
   type ChipOption,
   type Column,
@@ -20,7 +21,6 @@ import {
   RowLink,
   StatCard,
   TrButton,
-  TrSelect,
   TrTable
 } from '@/components/teralur/ui';
 import { useMe } from '@/features/auth/api/queries';

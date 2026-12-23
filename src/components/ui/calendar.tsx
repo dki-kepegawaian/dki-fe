@@ -4,6 +4,13 @@ import * as React from 'react';
 import { DayPicker, getDefaultClassNames, type DayButton, type Locale } from 'react-day-picker';
 
 import { cn } from '@/lib/utils';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { IconChevronLeft, IconChevronRight, IconChevronDown } from '@tabler/icons-react';
 
@@ -127,6 +134,27 @@ function Calendar({
 
           return <IconChevronDown className={cn('size-4', className)} {...props} />;
         },
+        Dropdown: ({ options = [], value, onChange, disabled, 'aria-label': ariaLabel }) => (
+          <Select
+            items={options}
+            value={value === undefined ? null : Number(value)}
+            disabled={disabled}
+            onValueChange={(v) =>
+              onChange?.({ target: { value: String(v) } } as React.ChangeEvent<HTMLSelectElement>)
+            }
+          >
+            <SelectTrigger size='sm' aria-label={ariaLabel} className='z-10'>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent alignItemWithTrigger={false} className='max-h-60 min-w-24'>
+              {options.map((o) => (
+                <SelectItem key={o.value} value={o.value} disabled={o.disabled}>
+                  {o.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ),
         DayButton: ({ ...props }) => <CalendarDayButton locale={locale} {...props} />,
         WeekNumber: ({ children, ...props }) => {
           return (

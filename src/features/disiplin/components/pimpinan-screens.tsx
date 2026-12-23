@@ -7,6 +7,7 @@ import * as React from 'react';
 import { Lu } from '@/components/icons';
 import { ConfirmDialog } from '@/components/teralur/confirm-dialog';
 import { StatusBadge } from '@/components/teralur/status-badge';
+import { TrSelect } from '@/components/teralur/pilihan';
 import {
   type Column,
   DetailLayout,
@@ -20,7 +21,6 @@ import {
   RowLink,
   TableFooter,
   TrButton,
-  TrSelect,
   TrTable,
   TrTextarea
 } from '@/components/teralur/ui';

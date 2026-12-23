@@ -1,6 +1,5 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 import {
-  cariPendidik,
   getPensiun,
   getPensiunList,
   getPerkiraan,
@@ -49,12 +48,4 @@ export const perkiraanQuery = (pendidikId: string) =>
     queryKey: pensiunKeys.perkiraan(pendidikId),
     queryFn: () => getPerkiraan(pendidikId),
     enabled: !!pendidikId
-  });
-
-export const cariPendidikQuery = (search: string) =>
-  queryOptions({
-    queryKey: ['pendidik', 'cari-pensiun', search],
-    queryFn: () => cariPendidik(search),
-    enabled: search.length >= 3,
-    staleTime: 60_000
   });

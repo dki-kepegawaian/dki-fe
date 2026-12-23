@@ -4,7 +4,6 @@ import type {
   Dokumen,
   JenisBerkas,
   KirimBkdBody,
-  PendidikCari,
   Penilaian,
   Pensiun,
   PensiunFilter,
@@ -33,10 +32,6 @@ export const getPersyaratan = (statusNikah: StatusNikah) =>
 
 export const getPerkiraan = (pendidikId: string) =>
   api<Perkiraan>(`${P}/perkiraan`, { query: { pendidik_id: pendidikId } });
-
-/** Cari guru di sekolah operator (nama atau awalan NIP). */
-export const cariPendidik = async (search: string) =>
-  (await apiPage<PendidikCari>('/api/pendidik', { search, per_page: 5 })).data;
 
 export const unggahBerkas = (file: File) =>
   api<Dokumen>(`${P}/berkas`, {

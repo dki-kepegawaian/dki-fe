@@ -6,6 +6,8 @@ import * as React from 'react';
 import { toast } from 'sonner';
 import { Lu } from '@/components/icons';
 import { TrPage } from '@/components/teralur/page';
+import { SaranInput, TrSelect } from '@/components/teralur/pilihan';
+import { DateInput } from '@/components/teralur/tanggal';
 import {
   Callout,
   DetailLayout,
@@ -25,7 +27,6 @@ import {
   TrButton,
   TrCheckbox,
   TrInput,
-  TrSelect,
   TrTextarea,
   formatSize
 } from '@/components/teralur/ui';
@@ -410,21 +411,14 @@ function ArsipUnggahForm({ g, arsipAwal }: { g: Guru; arsipAwal: string }) {
                   </TrSelect>
                 </Field>
                 <Field label='Jenis dokumen' required={!versiMode} error={err.jenis}>
-                  <TrInput
-                    list='saran-jenis-dokumen'
+                  <SaranInput
+                    items={kategori ? SARAN_JENIS[kategori] : []}
                     value={versiMode ? (target?.jenis_dokumen ?? '') : jenis}
                     disabled={versiMode}
                     invalid={!!err.jenis}
                     maxLength={150}
-                    onChange={(e) => setJenis(e.target.value)}
+                    onChange={setJenis}
                   />
-                  <datalist id='saran-jenis-dokumen'>
-                    {(kategori ? SARAN_JENIS[kategori] : []).map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </datalist>
                 </Field>
                 <Field label='Nomor dokumen'>
                   <TrInput
@@ -435,11 +429,10 @@ function ArsipUnggahForm({ g, arsipAwal }: { g: Guru; arsipAwal: string }) {
                   />
                 </Field>
                 <Field label='Tanggal dokumen'>
-                  <TrInput
-                    type='date'
+                  <DateInput
                     value={versiMode ? (target?.tanggal_dokumen ?? '') : tanggal}
                     disabled={versiMode}
-                    onChange={(e) => setTanggal(e.target.value)}
+                    onChange={setTanggal}
                   />
                 </Field>
               </div>

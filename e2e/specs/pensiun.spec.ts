@@ -14,6 +14,7 @@ import {
   verifikasiPensiun
 } from '../support/pensiun';
 import { notifikasi } from '../support/cuti';
+import { bulanTahun } from '../../src/lib/format';
 import { expect, test } from '../support/test';
 
 const POST_BERKAS = /\/api\/pensiun\/berkas$/;
@@ -65,7 +66,7 @@ test.describe('Pensiun', () => {
 
     await expect(staf.judul('Catat pengiriman ke BKD')).toBeVisible();
     await staf.isian('Nomor surat pengantar').fill(unik('800/BKD'));
-    await staf.isian('Tanggal kirim').fill(tanggal(-1));
+    await staf.isiTanggal(staf.isian('Tanggal kirim'), tanggal(-1));
     await staf.tombol('Catat pengiriman').click();
     await staf.tombol('Ya, catat pengiriman').click();
     await expect(staf.toast('Pengiriman ke BKD tercatat')).toBeVisible();
@@ -73,7 +74,7 @@ test.describe('Pensiun', () => {
     await expect(staf.judul('Unggah SK pensiun')).toBeVisible();
     const nomorSk = unik('882/BKD');
     await staf.isian('Nomor SK').fill(nomorSk);
-    await staf.isian('Tanggal SK').fill(tanggal(-1));
+    await staf.isiTanggal(staf.isian('Tanggal SK'), tanggal(-1));
     await staf.page.locator('input[type=file]').setInputFiles(pdf('sk-pensiun.pdf'));
     await staf.tombol('Simpan SK & selesaikan').click();
     await staf.tombol('Ya, selesaikan').click();
@@ -118,7 +119,7 @@ test.describe('Pensiun', () => {
       await m.bukaAjukan();
       await m.pilihGuru(guru);
       await m.aps.check();
-      await m.bulanAps().fill(bulanDepan());
+      await m.isiBulan(m.bulanAps(), bulanDepan());
       await m.lanjut.click();
       for (const k of KODE_PENSIUN) await m.unggahKe(k);
       await m.periksa.check();
@@ -234,7 +235,7 @@ test.describe('Pensiun', () => {
       expect(d.pengajuan_nomor).toBeNull();
 
       await m.tombol('Kembali ke data guru').click();
-      await m.statusNikah().selectOption('Belum menikah');
+      await m.pilih(m.statusNikah(), 'Belum menikah');
       await m.lanjut.click();
       await expect(m.page.getByText('12 dari 13 berkas')).toBeVisible();
       await expect(m.slot('karsu_karis')).toHaveCount(0);
@@ -645,7 +646,11 @@ test.describe('Pensiun', () => {
       await m.bukaAjukan();
       await m.pilihGuru(guru);
       await m.aps.check();
-      await m.bulanAps().fill(tanggal().slice(0, 7));
+      await m.bulanAps().click();
+      await expect(
+        m.tombol(bulanTahun(tanggal())).or(m.tombol('Tahun sebelumnya')).first()
+      ).toBeDisabled();
+      await m.page.keyboard.press('Escape');
       await expect(m.lanjut).toBeDisabled();
     }
   );
@@ -658,7 +663,7 @@ test.describe('Pensiun', () => {
     const cari = m.page.waitForResponse((r) => r.url().includes('/api/pendidik?'));
     await m.nip().fill(guru.nama);
     await cari;
-    await expect(m.tombol(new RegExp(nama))).toBeVisible();
+    await expect(m.opsi(new RegExp(nama))).toBeVisible();
   });
 
   test(

@@ -6,6 +6,8 @@ import { parseAsInteger, parseAsString, useQueryStates } from 'nuqs';
 import * as React from 'react';
 import { toast } from 'sonner';
 import { Lu } from '@/components/icons';
+import { TrSelect } from '@/components/teralur/pilihan';
+import { DateInput } from '@/components/teralur/tanggal';
 import {
   type Column,
   EmptyState,
@@ -18,7 +20,6 @@ import {
   TableFooter,
   TrButton,
   TrInput,
-  TrSelect,
   TrTable
 } from '@/components/teralur/ui';
 import { useMe } from '@/features/auth/api/queries';
@@ -186,21 +187,19 @@ export function ArsipLogView() {
         <div className='flex w-full flex-col gap-3 lg:flex-row'>
           <Field label='Rentang tanggal' className='lg:w-auto'>
             <div className='flex items-center gap-2'>
-              <TrInput
-                type='date'
+              <DateInput
                 aria-label='Dari tanggal'
                 value={f.dari}
                 max={f.sampai || undefined}
-                onChange={(e) => setF({ dari: e.target.value, page: 1 })}
+                onChange={(v) => setF({ dari: v, page: 1 })}
                 className='min-w-0 px-2 sm:px-3.5'
               />
               <span className='text-ink-2'>–</span>
-              <TrInput
-                type='date'
+              <DateInput
                 aria-label='Sampai tanggal'
                 value={f.sampai}
                 min={f.dari || undefined}
-                onChange={(e) => setF({ sampai: e.target.value, page: 1 })}
+                onChange={(v) => setF({ sampai: v, page: 1 })}
                 className='min-w-0 px-2 sm:px-3.5'
               />
             </div>

@@ -10,6 +10,7 @@ import { Lu } from '@/components/icons';
 import { Crumb } from '@/components/teralur/app-shell';
 import { ConfirmDialog } from '@/components/teralur/confirm-dialog';
 import { StatusBadge } from '@/components/teralur/status-badge';
+import { DateInput } from '@/components/teralur/tanggal';
 import {
   Callout,
   DetailLayout,
@@ -32,7 +33,7 @@ import { catatKeputusan } from '../api/service';
 import type { Cuti } from '../api/types';
 import { hariIniISO, jenisLabel, progresCuti } from '../utils';
 import { ringkasanItems } from './periksa-berkas';
-import { DateInput, LihatButton, PillRadio, cekBerkas, pesanGalat } from './shared';
+import { LihatButton, PillRadio, cekBerkas, pesanGalat } from './shared';
 
 type Err = Partial<Record<'nomor' | 'tanggal' | 'berkas' | 'catatan', string>>;
 

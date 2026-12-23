@@ -6,7 +6,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { Field, TrButton, TrInput, TrSelect } from '@/components/teralur/ui';
+import { TrSelect } from '@/components/teralur/pilihan';
+import { DateInput } from '@/components/teralur/tanggal';
+import { Field, TrButton, TrInput } from '@/components/teralur/ui';
 import { sekolahListQuery } from '@/features/profil/api/queries';
 import { pendidikKeys } from '../api/queries';
 import { tambahPendidik, ubahPendidik } from '../api/service';
@@ -16,6 +18,7 @@ import {
   type PendidikPayload,
   type StatusKepegawaian
 } from '../api/types';
+import { berlaku } from '../utils';
 
 const KOSONG: PendidikPayload = {
   sekolah_id: '',
@@ -138,20 +141,36 @@ export function PendidikFormDialog({
     (k: keyof PendidikPayload) => (ev: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
       setForm((f) => ({ ...f, [k]: ev.target.value }));
 
+  // Yang tidak berlaku untuk statusnya disembunyikan, kecuali sudah berisi: datanya tetap terlihat.
+  const tampil = (k: keyof PendidikPayload) =>
+    berlaku(form.status_kepegawaian, k) || !!form[k] || !!pendidik?.[k];
+
+  const tanggal = (k: 'tanggal_lahir' | 'tmt_cpns' | 'tmt_golongan', label: string) =>
+    tampil(k) && (
+      <Field label={label} error={errors[k]}>
+        <DateInput
+          value={form[k]}
+          onChange={(v) => setForm((f) => ({ ...f, [k]: v }))}
+          invalid={!!errors[k]}
+        />
+      </Field>
+    );
+
   const input = (
     k: keyof PendidikPayload,
     label: string,
     props?: React.InputHTMLAttributes<HTMLInputElement>
-  ) => (
-    <Field label={label} error={errors[k]}>
-      <TrInput
-        value={(form[k] as string) ?? ''}
-        onChange={set(k)}
-        invalid={!!errors[k]}
-        {...props}
-      />
-    </Field>
-  );
+  ) =>
+    tampil(k) && (
+      <Field label={label} error={errors[k]}>
+        <TrInput
+          value={(form[k] as string) ?? ''}
+          onChange={set(k)}
+          invalid={!!errors[k]}
+          {...props}
+        />
+      </Field>
+    );
 
   return (
     <Dialog open={open} onOpenChange={(o) => !mutation.isPending && onOpenChange(o)}>
@@ -172,6 +191,15 @@ export function PendidikFormDialog({
                 invalid={!!errors.nama}
               />
             </Field>
+            <Field label='Status kepegawaian' required>
+              <TrSelect value={form.status_kepegawaian} onChange={set('status_kepegawaian')}>
+                {(Object.keys(STATUS_KEPEGAWAIAN) as StatusKepegawaian[]).map((s) => (
+                  <option key={s} value={s}>
+                    {STATUS_KEPEGAWAIAN[s]}
+                  </option>
+                ))}
+              </TrSelect>
+            </Field>
             {input('nip', 'NIP', {
               inputMode: 'numeric',
               maxLength: 18,
@@ -185,18 +213,9 @@ export function PendidikFormDialog({
             {input('nuptk', 'NUPTK', { inputMode: 'numeric', maxLength: 16 })}
             {input('nrk', 'NRK', { maxLength: 20 })}
             {input('nikki', 'NIKKI', { maxLength: 30 })}
-            {input('tanggal_lahir', 'Tanggal lahir', { type: 'date' })}
+            {tanggal('tanggal_lahir', 'Tanggal lahir')}
           </Group>
           <Group title='Kepegawaian'>
-            <Field label='Status kepegawaian' required>
-              <TrSelect value={form.status_kepegawaian} onChange={set('status_kepegawaian')}>
-                {(Object.keys(STATUS_KEPEGAWAIAN) as StatusKepegawaian[]).map((s) => (
-                  <option key={s} value={s}>
-                    {STATUS_KEPEGAWAIAN[s]}
-                  </option>
-                ))}
-              </TrSelect>
-            </Field>
             {input('golongan', 'Golongan', {
               maxLength: 10,
               placeholder: 'III/b'
@@ -209,8 +228,8 @@ export function PendidikFormDialog({
             {input('jabatan_dapodik', 'Jabatan di Dapodik', { maxLength: 150 })}
             {input('program_studi', 'Program studi', { maxLength: 150 })}
             {input('sertifikasi', 'Sertifikasi', { maxLength: 150 })}
-            {input('tmt_cpns', 'TMT CPNS', { type: 'date' })}
-            {input('tmt_golongan', 'TMT golongan', { type: 'date' })}
+            {tanggal('tmt_cpns', 'TMT CPNS')}
+            {tanggal('tmt_golongan', 'TMT golongan')}
           </Group>
           <Group title='Unit kerja'>
             <Field label='Sekolah' required error={errors.sekolah_id} className='sm:col-span-2'>

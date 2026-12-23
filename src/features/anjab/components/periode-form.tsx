@@ -8,6 +8,8 @@ import { toast } from 'sonner';
 import { Lu } from '@/components/icons';
 import { TrPage } from '@/components/teralur/page';
 import { Badge } from '@/components/teralur/status-badge';
+import { TrSelect } from '@/components/teralur/pilihan';
+import { DateInput } from '@/components/teralur/tanggal';
 import {
   Callout,
   DetailLayout,
@@ -20,7 +22,6 @@ import {
   SummaryPanel,
   TrButton,
   TrInput,
-  TrSelect,
   controlCls
 } from '@/components/teralur/ui';
 import {
@@ -248,42 +249,6 @@ function UnitInput({
       <span className='text-ink-2 pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-sm'>
         {unit}
       </span>
-    </div>
-  );
-}
-
-function DateInput({
-  value,
-  onChange,
-  invalid,
-  disabled,
-  prefix,
-  min
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  invalid?: boolean;
-  disabled?: boolean;
-  prefix?: string;
-  min?: string;
-}) {
-  return (
-    <div className='relative w-full'>
-      <Lu.CalendarDays className='text-ink-2 pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2' />
-      {prefix && (
-        <span className='text-ink pointer-events-none absolute top-1/2 left-10 -translate-y-1/2 text-sm'>
-          {prefix}
-        </span>
-      )}
-      <TrInput
-        type='date'
-        value={value}
-        min={min}
-        invalid={invalid}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.value)}
-        className={prefix ? 'pl-[150px]' : 'pl-10'}
-      />
     </div>
   );
 }

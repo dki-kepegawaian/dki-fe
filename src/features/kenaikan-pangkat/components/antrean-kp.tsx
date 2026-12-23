@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { parseAsInteger, parseAsString, useQueryStates } from 'nuqs';
 import { Lu } from '@/components/icons';
 import { SearchBox } from '@/components/teralur/search-box';
+import { TrSelect } from '@/components/teralur/pilihan';
 import {
   type Column,
   EmptyState,
@@ -18,7 +19,6 @@ import {
   RowLink,
   StatCard,
   TrButton,
-  TrSelect,
   TrTable
 } from '@/components/teralur/ui';
 import { useMe } from '@/features/auth/api/queries';

@@ -14,20 +14,19 @@ import {
   EmptyState,
   ErrorState,
   FieldError,
-  FieldLabel,
   PageTitle,
   Panel,
   ProgressPanel,
   Skeleton,
-  TrButton,
-  controlCls
+  TrButton
 } from '@/components/teralur/ui';
 import { useMe } from '@/features/auth/api/queries';
 import type { Me } from '@/features/auth/api/types';
+import { CariGuru } from '@/features/pendidik/components/cari-guru';
 import { nip as fmtNip } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { kpKeys, kpPerkiraanQuery, kpPersyaratanQuery } from '../api/queries';
-import { ajukanKP, cariPendidik } from '../api/service';
+import { ajukanKP } from '../api/service';
 import type { DokumenRingkas } from '../api/types';
 import { BerkasUnggahRow, useSlotBerkas } from './berkas-unggah';
 import {
@@ -84,7 +83,6 @@ function FormAjukan({ me }: { me: Me }) {
   const [nipInput, setNipInput] = React.useState('');
   const [pendidikId, setPendidikId] = React.useState(params.get('pendidik') ?? '');
   const [cariError, setCariError] = React.useState<string>();
-  const [mencari, setMencari] = React.useState(false);
   const [submitted, setSubmitted] = React.useState(false);
   const { slots, setSlots, unggah } = useSlotBerkas();
   const perkiraan = useQuery(kpPerkiraanQuery(pendidikId));
@@ -107,25 +105,6 @@ function FormAjukan({ me }: { me: Me }) {
     if (p?.nip && !nipInput) setNipInput(fmtNip(p.nip));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [perkiraan.data]);
-
-  async function cari() {
-    const q = nipInput.replace(/\s/g, '');
-    setCariError(undefined);
-    if (!/^\d{18}$/.test(q)) return setCariError('NIP harus 18 digit angka.');
-    setMencari(true);
-    try {
-      const res = await cariPendidik(q);
-      const p = res.data.find((x) => (x.nip ?? '').replace(/\s/g, '') === q);
-      if (!p) {
-        setPendidikId('');
-        setCariError('Guru dengan NIP ini tidak ditemukan di sekolah Anda.');
-      } else setPendidikId(p.id);
-    } catch (e) {
-      setCariError((e as Error).message);
-    } finally {
-      setMencari(false);
-    }
-  }
 
   const daftar = persyaratan.data ?? [];
   const siap = daftar.filter((j) => slots[j.kode]?.dokumen && !slots[j.kode]?.gagal).length;
@@ -198,36 +177,20 @@ function FormAjukan({ me }: { me: Me }) {
           <>
             <Panel className='flex flex-col gap-4'>
               <h2 className='text-ink text-[15px] leading-[1.4] font-semibold'>Data guru</h2>
-              <div className='flex flex-col gap-1.5'>
-                <FieldLabel htmlFor='nip' required>
-                  NIP guru
-                </FieldLabel>
-                <div className='flex gap-3'>
-                  <div className='relative flex-1'>
-                    <Lu.Search className='text-ink-2 pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2' />
-                    <input
-                      id='nip'
-                      inputMode='numeric'
-                      value={nipInput}
-                      onChange={(e) => setNipInput(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && cari()}
-                      placeholder='18 digit NIP'
-                      className={cn(controlCls(!!cariError), 'pl-10')}
-                    />
-                  </div>
-                  <TrButton
-                    variant='secondary'
-                    className='rounded-[12px] px-4 text-sm'
-                    icon={<Lu.Search className='size-4' />}
-                    loading={mencari}
-                    loadingText='Mencari…'
-                    onClick={cari}
-                  >
-                    Cari data
-                  </TrButton>
-                </div>
-                <FieldError>{cariError}</FieldError>
-              </div>
+              <CariGuru
+                dipilih={
+                  pendidikId
+                    ? { nip: nipInput || pk?.pendidik.nip, nama: pk?.pendidik.nama ?? '' }
+                    : null
+                }
+                onPilih={(p) => {
+                  setPendidikId(p?.id ?? '');
+                  setNipInput(p?.nip ?? '');
+                  setCariError(undefined);
+                }}
+                error={cariError}
+                pesanKosong='Guru dengan NIP ini tidak ditemukan di sekolah Anda.'
+              />
               {pendidikId && perkiraan.isLoading && (
                 <Skeleton className='h-[88px] w-full rounded-[12px]' />
               )}

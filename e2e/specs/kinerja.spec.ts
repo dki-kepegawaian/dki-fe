@@ -12,6 +12,9 @@ import {
 } from '../support/kinerja';
 import { expect, test } from '../support/test';
 
+const labelSemester = (p: { tahun: number; semester: number }) =>
+  `Semester ${p.semester} · ${p.semester === 1 ? 'Januari–Juni' : 'Juli–Desember'} ${p.tahun}`;
+
 test.describe('Kinerja P3K Paruh Waktu', () => {
   test('KINERJA-POS-01 alur penilaian sampai Final', { tag: '@e2e' }, async ({ api, masuk }) => {
     const pegawai = await pegawaiBaru(api);
@@ -82,11 +85,11 @@ test.describe('Kinerja P3K Paruh Waktu', () => {
     await k.buka('/dashboard/kinerja-p3k/arsip', 'Unduh dokumen kinerja Final');
     const periode = k.isian('Periode');
     const cari = k.page.getByPlaceholder('Cari nama pegawai');
-    await periode.selectOption(`${lalu.tahun}-${lalu.semester}`);
+    await k.pilih(periode, labelSemester(lalu));
     await cari.fill(kode);
     await expect(k.baris(kode)).toHaveCount(1);
     await expect(k.baris(a.nama)).toBeVisible();
-    await periode.selectOption(`${tahun}-${semester}`);
+    await k.pilih(periode, labelSemester({ tahun, semester }));
     await expect(k.baris(kode)).toHaveCount(2);
     await cari.fill(b.nama);
     await expect(k.baris(kode)).toHaveCount(1);
@@ -260,12 +263,12 @@ test.describe('Kinerja P3K Paruh Waktu', () => {
   test('KINERJA-BND-02 pergantian semester', { tag: '@regression' }, async ({ masuk }) => {
     const k = new HalamanKinerja(await masuk('operator'));
     for (const [jam, periode] of [
-      ['2026-06-30T23:30:00+07:00', '2026-1'],
-      ['2026-07-01T00:30:00+07:00', '2026-2']
+      ['2026-06-30T23:30:00+07:00', 'Semester 1 · Januari–Juni 2026'],
+      ['2026-07-01T00:30:00+07:00', 'Semester 2 · Juli–Desember 2026']
     ]) {
       await k.page.clock.setFixedTime(new Date(jam));
       await k.buka('/dashboard/kinerja-p3k', 'Nilai kinerja P3K Paruh Waktu');
-      await expect(k.isian('Periode')).toHaveValue(periode);
+      await expect(k.isian('Periode')).toContainText(periode);
     }
   });
 

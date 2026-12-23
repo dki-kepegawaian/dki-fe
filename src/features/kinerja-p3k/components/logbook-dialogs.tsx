@@ -6,6 +6,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import { toast } from 'sonner';
 import { Badge } from '@/components/teralur/status-badge';
+import { TrSelect } from '@/components/teralur/pilihan';
+import { DateInput } from '@/components/teralur/tanggal';
 import {
   Callout,
   Field,
@@ -14,8 +16,6 @@ import {
   formatSize,
   InfoGrid,
   TrButton,
-  TrInput,
-  TrSelect,
   TrTextarea
 } from '@/components/teralur/ui';
 import { DialogForm } from '@/features/akun/components/akun-dialogs';
@@ -133,11 +133,10 @@ export function LogbookFormDialog({
         )}
         <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
           <Field label='Tanggal' required error={errors.tanggal}>
-            <TrInput
-              type='date'
+            <DateInput
               value={f.tanggal}
               invalid={!!errors.tanggal}
-              onChange={(e) => ubah({ tanggal: e.target.value })}
+              onChange={(v) => ubah({ tanggal: v })}
             />
           </Field>
           <Field label='Status hari' required>

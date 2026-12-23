@@ -29,10 +29,10 @@ test.describe('Analisis Jabatan', () => {
     const staf = new HalamanAnjab(await masuk('staf'));
     await staf.buka('/dashboard/anjab/periode', 'Buat periode Anjab baru');
     const y = Number(contoh.tahun_ajaran.slice(0, 4)) + 1;
-    await expect(staf.isian('Tahun ajaran')).toHaveValue(`${y}/${y + 1}`);
-    await staf.isian('Tanggal buka pembaruan').fill(tanggal());
-    await staf.isian('Tanggal tutup pembaruan').fill(tanggal(21));
-    await staf.isian('Batas pensiun dikeluarkan').fill('2027-04-01');
+    await expect(staf.isian('Tahun ajaran')).toContainText(`${y}/${y + 1}`);
+    await staf.isiTanggal(staf.isian('Tanggal buka pembaruan'), tanggal());
+    await staf.isiTanggal(staf.isian('Tanggal tutup pembaruan'), tanggal(21));
+    await staf.isiTanggal(staf.isian('Batas pensiun dikeluarkan'), '2027-04-01');
     await expect(staf.page.getByLabel('JP IPA Kelas VII', { exact: true })).toHaveValue('5');
     await staf.tombol('Simpan parameter').click();
     await expect(staf.judul('Impor data master Anjab')).toBeVisible();
@@ -84,14 +84,14 @@ test.describe('Analisis Jabatan', () => {
       const simpan = op.page.waitForResponse(
         (r) => r.url().includes('/guru/') && r.request().method() === 'PUT'
       );
-      await op.mapelRiil(k.guru.nama).selectOption('IPA');
+      await op.pilih(op.mapelRiil(k.guru.nama), 'IPA');
       await op.jpRiil(k.guru.nama).fill('18');
       await op.jpRiil(k.guru.nama).press('Enter');
       expect((await simpan).ok()).toBe(true);
       await op.page.reload();
       await expect(op.rombel('VIII')).toHaveValue('4');
       await expect(op.jpRiil(k.guru.nama)).toHaveValue('18');
-      await expect(op.mapelRiil(k.guru.nama)).toHaveValue('IPA');
+      await expect(op.mapelRiil(k.guru.nama)).toContainText('IPA');
     }
   );
 
@@ -156,7 +156,7 @@ test.describe('Analisis Jabatan', () => {
     const staf = new HalamanAnjab(await masuk('staf'));
     await staf.bukaPantau(k.periode.id);
     await staf.tombol('Perpanjang tenggat').click();
-    await staf.isian('Tenggat baru', staf.dialog()).fill(tanggal(10));
+    await staf.isiTanggal(staf.isian('Tenggat baru', staf.dialog()), tanggal(10));
     await staf.konfirmasi('Simpan tenggat');
     await expect(staf.toast('Tenggat diperpanjang')).toBeVisible();
 
@@ -230,11 +230,11 @@ test.describe('Analisis Jabatan', () => {
       const ipa = staf.page.getByLabel('JP Ilmu Pengetahuan Alam Kelas VII', { exact: true });
       await staf.tombol('Isi sesuai peraturan').click();
       await expect(ipa).toHaveValue('5');
-      await staf.isian('Dasar JP').selectOption('intrakurikuler');
+      await staf.pilih(staf.isian('Dasar JP'), 'Intrakurikuler saja');
       await expect(ipa).toHaveValue('4');
       // Isian yang sudah disesuaikan tidak ikut berubah saat dasar JP diganti.
       await ipa.fill('4.5');
-      await staf.isian('Dasar JP').selectOption('total');
+      await staf.pilih(staf.isian('Dasar JP'), 'Intrakurikuler + kokurikuler');
       await expect(ipa).toHaveValue('4.5');
       await staf.tombol('Simpan parameter').click();
       await expect(staf.toast('Parameter tersimpan')).toBeVisible();
@@ -546,15 +546,15 @@ test.describe('Analisis Jabatan', () => {
       const k = await siapkan(api, { sampai: 'dikirim' });
       const staf = new HalamanAnjab(await masuk('staf'));
       await staf.bukaPantau(k.periode.id);
-      await staf.isian('Jenjang').selectOption('SMP');
+      await staf.pilih(staf.isian('Jenjang'), 'SMP');
       await expect(staf.baris(/SMP Negeri 45/)).toBeVisible();
       await staf.tombol('Hapus filter').first().click();
-      await expect(staf.isian('Jenjang')).toHaveValue('');
+      await expect(staf.isian('Jenjang')).toHaveText(/semua/i);
       await staf.bukaMonitoring(k.periode.id);
-      await staf.isian('Jenjang').selectOption('SMP');
+      await staf.pilih(staf.isian('Jenjang'), 'SMP');
       await expect(staf.isian('Sekolah')).toBeVisible();
       await staf.tombol('Hapus filter').first().click();
-      await expect(staf.isian('Jenjang')).toHaveValue('');
+      await expect(staf.isian('Jenjang')).toHaveText(/semua/i);
     }
   );
 });

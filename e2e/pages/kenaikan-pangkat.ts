@@ -7,7 +7,6 @@ const DASAR = '/dashboard/kenaikan-pangkat';
 
 export class HalamanKP extends Halaman {
   nip = this.page.getByLabel('NIP guru');
-  cariData = this.tombol(/^(Cari data|Mencari…)$/);
   ajukan = this.tombol(/^(Ajukan|Mengirim…)$/);
 
   bukaBeranda = () => this.buka(DASAR, 'Kenaikan pangkat');
@@ -17,7 +16,6 @@ export class HalamanKP extends Halaman {
 
   async cari(nip: string) {
     await this.nip.fill(nip);
-    await this.cariData.click();
   }
 
   /** Baris unggah satu berkas. */

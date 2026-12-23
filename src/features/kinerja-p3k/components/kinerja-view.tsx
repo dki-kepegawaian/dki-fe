@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { Lu } from '@/components/icons';
 import { ConfirmDialog } from '@/components/teralur/confirm-dialog';
 import { Badge } from '@/components/teralur/status-badge';
+import { TrSelect } from '@/components/teralur/pilihan';
 import {
   Callout,
   type Column,
@@ -26,7 +27,6 @@ import {
   SkeletonRows,
   TrButton,
   TrCheckbox,
-  TrSelect,
   TrTable
 } from '@/components/teralur/ui';
 import { useMe } from '@/features/auth/api/queries';

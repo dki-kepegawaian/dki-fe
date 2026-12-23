@@ -2,7 +2,8 @@
 
 import { useQuery } from '@tanstack/react-query';
 import * as React from 'react';
-import { TrSelect } from '@/components/teralur/ui';
+import { TrSelect } from '@/components/teralur/pilihan';
+import {} from '@/components/teralur/ui';
 import { sekolahListQuery } from '../api/queries';
 
 /** Saringan sekolah dalam lingkup akun, dikelompokkan per kecamatan. */

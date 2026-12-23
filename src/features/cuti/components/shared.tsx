@@ -10,7 +10,6 @@ import {
   FileRow,
   TrButton,
   TrTextarea,
-  controlCls,
   formatSize
 } from '@/components/teralur/ui';
 import { ApiError, apiBlob, apiOpen } from '@/lib/api';
@@ -254,36 +253,4 @@ export function cekBerkas(
   if (!/\.(pdf|jpe?g|png)$/i.test(f.name)) return 'Format file harus PDF, JPG, atau PNG.';
   if (f.size > MAKS) return 'Ukuran melebihi 10 MB. Kompres file lalu unggah ulang.';
   return undefined;
-}
-
-/** Isian tanggal dengan ikon kalender (C1, C4, C5). */
-export function DateInput({
-  value,
-  onChange,
-  invalid,
-  min,
-  max,
-  id
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  invalid?: boolean;
-  min?: string;
-  max?: string;
-  id?: string;
-}) {
-  return (
-    <div className='relative w-full'>
-      <Lu.CalendarDays className='text-ink-2 pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2' />
-      <input
-        id={id}
-        type='date'
-        value={value}
-        min={min}
-        max={max}
-        onChange={(e) => onChange(e.target.value)}
-        className={cn(controlCls(invalid), 'pl-10')}
-      />
-    </div>
-  );
 }

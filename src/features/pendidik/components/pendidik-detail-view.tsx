@@ -24,7 +24,7 @@ import { nip, tgl, tglPanjang } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { pendidikDetailQuery, riwayatLayananQuery } from '../api/queries';
 import { type Pendidik, statusLabel } from '../api/types';
-import { identitas, kelengkapan, maskNik } from '../utils';
+import { identitas, kelengkapan, maskNik, tampil } from '../utils';
 import { PendidikFormDialog } from './pendidik-form-dialog';
 
 function Nilai({ label, value, wide }: { label: string; value?: React.ReactNode; wide?: boolean }) {
@@ -198,12 +198,9 @@ export function PendidikDetailView({ id }: { id: string }) {
           <Kartu title='Identitas'>
             <Nilai label='NIK' value={maskNik(p.nik)} />
             <Nilai label='NUPTK' value={p.nuptk} />
-            <Nilai
-              label='NIP'
-              value={p.nip ? nip(p.nip) : p.status_kepegawaian === 'PNS' ? '' : '—'}
-            />
-            <Nilai label='NRK' value={p.nrk || '—'} />
-            <Nilai label='NIKKI' value={p.nikki || '—'} />
+            {tampil(p, 'nip') && <Nilai label='NIP' value={nip(p.nip)} />}
+            {tampil(p, 'nrk') && <Nilai label='NRK' value={p.nrk} />}
+            {tampil(p, 'nikki') && <Nilai label='NIKKI' value={p.nikki} />}
             <Nilai
               label='Tanggal lahir'
               value={p.tanggal_lahir ? tglPanjang(p.tanggal_lahir) : ''}
@@ -211,20 +208,18 @@ export function PendidikDetailView({ id }: { id: string }) {
           </Kartu>
           <Kartu title='Kepegawaian'>
             <Nilai label='Status kepegawaian' value={statusLabel(p.status_kepegawaian)} />
-            <Nilai label='Golongan' value={p.golongan} />
-            <Nilai
-              label='Pangkat'
-              value={p.pangkat || (p.status_kepegawaian === 'PNS' ? '' : '—')}
-            />
+            {tampil(p, 'golongan') && <Nilai label='Golongan' value={p.golongan} />}
+            {tampil(p, 'pangkat') && <Nilai label='Pangkat' value={p.pangkat} />}
             <Nilai label='Jabatan' value={p.jabatan} />
             <Nilai label='Jabatan di Dapodik' value={p.jabatan_dapodik} />
             <Nilai label='Program studi' value={p.program_studi} />
-            <Nilai label='Sertifikasi' value={p.sertifikasi || '—'} />
-            <Nilai
-              label='TMT CPNS'
-              value={p.tmt_cpns ? tgl(p.tmt_cpns) : p.status_kepegawaian === 'PNS' ? '' : '—'}
-            />
-            <Nilai label='TMT golongan' value={p.tmt_golongan ? tgl(p.tmt_golongan) : '—'} />
+            {tampil(p, 'sertifikasi') && <Nilai label='Sertifikasi' value={p.sertifikasi} />}
+            {tampil(p, 'tmt_cpns') && (
+              <Nilai label='TMT CPNS' value={p.tmt_cpns && tgl(p.tmt_cpns)} />
+            )}
+            {tampil(p, 'tmt_golongan') && (
+              <Nilai label='TMT golongan' value={p.tmt_golongan && tgl(p.tmt_golongan)} />
+            )}
           </Kartu>
           <Kartu title='Unit kerja'>
             <Nilai label='Sekolah' value={s?.nama} />

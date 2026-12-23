@@ -30,7 +30,7 @@ export class HalamanPensiun extends Halaman {
   async keLangkahBerkas(guru: { nip: string; nama: string }, status?: StatusNikah) {
     await this.bukaAjukan();
     await this.pilihGuru(guru);
-    if (status) await this.statusNikah().selectOption(STATUS_NIKAH[status]);
+    if (status) await this.pilih(this.statusNikah(), STATUS_NIKAH[status]);
     await this.lanjut.click();
     const jumlah = status ? kodeUntuk(status).length : 14;
     await expect(this.judul(`Unggah ${jumlah} berkas pensiun`)).toBeVisible();

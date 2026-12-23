@@ -45,7 +45,7 @@ test.describe('Logbook harian P3K Paruh Waktu', () => {
       await staf.page.bringToFront();
       await staf.dialog().getByRole('button', { name: 'Setujui' }).click();
       await expect(staf.dialog().getByText('Pilih nilai 1–5.')).toBeVisible();
-      await staf.isian('Nilai', staf.dialog()).selectOption('4');
+      await staf.pilih(staf.isian('Nilai', staf.dialog()), /^4/);
       await staf.dialog().getByRole('button', { name: 'Setujui' }).click();
       await expect(barisStaf).toContainText('Terverifikasi');
 
@@ -182,7 +182,7 @@ test.describe('Logbook harian P3K Paruh Waktu', () => {
       await expect(staf.baris(p.nama)).toContainText('Cuti 1 · Sakit 1 · Libur 1');
       await expect(staf.baris(p.nama)).toContainText('4,5');
       // Bulan tanpa catatan: nol dan strip, bukan NaN.
-      await staf.isian('Bulan').fill('2025-01');
+      await staf.isiBulan(staf.isian('Bulan'), '2025-01');
       await expect(staf.baris(p.nama)).not.toContainText('4,5');
       await expect(staf.baris(p.nama)).not.toContainText('NaN');
     }

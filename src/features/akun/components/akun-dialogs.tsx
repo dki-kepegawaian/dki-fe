@@ -6,9 +6,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
-import { Field, TrButton, TrCheckbox, TrInput, TrSelect } from '@/components/teralur/ui';
+import { TrSelect } from '@/components/teralur/pilihan';
+import { Field, TrButton, TrCheckbox, TrInput } from '@/components/teralur/ui';
 import { ROLE_LABEL } from '@/config/nav-config';
 import type { Role } from '@/features/auth/utils/session';
+import { isiDariGuru, NamaGuruInput } from '@/features/pendidik/components/cari-guru';
 import { sekolahListQuery, sudinListQuery } from '@/features/profil/api/queries';
 import { PasswordInput } from '@/features/profil/components/password-form';
 import { akunKeys } from '../api/queries';
@@ -178,8 +180,31 @@ export function AkunFormDialog({
       }
     >
       <form onSubmit={submit} className='flex flex-col gap-4' noValidate>
-        <Field label='Nama lengkap' required error={errors.name}>
-          <TrInput value={f.name ?? ''} onChange={set('name')} invalid={!!errors.name} />
+        <Field
+          label='Nama lengkap'
+          required
+          error={errors.name}
+          hint={akun ? undefined : 'Pilih dari data guru, atau ketik sendiri bila bukan guru.'}
+        >
+          {akun ? (
+            <TrInput value={f.name ?? ''} onChange={set('name')} invalid={!!errors.name} />
+          ) : (
+            <NamaGuruInput
+              value={f.name ?? ''}
+              onChange={(name) => setF((s) => ({ ...s, name }))}
+              onPilih={(p, lama) =>
+                setF((s) => ({
+                  ...s,
+                  name: p.nama,
+                  nip: isiDariGuru(s.nip, p.nip, lama?.nip),
+                  email: isiDariGuru(s.email, p.email, lama?.email),
+                  telp_number: isiDariGuru(s.telp_number, p.telepon, lama?.telepon),
+                  sekolah_id: p.sekolah_id
+                }))
+              }
+              invalid={!!errors.name}
+            />
+          )}
         </Field>
         <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
           <Field

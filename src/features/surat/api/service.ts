@@ -1,12 +1,5 @@
 import { api, apiBlob, apiDownload, apiPage, toFormData } from '@/lib/api';
-import type {
-  JenisSurat,
-  PendidikCari,
-  Surat,
-  SuratBuatPayload,
-  SuratFilter,
-  SuratUbahPayload
-} from './types';
+import type { JenisSurat, Surat, SuratBuatPayload, SuratFilter, SuratUbahPayload } from './types';
 
 export const getJenisSurat = () => api<JenisSurat[]>('/api/surat/jenis');
 
@@ -41,7 +34,3 @@ export const batalkanSurat = (id: string, alasan: string) =>
 
 export const serahkanSurat = (id: string) =>
   api<Surat>(`/api/surat/${id}/serahkan`, { method: 'POST' });
-
-/** Cari guru dari NIP (tanpa spasi) atau nama; pemilihannya di formulir. */
-export const cariGuru = (q: string) =>
-  apiPage<PendidikCari>('/api/pendidik', { search: q, per_page: 20 }).then((r) => r.data);

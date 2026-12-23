@@ -4,7 +4,7 @@ import { Halaman } from './base';
 
 export class HalamanDisiplin extends Halaman {
   lencana = this.page.locator('h1 + span');
-  cariGuru = this.page.getByRole('main').getByPlaceholder('Cari NIP atau nama guru');
+  cariGuru = this.page.getByRole('main').getByPlaceholder('Ketik NIP atau nama guru');
   isianPin = this.page.locator('input[autocomplete="one-time-code"]');
   terbuka = this.page.getByText('Status terbuka sementara.');
 
@@ -26,7 +26,7 @@ export class HalamanDisiplin extends Halaman {
 
   async pilihGuru(nama: string) {
     await this.cariGuru.fill(nama);
-    await this.tombol(nama).click();
+    await this.opsi(new RegExp(nama)).click();
   }
 
   async bukaPin(pin: string) {

@@ -7,6 +7,8 @@ import { useQuery } from '@tanstack/react-query';
 import * as React from 'react';
 import { Lu } from '@/components/icons';
 import { ConfirmDialog } from '@/components/teralur/confirm-dialog';
+import { TrSelect } from '@/components/teralur/pilihan';
+import { DateInput } from '@/components/teralur/tanggal';
 import {
   Callout,
   DetailLayout,
@@ -17,7 +19,6 @@ import {
   TrButton,
   TrCheckbox,
   TrInput,
-  TrSelect,
   TrTextarea
 } from '@/components/teralur/ui';
 import { useMe } from '@/features/auth/api/queries';
@@ -42,7 +43,6 @@ import {
 import {
   BerkasItem,
   CardTitle,
-  DateInput,
   KasusHeader,
   LaporanSekolahCard,
   LihatButton,

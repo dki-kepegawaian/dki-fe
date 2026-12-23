@@ -515,10 +515,9 @@ test.describe('Kerangka & Hak Akses', () => {
       const k = new HalamanKerangka(page);
       await k.buka('/dashboard/disiplin/laporkan');
       await k.isian('NIP pegawai').fill(guru.nip);
-      await page.getByText(guru.nama).first().click();
-      await page.locator('select').first().selectOption('ketidakhadiran');
+      await k.pilih(k.isian('Jenis dugaan pelanggaran'), 'Ketidakhadiran tanpa keterangan');
       await page.locator('textarea').first().fill('Uji batas unggahan.');
-      await page.locator('input[type=date]').first().fill(tanggal(-3));
+      await k.isiTanggal(page.getByLabel('Tanggal kejadian 1'), tanggal(-3));
       await page.getByPlaceholder('Kejadian').fill('Tidak hadir');
       const berkas = page.locator('input[type=file]');
       await berkas.nth(0).setInputFiles(pdf('bukti-awal.pdf', 6 * MB));

@@ -14,6 +14,7 @@ import {
   unggahKP,
   verifikasiKP
 } from '../support/kp';
+import { bulanTahun } from '../../src/lib/format';
 import { expect, test } from '../support/test';
 
 const POST_KP = /\/api\/kenaikan-pangkat$/;
@@ -85,7 +86,7 @@ test.describe('Kenaikan Pangkat', () => {
     await staf.bukaKirim();
     await staf.pilihUsulan([k.nomor]);
     await staf.isian('Nomor surat pengantar').fill(unik('0045/KP'));
-    await staf.isian('Tanggal kirim').fill(tanggal(-1));
+    await staf.isiTanggal(staf.isian('Tanggal kirim'), tanggal(-1));
     await staf.tombol('Catat pengiriman (1)').click();
     await staf.tombol('Ya, catat pengiriman').click();
     await expect(staf.toast('1 usulan dikirim ke BKD')).toBeVisible();
@@ -93,8 +94,8 @@ test.describe('Kenaikan Pangkat', () => {
     await staf.bukaDetail(k.id, 'Unggah SK kenaikan pangkat');
     const nomorSk = unik('KP.1342/BKD');
     await staf.isian('Nomor SK').fill(nomorSk);
-    await staf.isian('Tanggal SK').fill(tanggal(-1));
-    await staf.isian('TMT pangkat baru').fill(tanggal(-1));
+    await staf.isiTanggal(staf.isian('Tanggal SK'), tanggal(-1));
+    await staf.isiTanggal(staf.isian('TMT pangkat baru'), tanggal(-1));
     await staf.page.locator('input[type=file]').setInputFiles(pdf('sk-kp.pdf'));
     await staf.tombol('Simpan SK & perbarui pangkat').click();
     await staf.tombol('Ya, simpan dan perbarui').click();
@@ -143,7 +144,7 @@ test.describe('Kenaikan Pangkat', () => {
       await m.bukaKirim();
       await m.pilihUsulan([satu.nomor, dua.nomor]);
       await m.isian('Nomor surat pengantar').fill(unik('0046/KP'));
-      await m.isian('Tanggal kirim').fill(tanggal(-1));
+      await m.isiTanggal(m.isian('Tanggal kirim'), tanggal(-1));
       await m.tombol('Catat pengiriman (2)').click();
       await m.tombol('Ya, catat pengiriman').click();
       await expect(m.toast('2 usulan dikirim ke BKD')).toBeVisible();
@@ -364,8 +365,8 @@ test.describe('Kenaikan Pangkat', () => {
       await admin.bukaDetail(k.id, 'Unggah SK kenaikan pangkat');
       await expect(admin.tombol('Catat penolakan BKD')).toHaveCount(0);
       await admin.isian('Nomor SK').fill(unik('KP.1342/BKD'));
-      await admin.isian('Tanggal SK').fill(tanggal(-1));
-      await admin.isian('TMT pangkat baru').fill(tanggal(-1));
+      await admin.isiTanggal(admin.isian('Tanggal SK'), tanggal(-1));
+      await admin.isiTanggal(admin.isian('TMT pangkat baru'), tanggal(-1));
       await admin.page.locator('input[type=file]').setInputFiles(pdf('sk-kp.pdf'));
       await admin.tombol('Simpan SK & perbarui pangkat').click();
       await admin.tombol('Ya, simpan dan perbarui').click();
@@ -592,13 +593,14 @@ test.describe('Kenaikan Pangkat', () => {
       await m.bukaBeranda();
       await m.page.getByLabel('Cari nama, NIP, atau nomor').fill(guru.nip);
       await expect(m.baris(k.nomor)).toBeVisible();
-      await m.page.getByLabel('Saring sekolah').selectOption(d.sekolah.id);
-      await m.page.getByLabel('Saring periode').selectOption(d.periode.slice(0, 7));
+      await m.pilih(m.page.getByLabel('Saring sekolah'), d.sekolah.nama);
+      await m.pilih(m.page.getByLabel('Saring periode'), bulanTahun(`${d.periode.slice(0, 7)}-01`));
       await expect(m.baris(k.nomor)).toBeVisible();
-      await m.page.getByLabel('Saring periode').selectOption({ index: 8 });
+      await m.page.getByLabel('Saring periode').click();
+      await m.page.getByRole('option').nth(8).click();
       await expect(m.page.getByText('Tidak ada usulan yang cocok')).toBeVisible();
       await m.tombol('Hapus filter').click();
-      await expect(m.page.getByLabel('Saring periode')).toHaveValue('');
+      await expect(m.page.getByLabel('Saring periode')).toContainText('Periode: semua');
     }
   );
 });

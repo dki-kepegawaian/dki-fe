@@ -1,12 +1,5 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query';
-import {
-  cariPendidik,
-  getCuti,
-  getCutiList,
-  getRingkasanCuti,
-  getSisaTahunan,
-  getStafSudin
-} from './service';
+import { getCuti, getCutiList, getRingkasanCuti, getSisaTahunan, getStafSudin } from './service';
 import type { CutiFilter } from './types';
 
 export const cutiKeys = {
@@ -36,14 +29,6 @@ export const sisaTahunanQuery = (pendidikId: string, tahun?: number) =>
     queryKey: cutiKeys.sisa(pendidikId, tahun),
     queryFn: () => getSisaTahunan(pendidikId, tahun),
     enabled: !!pendidikId
-  });
-
-export const cariPendidikQuery = (search: string) =>
-  queryOptions({
-    queryKey: ['pendidik', 'cari-cuti', search],
-    queryFn: () => cariPendidik(search),
-    enabled: search.length >= 3,
-    staleTime: 60_000
   });
 
 export const stafSudinQuery = () =>

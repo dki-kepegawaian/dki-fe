@@ -99,14 +99,12 @@ test.describe('Layanan Dapodik', () => {
       const guru = await api.guru(JS, { nama });
       const d = new HalamanDapodik(await masuk(op.sesi));
       await d.bukaForm('perbaikan_data_ptk');
-      const pilih = d.isian('PTK');
-      const opsi = pilih.locator('option', { hasText: nama });
-      await expect(opsi).toHaveCount(1);
-      await pilih.selectOption((await opsi.getAttribute('value'))!);
+      await d.pilih(d.isian('PTK'), new RegExp(nama));
       await d.isian('Data yang diperbaiki').fill('Tanggal lahir');
       await d.isian('Uraian permintaan').fill('Tanggal lahir di Dapodik salah.');
       await d.kirim.click();
       await expect(d.toast('Tiket terkirim')).toBeVisible();
+      await expect(d.page).toHaveURL(/\/dapodik\/[0-9a-f-]{36}$/);
       await expect(d.page.getByText(guru.nama)).toBeVisible();
     }
   );
@@ -285,8 +283,7 @@ test.describe('Layanan Dapodik', () => {
       // Uraian dibatasi isiannya sendiri.
       await d.isian('Uraian permintaan').fill('u'.repeat(2001));
       await expect(d.isian('Uraian permintaan')).toHaveValue('u'.repeat(2000));
-      const opsi = d.isian('PTK').locator('option', { hasText: guru.nama });
-      await d.isian('PTK').selectOption((await opsi.getAttribute('value'))!);
+      await d.pilih(d.isian('PTK'), new RegExp(guru.nama));
       await d.isian('Data yang diperbaiki').fill('i'.repeat(1001));
       await d.kirim.click();
       // Boleh dicegah di isian atau ditolak dengan pesan Indonesia.
@@ -311,7 +308,8 @@ test.describe('Layanan Dapodik', () => {
 
     const d = new HalamanDapodik(await masuk(op.sesi));
     await d.bukaForm('perbaikan_data_ptk');
-    const opsi = d.isian('PTK').locator('option');
+    await d.isian('PTK').click();
+    const opsi = d.page.getByRole('option');
     // Sedikitnya 100 guru ditambah pilihan kosong.
     await expect.poll(() => opsi.count()).toBeGreaterThan(100);
     await expect(opsi.filter({ hasText: akhir.nama })).toHaveCount(1, { timeout: 5000 });

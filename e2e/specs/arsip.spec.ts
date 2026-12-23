@@ -23,7 +23,7 @@ test.describe('Arsip Dokumen', () => {
     await a.tautan('Arsipkan dokumen').click();
     const pertama = pdf('pertama.pdf', 2000);
     await a.pilihBerkas(pertama);
-    await a.isian('Kategori').selectOption('sk');
+    await a.pilih(a.isian('Kategori'), 'SK');
     const jenis = unik('SK Pengangkatan');
     await a.isian('Jenis dokumen').fill(jenis);
     await a.simpan.click();
@@ -32,7 +32,7 @@ test.describe('Arsip Dokumen', () => {
     const id = new URL(a.page.url()).pathname.split('/').pop()!;
 
     await a.tautan('Unggah versi baru').click();
-    await expect(a.isian('Dokumen yang diperbarui')).toHaveValue(id);
+    await expect(a.isian('Dokumen yang diperbarui')).toContainText(`${jenis} · v1`);
     await a.pilihBerkas(pdf('kedua.pdf', 3000));
     await a.simpan.click();
     await expect(a.toast('Versi 2 tersimpan')).toBeVisible();
@@ -133,7 +133,7 @@ test.describe('Arsip Dokumen', () => {
       await expect(a.simpan).toBeDisabled();
       // PDF palsu lolos di peramban; server yang menolak.
       await a.pilihBerkas(pdfPalsu());
-      await a.isian('Kategori').selectOption('sk');
+      await a.pilih(a.isian('Kategori'), 'SK');
       await a.isian('Jenis dokumen').fill('Palsu');
       await a.simpan.click();
       await expect(a.toast('Dokumen belum tersimpan')).toContainText(
@@ -206,7 +206,7 @@ test.describe('Arsip Dokumen', () => {
       const pilih = a.page.getByRole('listitem').filter({ hasText: guru.nama });
       await pilih.getByRole('link', { name: 'Pilih' }).click();
       await a.pilihBerkas(pdf('operator.pdf'));
-      await a.isian('Kategori').selectOption('sk');
+      await a.pilih(a.isian('Kategori'), 'SK');
       const jenis = unik('SK Operator');
       await a.isian('Jenis dokumen').fill(jenis);
       await a.simpan.click();
@@ -256,7 +256,7 @@ test.describe('Arsip Dokumen', () => {
       await a.pilihBerkas(lebih);
       await expect(a.page.getByText(/melebihi batas 5 MB/)).toBeVisible();
       await a.pilihBerkas(pas);
-      await a.isian('Kategori').selectOption('sk');
+      await a.pilih(a.isian('Kategori'), 'SK');
       await a.isian('Jenis dokumen').fill('Batas');
       await a.simpan.click();
       await expect(a.lencana).toHaveText('Versi 1 · terbaru');

@@ -20,8 +20,8 @@ export class HalamanCuti extends Halaman {
   }
 
   async isi(o: { mulai: string; selesai: string; alasan?: string; berkas?: Berkas }) {
-    await this.mulai().fill(o.mulai);
-    await this.selesai().fill(o.selesai);
+    await this.isiTanggal(this.mulai(), o.mulai);
+    await this.isiTanggal(this.selesai(), o.selesai);
     await this.alasan().fill(o.alasan ?? 'Keperluan keluarga');
     if (o.berkas) await this.pemilihBerkas.setInputFiles(o.berkas);
     await this.setujuKepsek.check();
@@ -38,7 +38,7 @@ export class HalamanCuti extends Halaman {
   async isiKeputusan(keputusan: string, nomor: string, tanggalSurat: string, berkas: Berkas) {
     await this.page.getByRole('radio', { name: keputusan, exact: true }).click();
     await this.isian(/^Nomor surat/).fill(nomor);
-    await this.isian(/^Tanggal surat/).fill(tanggalSurat);
+    await this.isiTanggal(this.isian(/^Tanggal surat/), tanggalSurat);
     await this.pemilihBerkas.setInputFiles(berkas);
   }
 }

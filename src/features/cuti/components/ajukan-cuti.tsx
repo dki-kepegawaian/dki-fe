@@ -8,6 +8,8 @@ import * as React from 'react';
 import { toast } from 'sonner';
 import { Lu } from '@/components/icons';
 import { Badge } from '@/components/teralur/status-badge';
+import { TrSelect } from '@/components/teralur/pilihan';
+import { DateInput } from '@/components/teralur/tanggal';
 import {
   DetailLayout,
   EmptyState,
@@ -20,20 +22,17 @@ import {
   ProgressPanel,
   TrButton,
   TrCheckbox,
-  TrSelect,
   TrTextarea,
-  controlCls,
   formatSize
 } from '@/components/teralur/ui';
 import { useMe } from '@/features/auth/api/queries';
-import { nip as fmtNip } from '@/lib/format';
 import { hariLiburQuery, hitungHariKerja } from '@/lib/hari-kerja';
-import { cn } from '@/lib/utils';
-import { cariPendidikQuery, cutiKeys, sisaTahunanQuery } from '../api/queries';
+import { CariGuru } from '@/features/pendidik/components/cari-guru';
+import { cutiKeys, sisaTahunanQuery } from '../api/queries';
 import { ajukanCuti } from '../api/service';
 import type { JenisCuti, Pendidik } from '../api/types';
 import { JENIS_CUTI } from '../utils';
-import { DateInput, LihatButton, SlotSuratDokter, cekBerkas, pesanGalat } from './shared';
+import { LihatButton, SlotSuratDokter, cekBerkas, pesanGalat } from './shared';
 
 type Errors = Partial<
   Record<'pendidik' | 'mulai' | 'selesai' | 'alasan' | 'berkas' | 'dokter' | 'kepsek', string>
@@ -41,23 +40,12 @@ type Errors = Partial<
 
 const TAHUN_INI = new Date().getFullYear();
 
-function useDebounced<T>(v: T, ms = 400) {
-  const [d, setD] = React.useState(v);
-  React.useEffect(() => {
-    const t = setTimeout(() => setD(v), ms);
-    return () => clearTimeout(t);
-  }, [v, ms]);
-  return d;
-}
-
 export function AjukanCuti() {
   const router = useRouter();
   const qc = useQueryClient();
   const { data: me, isLoading: meLoading } = useMe();
 
-  const [q, setQ] = React.useState('');
-  const qD = useDebounced(q.replace(/\s/g, '').length >= 3 ? q.trim() : '');
-  const [dipilih, setPendidik] = React.useState<Pendidik | null>(null);
+  const [pendidik, setPendidik] = React.useState<Pendidik | null>(null);
   const [jenis, setJenis] = React.useState<JenisCuti>('tahunan');
   const [mulai, setMulai] = React.useState('');
   const [selesai, setSelesai] = React.useState('');
@@ -66,16 +54,6 @@ export function AjukanCuti() {
   const [dokter, setDokter] = React.useState<File | null>(null);
   const [kepsek, setKepsek] = React.useState(false);
   const [errors, setErrors] = React.useState<Errors>({});
-
-  // Cari dengan NIP tanpa spasi; nama dikirim apa adanya.
-  const term = /^[\d\s]+$/.test(qD) ? qD.replace(/\s/g, '') : qD;
-  const cari = useQuery({
-    ...cariPendidikQuery(term),
-    enabled: !dipilih && term.length >= 3
-  });
-  const hasil = cari.data?.data ?? [];
-  // NIP lengkap yang cocok persis langsung terpilih.
-  const pendidik = dipilih ?? hasil.find((p) => p.nip && p.nip === term) ?? null;
 
   const tahun = mulai ? Number(mulai.slice(0, 4)) : TAHUN_INI;
   const sisa = useQuery(sisaTahunanQuery(pendidik?.id ?? '', tahun));
@@ -138,9 +116,6 @@ export function AjukanCuti() {
     });
   };
 
-  const tidakDitemukan =
-    !pendidik && term.length >= 3 && !cari.isFetching && cari.isSuccess && hasil.length === 0;
-
   return (
     <>
       <PageTitle
@@ -153,52 +128,15 @@ export function AjukanCuti() {
           <>
             <Panel className='flex flex-col gap-4'>
               <PanelTitle>Data guru</PanelTitle>
-              <Field
-                label='NIP guru'
-                required
-                error={
-                  errors.pendidik ??
-                  (tidakDitemukan
-                    ? 'NIP tidak ditemukan di data induk. Periksa 18 digit NIP.'
-                    : undefined)
-                }
-              >
-                <div className='relative w-full'>
-                  <Lu.Search className='text-ink-2 pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2' />
-                  <input
-                    value={dipilih ? fmtNip(dipilih.nip) || dipilih.nama : q}
-                    onChange={(e) => {
-                      setPendidik(null);
-                      setQ(e.target.value);
-                      setErrors((x) => ({ ...x, pendidik: undefined }));
-                    }}
-                    placeholder='Ketik NIP atau nama guru'
-                    className={cn(controlCls(!!errors.pendidik || tidakDitemukan), 'pl-10')}
-                  />
-                  {cari.isFetching && (
-                    <Lu.LoaderCircle className='text-ink-3 absolute top-1/2 right-4 size-4 -translate-y-1/2 animate-spin' />
-                  )}
-                </div>
-              </Field>
-
-              {!pendidik && hasil.length > 0 && (
-                <ul className='border-line flex flex-col overflow-hidden rounded-[12px] border'>
-                  {hasil.map((p) => (
-                    <li key={p.id} className='border-line border-t first:border-t-0'>
-                      <button
-                        type='button'
-                        onClick={() => setPendidik(p)}
-                        className='hover:bg-sunken flex w-full cursor-pointer flex-col items-start gap-0.5 px-4 py-2.5 text-left'
-                      >
-                        <span className='text-ink text-sm font-medium'>{p.nama}</span>
-                        <span className='text-ink-2 text-xs'>
-                          {fmtNip(p.nip) || 'Tanpa NIP'} · {p.jabatan || p.status_kepegawaian}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <CariGuru
+                dipilih={pendidik}
+                onPilih={(p) => {
+                  setPendidik(p);
+                  setErrors((x) => ({ ...x, pendidik: undefined }));
+                }}
+                error={errors.pendidik}
+                pesanKosong='NIP tidak ditemukan di data induk. Periksa 18 digit NIP.'
+              />
 
               {pendidik && (
                 <div className='bg-sunken flex flex-col gap-4 rounded-[12px] px-[18px] py-4'>

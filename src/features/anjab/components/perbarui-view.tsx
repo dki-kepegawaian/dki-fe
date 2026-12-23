@@ -7,6 +7,7 @@ import { Lu } from '@/components/icons';
 import { ConfirmDialog } from '@/components/teralur/confirm-dialog';
 import { TrPage } from '@/components/teralur/page';
 import { Badge, StatusBadge } from '@/components/teralur/status-badge';
+import { SaranInput, TrSelect } from '@/components/teralur/pilihan';
 import {
   Callout,
   type Column,
@@ -381,7 +382,7 @@ function Perbarui({
       cell: (g) =>
         editable && g.dihitung ? (
           <div className='flex flex-col items-start gap-1.5 self-start'>
-            <select
+            <TrSelect
               aria-label={`Mapel riil ${g.nama}`}
               value={g.mapel_riil}
               disabled={ubah.isPending && ubah.variables?.guru.id === g.id}
@@ -393,10 +394,8 @@ function Perbarui({
                 })
               }
               className={cn(
-                'text-ink w-[170px] cursor-pointer rounded-[8px] border px-2.5 py-1.5 text-[13px] outline-none',
-                g.mapel_riil !== g.mapel_sk
-                  ? 'border-st-tindakan-fg bg-st-tindakan-bg'
-                  : 'border-control bg-surface'
+                'w-[170px] rounded-[8px] px-2.5 py-1.5 text-[13px]',
+                g.mapel_riil !== g.mapel_sk && 'border-st-tindakan-fg bg-st-tindakan-bg'
               )}
             >
               {mapelOpsi.map((m) => (
@@ -404,7 +403,7 @@ function Perbarui({
                   {m}
                 </option>
               ))}
-            </select>
+            </TrSelect>
             {g.mapel_riil !== g.mapel_sk && <Badge tone='tindakan'>Beda dengan SK</Badge>}
           </div>
         ) : (
@@ -979,32 +978,25 @@ function TambahGuruDialog({
             ))
           )}
         </div>
-        <datalist id='anjab-mapel'>
-          {mapelOpsi.map((m) => (
-            <option key={m} value={m}>
-              {m}
-            </option>
-          ))}
-        </datalist>
         <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
           <Field label='Mapel menurut SK' required error={errors.sk}>
-            <TrInput
-              list='anjab-mapel'
+            <SaranInput
+              items={mapelOpsi}
               value={mapelSk}
               maxLength={100}
               invalid={!!errors.sk}
-              onChange={(e) => {
-                setMapelSk(e.target.value);
+              onChange={(v) => {
+                setMapelSk(v);
                 setErrors((x) => ({ ...x, sk: undefined }));
               }}
             />
           </Field>
           <Field label='Mapel riil' hint='Kosongkan bila sama dengan SK.'>
-            <TrInput
-              list='anjab-mapel'
+            <SaranInput
+              items={mapelOpsi}
               value={mapelRiil}
               maxLength={100}
-              onChange={(e) => setMapelRiil(e.target.value)}
+              onChange={setMapelRiil}
             />
           </Field>
           <Field label='JP riil' error={errors.jp}>

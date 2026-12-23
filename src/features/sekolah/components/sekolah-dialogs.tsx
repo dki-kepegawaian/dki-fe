@@ -5,6 +5,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import { toast } from 'sonner';
+import { ImporDialog } from '@/components/teralur/impor-dialog';
+import { TrSelect } from '@/components/teralur/pilihan';
 import {
   ErrorState,
   Field,
@@ -12,10 +14,11 @@ import {
   Skeleton,
   TrButton,
   TrInput,
-  TrSelect,
   TrTextarea
 } from '@/components/teralur/ui';
 import { DialogForm } from '@/features/akun/components/akun-dialogs';
+import { useMe } from '@/features/auth/api/queries';
+import { pendidikListQuery } from '@/features/pendidik/api/queries';
 import { sekolahProfilQuery, sudinListQuery } from '@/features/profil/api/queries';
 import { tambahSekolah, ubahSekolah } from '@/features/profil/api/service';
 import type { Sekolah, SekolahPayload } from '@/features/profil/api/types';
@@ -49,7 +52,22 @@ export function SekolahFormDialog({
   const [errors, setErrors] = React.useState<Errors>({});
   const pilihSudin = admin && !sekolah;
   const terkunci = !!sekolah && !admin;
-  const sudin = useQuery({ ...sudinListQuery(), enabled: open && pilihSudin });
+  const { data: me } = useMe();
+  const sudin = useQuery({ ...sudinListQuery(), enabled: open });
+  const sudinId = pilihSudin ? f.sudin_id : (sekolah?.sudin_id ?? me?.sudin_id);
+  const guru = useQuery({
+    ...pendidikListQuery({ sekolah_id: sekolah?.id, per_page: 1000 }),
+    enabled: open && !!sekolah
+  });
+  // Nilai lama yang tidak ada di daftar tetap bisa dipertahankan.
+  const opsi = (daftar: string[], lama?: string) => [
+    ...new Set([...(lama ? [lama] : []), ...daftar])
+  ];
+  const kecamatan = opsi(
+    sudin.data?.find((s) => s.id === sudinId)?.kecamatan ?? [],
+    sekolah?.kecamatan
+  );
+  const kepala = opsi(guru.data?.data.map((g) => g.nama) ?? [], sekolah?.kepala_sekolah);
 
   const mutation = useMutation({
     mutationFn: () => {
@@ -98,7 +116,11 @@ export function SekolahFormDialog({
       <form onSubmit={submit} className='flex flex-col gap-4' noValidate>
         {pilihSudin && (
           <Field label='Sudin' required error={errors.sudin_id}>
-            <TrSelect value={f.sudin_id} onChange={set('sudin_id')} invalid={!!errors.sudin_id}>
+            <TrSelect
+              value={f.sudin_id}
+              onChange={(e) => setF((s) => ({ ...s, sudin_id: e.target.value, kecamatan: '' }))}
+              invalid={!!errors.sudin_id}
+            >
               <option value=''>{sudin.isPending ? 'Memuat Sudin…' : 'Pilih Sudin'}</option>
               {sudin.data?.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -135,12 +157,24 @@ export function SekolahFormDialog({
               ))}
             </TrSelect>
           </Field>
-          <Field label='Kepala sekolah'>
-            <TrInput value={f.kepala_sekolah} onChange={set('kepala_sekolah')} maxLength={150} />
-          </Field>
           <Field label='Kecamatan'>
-            <TrInput value={f.kecamatan} onChange={set('kecamatan')} maxLength={100} />
+            <TrSelect value={f.kecamatan} onChange={set('kecamatan')} disabled={!sudinId}>
+              <option value=''>{sudinId ? 'Pilih kecamatan' : 'Pilih Sudin dulu'}</option>
+              {kecamatan.map((k) => (
+                <option key={k}>{k}</option>
+              ))}
+            </TrSelect>
           </Field>
+          {sekolah && (
+            <Field label='Kepala sekolah' hint='Dipilih dari data guru sekolah ini.'>
+              <TrSelect value={f.kepala_sekolah} onChange={set('kepala_sekolah')}>
+                <option value=''>{guru.isPending ? 'Memuat guru…' : 'Belum ditentukan'}</option>
+                {kepala.map((n) => (
+                  <option key={n}>{n}</option>
+                ))}
+              </TrSelect>
+            </Field>
+          )}
         </div>
         <Field label='Alamat'>
           <TrTextarea value={f.alamat} onChange={set('alamat')} rows={2} maxLength={500} />
@@ -159,6 +193,36 @@ export function SekolahFormDialog({
         </div>
       </form>
     </DialogForm>
+  );
+}
+
+export function ImporSekolahDialog({ admin, onClose }: { admin: boolean; onClose: () => void }) {
+  const sudin = useQuery({ ...sudinListQuery(), enabled: admin });
+  const [sudinId, setSudinId] = React.useState('');
+  return (
+    <ImporDialog
+      // Ganti Sudin = periksa ulang dari awal, karena daftar kecamatannya berbeda.
+      key={sudinId}
+      jenis='sekolah'
+      path='/api/sekolah'
+      templat='templat-sekolah.xlsx'
+      tambahan={admin ? { sudin_id: sudinId } : undefined}
+      siap={!admin || !!sudinId}
+      onClose={onClose}
+    >
+      {admin && (
+        <Field label='Sudin' required>
+          <TrSelect value={sudinId} onChange={(e) => setSudinId(e.target.value)}>
+            <option value=''>{sudin.isPending ? 'Memuat Sudin…' : 'Pilih Sudin'}</option>
+            {sudin.data?.map((s) => (
+              <option key={s.id} value={s.id}>
+                Sudin {s.nama}
+              </option>
+            ))}
+          </TrSelect>
+        </Field>
+      )}
+    </ImporDialog>
   );
 }
 

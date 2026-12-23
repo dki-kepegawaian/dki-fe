@@ -16,7 +16,6 @@ import {
   type ProgressStep,
   SummaryPanel,
   TrButton,
-  controlCls,
   formatSize,
   panahRadio
 } from '@/components/teralur/ui';
@@ -319,41 +318,6 @@ export function UploadRow({
       >
         Pilih file
       </TrButton>
-    </div>
-  );
-}
-
-/* ---------------------------------------------------------------- Isian tanggal */
-
-export function DateInput({
-  value,
-  onChange,
-  invalid,
-  type = 'date',
-  max,
-  min,
-  'aria-label': ariaLabel
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  invalid?: boolean;
-  type?: 'date' | 'datetime-local';
-  max?: string;
-  min?: string;
-  'aria-label'?: string;
-}) {
-  return (
-    <div className='relative w-full'>
-      <Lu.CalendarDays className='text-ink-2 pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2' />
-      <input
-        type={type}
-        aria-label={ariaLabel}
-        value={value}
-        max={max}
-        min={min}
-        onChange={(e) => onChange(e.target.value)}
-        className={cn(controlCls(invalid), 'pl-10')}
-      />
     </div>
   );
 }

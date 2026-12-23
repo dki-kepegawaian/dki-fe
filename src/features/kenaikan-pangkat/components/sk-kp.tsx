@@ -8,6 +8,7 @@ import * as React from 'react';
 import { toast } from 'sonner';
 import { Lu } from '@/components/icons';
 import { ConfirmDialog } from '@/components/teralur/confirm-dialog';
+import { DateInput } from '@/components/teralur/tanggal';
 import {
   Callout,
   DetailLayout,
@@ -136,12 +137,11 @@ export function SkKP({ data, staf }: { data: KenaikanPangkat; staf: boolean }) {
               </Field>
               <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
                 <Field label='Tanggal SK' required error={errors.tanggal_sk}>
-                  <TrInput
-                    type='date'
+                  <DateInput
                     value={tanggal}
                     max={tglIso()}
                     invalid={!!errors.tanggal_sk}
-                    onChange={(e) => setTanggal(e.target.value)}
+                    onChange={setTanggal}
                   />
                 </Field>
                 <Field
@@ -150,12 +150,7 @@ export function SkKP({ data, staf }: { data: KenaikanPangkat; staf: boolean }) {
                   error={errors.tmt_pangkat}
                   hint='Mengikuti TMT yang tertulis di SK.'
                 >
-                  <TrInput
-                    type='date'
-                    value={tmt}
-                    invalid={!!errors.tmt_pangkat}
-                    onChange={(e) => setTmt(e.target.value)}
-                  />
+                  <DateInput value={tmt} invalid={!!errors.tmt_pangkat} onChange={setTmt} />
                 </Field>
               </div>
               <PdfPicker
