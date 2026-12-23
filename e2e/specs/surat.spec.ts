@@ -281,4 +281,20 @@ test.describe('Generator Surat', () => {
       expect(isi.subarray(0, 4).toString()).toBe('%PDF');
     }
   );
+
+  test('SURAT-POS-20 unduh Word dari surat', { tag: '@regression' }, async ({ api, masuk }) => {
+    const k = await buatSurat(api);
+    const s = new HalamanSurat(await masuk('staf'));
+    await s.bukaSurat(k.id);
+    for (const langkah of ['draf', 'menunggu_ttd']) {
+      const unduhan = s.page.waitForEvent('download', (d) =>
+        d.suggestedFilename().endsWith('.docx')
+      );
+      await s.tombol('Unduh Word').click();
+      const d = await unduhan;
+      expect((await readFile(await d.path())).subarray(0, 2).toString(), langkah).toBe('PK');
+      if (langkah === 'draf') await s.tombol('Simpan & buat dokumen').click();
+      await expect(s.lencana).toHaveText('Menunggu TTD');
+    }
+  });
 });

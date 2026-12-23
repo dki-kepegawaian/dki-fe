@@ -83,6 +83,8 @@ test.describe('Dasbor, Tugas & Rekap', () => {
     await d.buka('/dashboard/pengajuan?modul=cuti', 'Daftar Pengajuan');
     const unduhan = d.page.waitForEvent('download');
     await d.tombol('Unduh rekap').click();
+    // Diperiksa sebelum membaca berkas: notifikasi hilang sendiri setelah beberapa detik.
+    await expect(d.toast('Rekap diunduh')).toBeVisible();
     const berkas = await unduhan;
     expect(berkas.suggestedFilename()).toBe('rekap-pengajuan.csv');
     const [judul, ...isi] = (await readFile(await berkas.path(), 'utf8')).trim().split(/\r?\n/);
@@ -90,7 +92,6 @@ test.describe('Dasbor, Tugas & Rekap', () => {
     expect(isi.filter((b) => !/^cuti,/i.test(b))).toEqual([]);
     expect(isi.join('\n')).toContain(cuti.nomor);
     expect(isi.join('\n')).not.toContain(tiket.nomor);
-    await expect(d.toast('Rekap diunduh')).toBeVisible();
   });
 
   test(

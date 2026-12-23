@@ -19,6 +19,7 @@ import {
   PersonCell,
   StatCard,
   TrButton,
+  TrSelect,
   TrTable
 } from '@/components/teralur/ui';
 import { useMe } from '@/features/auth/api/queries';
@@ -28,7 +29,7 @@ import { disiplinListQuery, disiplinRingkasanQuery } from '../api/queries';
 import { unduhRekap } from '../api/service';
 import type { Disiplin } from '../api/types';
 import { KELOMPOK, peranDari } from '../constants';
-import { AksesTerbatas } from './parts';
+import { AksesTerbatas, PenandaTenggat } from './parts';
 
 const TAHUN = new Date().getFullYear();
 
@@ -39,11 +40,15 @@ export function DisiplinListView() {
   const { data: me } = useMe();
   const peran = peranDari(me?.role);
   const [chip, setChip] = React.useState<Chip>('semua');
+  const [tenggat, setTenggat] = React.useState('');
   const [page, setPage] = React.useState(1);
   const [unduh, setUnduh] = React.useState(false);
 
   const status = chip === 'semua' ? undefined : KELOMPOK[peran][chip].join(',');
-  const list = useQuery({ ...disiplinListQuery({ status, page, per_page: 20 }), enabled: !!me });
+  const list = useQuery({
+    ...disiplinListQuery({ status, tenggat: tenggat || undefined, page, per_page: 20 }),
+    enabled: !!me
+  });
   const ringkasan = useQuery({ ...disiplinRingkasanQuery(), enabled: !!me });
 
   const per = ringkasan.data?.per_status ?? {};
@@ -51,6 +56,10 @@ export function DisiplinListView() {
     KELOMPOK[peran][c].reduce((n, s) => n + (per[s] ?? 0), 0);
   const total = Object.values(per).reduce((n, v) => n + (v ?? 0), 0);
   const dekat = ringkasan.data?.tenggat_dekat ?? [];
+  const lewat = ringkasan.data?.tenggat_lewat ?? [];
+  const lewat5 = ringkasan.data?.tenggat_lewat_5?.length ?? 0;
+  // Jumlah per kelompok berasal dari semua kasus, jadi disembunyikan saat filter tenggat aktif.
+  const adaJumlah = !!ringkasan.data && !tenggat;
 
   const columns: Column<Disiplin>[] = [
     {
@@ -87,8 +96,16 @@ export function DisiplinListView() {
     {
       key: 'tenggat',
       header: 'Tenggat',
-      width: 150,
-      cell: (r) => (r.tenggat ? tgl(r.tenggat) : '—')
+      width: 180,
+      cell: (r) =>
+        r.tenggat ? (
+          <div className='flex flex-col items-start gap-1'>
+            {tgl(r.tenggat)}
+            <PenandaTenggat d={r} />
+          </div>
+        ) : (
+          '—'
+        )
     },
     {
       key: 'status',
@@ -171,39 +188,65 @@ export function DisiplinListView() {
           <StatCard
             label='Tenggat ≤ 5 hari kerja'
             value={
-              <span className='text-st-ditolak-fg'>{ringkasan.data ? dekat.length : '—'}</span>
+              <span className='text-st-tindakan-fg'>{ringkasan.data ? dekat.length : '—'}</span>
             }
-            hint={dekat.length ? dekat.join(', ') : 'Tidak ada'}
+            hint={dekat.length ? 'Belum lewat, segera selesaikan' : 'Tidak ada'}
+          />
+          <StatCard
+            label='Lewat tenggat'
+            value={
+              <span className='text-st-ditolak-fg'>{ringkasan.data ? lewat.length : '—'}</span>
+            }
+            hint={lewat.length ? `${lewat5} di antaranya lewat > 5 hari kerja` : 'Tidak ada'}
           />
         </div>
       )}
 
       {peran !== 'operator' && (
-        <FilterChips<Chip>
-          value={chip}
-          onChange={(v) => {
-            setChip(v);
-            setPage(1);
-          }}
-          options={[
-            { value: 'semua', label: 'Semua', count: ringkasan.data ? total : undefined },
-            {
-              value: 'perlu',
-              label: 'Perlu tindakan',
-              count: ringkasan.data ? hitung('perlu') : undefined
-            },
-            {
-              value: 'berjalan',
-              label: 'Berjalan',
-              count: ringkasan.data ? hitung('berjalan') : undefined
-            },
-            {
-              value: 'selesai',
-              label: 'Selesai',
-              count: ringkasan.data ? hitung('selesai') : undefined
-            }
-          ]}
-        />
+        <div className='flex w-full flex-wrap items-center gap-2'>
+          <FilterChips<Chip>
+            className='flex-1'
+            value={chip}
+            onChange={(v) => {
+              setChip(v);
+              setPage(1);
+            }}
+            options={[
+              { value: 'semua', label: 'Semua', count: adaJumlah ? total : undefined },
+              {
+                value: 'perlu',
+                label: 'Perlu tindakan',
+                count: adaJumlah ? hitung('perlu') : undefined
+              },
+              {
+                value: 'berjalan',
+                label: 'Berjalan',
+                count: adaJumlah ? hitung('berjalan') : undefined
+              },
+              {
+                value: 'selesai',
+                label: 'Selesai',
+                count: adaJumlah ? hitung('selesai') : undefined
+              }
+            ]}
+          />
+          <div className='w-full sm:w-[230px]'>
+            <TrSelect
+              value={tenggat}
+              onChange={(e) => {
+                setTenggat(e.target.value);
+                setPage(1);
+              }}
+              aria-label='Saring tenggat'
+              className='border-line h-9 py-0 text-[13px] font-medium'
+            >
+              <option value=''>Tenggat: semua</option>
+              <option value='dekat'>Sisa ≤ 5 hari kerja</option>
+              <option value='lewat'>Lewat tenggat</option>
+              <option value='lewat_5'>Lewat &gt; 5 hari kerja</option>
+            </TrSelect>
+          </div>
+        </div>
       )}
 
       {list.isError ? (
@@ -220,7 +263,11 @@ export function DisiplinListView() {
             empty={
               <EmptyState
                 icon={<Lu.ShieldCheck className='size-5' />}
-                title={chip === 'semua' ? 'Belum ada kasus' : 'Tidak ada kasus di kelompok ini'}
+                title={
+                  chip === 'semua' && !tenggat
+                    ? 'Belum ada kasus'
+                    : 'Tidak ada kasus di kelompok ini'
+                }
                 description={
                   peran === 'operator'
                     ? 'Laporan dugaan pelanggaran yang dikirim sekolah akan tampil di sini.'

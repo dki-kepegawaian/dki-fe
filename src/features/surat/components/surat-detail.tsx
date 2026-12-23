@@ -42,7 +42,8 @@ import {
   buatDokumen,
   getPratinjau,
   serahkanSurat,
-  tetapkanFinal
+  tetapkanFinal,
+  unduhWord
 } from '../api/service';
 import type { Surat } from '../api/types';
 import { SuratForm } from './surat-form';
@@ -173,6 +174,25 @@ function BatalButton({ s }: { s: Surat }) {
 
 /* ---------------------------------------------------------------- S3 Pratinjau */
 
+/** Word untuk disunting; dokumen resmi tetap PDF yang ditandatangani. */
+function UnduhWord({ s }: { s: Surat }) {
+  const m = useMutation({
+    mutationFn: () => unduhWord(s),
+    onError: (e) => toast.error('Gagal mengunduh', { description: e.message })
+  });
+  return (
+    <TrButton
+      variant='secondary'
+      icon={<Lu.Download className='size-4' />}
+      loading={m.isPending}
+      loadingText='Mengunduh…'
+      onClick={() => m.mutate()}
+    >
+      Unduh Word
+    </TrButton>
+  );
+}
+
 function Pratinjau({ s }: { s: Surat }) {
   const router = useRouter();
   const { data: me } = useMe();
@@ -200,7 +220,10 @@ function Pratinjau({ s }: { s: Surat }) {
       <DetailLayout
         main={
           <Panel className='flex flex-col gap-4 p-5'>
-            <h2 className='text-ink text-sm leading-[1.4] font-semibold'>{s.jenis_label}.pdf</h2>
+            <div className='flex flex-wrap items-center justify-between gap-2'>
+              <h2 className='text-ink text-sm leading-[1.4] font-semibold'>{s.jenis_label}.pdf</h2>
+              <UnduhWord s={s} />
+            </div>
             <PdfFrame
               url={url}
               title={`Pratinjau ${s.jenis_label}`}
@@ -304,19 +327,22 @@ function MenungguTtd({ s }: { s: Surat }) {
                   name={s.dokumen.nama_asli}
                   meta={`Dibuat ${tgl(dibuat)} · ${formatSize(s.dokumen.ukuran)}`}
                   action={
-                    <TrButton
-                      variant='secondary'
-                      icon={<Lu.Download className='size-4' />}
-                      onClick={() =>
-                        apiDownload(s.dokumen!.url, s.dokumen!.nama_asli).catch((e) =>
-                          toast.error('Gagal mengunduh', {
-                            description: e.message
-                          })
-                        )
-                      }
-                    >
-                      Unduh PDF untuk dicetak
-                    </TrButton>
+                    <div className='flex flex-wrap justify-end gap-2'>
+                      <UnduhWord s={s} />
+                      <TrButton
+                        variant='secondary'
+                        icon={<Lu.Download className='size-4' />}
+                        onClick={() =>
+                          apiDownload(s.dokumen!.url, s.dokumen!.nama_asli).catch((e) =>
+                            toast.error('Gagal mengunduh', {
+                              description: e.message
+                            })
+                          )
+                        }
+                      >
+                        Unduh PDF untuk dicetak
+                      </TrButton>
+                    </div>
                   }
                 />
               )}

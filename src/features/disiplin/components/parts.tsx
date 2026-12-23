@@ -2,12 +2,12 @@
 
 // Potongan bersama layar Sikap Disiplin (DS1–DS9).
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import { toast } from 'sonner';
 import { Lu } from '@/components/icons';
 import { ConfirmDialog } from '@/components/teralur/confirm-dialog';
-import { StatusBadge } from '@/components/teralur/status-badge';
+import { Badge, StatusBadge } from '@/components/teralur/status-badge';
 import {
   FileRow,
   PageTitle,
@@ -31,6 +31,7 @@ import {
 import { useMe } from '@/features/auth/api/queries';
 import { ApiError } from '@/lib/api';
 import { nip, tgl, tglJam } from '@/lib/format';
+import { besok, hariLiburQuery, hitungHariKerja } from '@/lib/hari-kerja';
 import { cn } from '@/lib/utils';
 import { disiplinKeys } from '../api/queries';
 import { lihatBerkas, resetPinDisiplin } from '../api/service';
@@ -75,6 +76,38 @@ export function Pill({
 
 /* ---------------------------------------------------------------- Judul halaman kasus */
 
+/**
+ * Penanda tenggat dalam hari kerja: kuning mulai 5 hari sebelumnya, merah setelah lewat,
+ * merah pekat setelah lewat lebih dari 5 hari.
+ */
+export function PenandaTenggat({ d }: { d: Pick<Disiplin, 'tenggat' | 'status' | 'terkunci'> }) {
+  const { data: libur } = useQuery(hariLiburQuery());
+  const t = d.tenggat;
+  if (!t || !libur || d.terkunci || d.status === 'selesai' || d.status === 'tidak_dilanjutkan')
+    return null;
+  const kini = hariIni();
+  if (t === kini) return <Badge tone='tindakan'>Tenggat hari ini</Badge>;
+  if (t > kini) {
+    const sisa = hitungHariKerja(besok(kini), t, libur);
+    if (sisa > 5) return null;
+    return (
+      <Badge tone='tindakan' icon={Lu.Clock3}>
+        {sisa ? `Sisa ${sisa} hari kerja` : 'Sisa < 1 hari kerja'}
+      </Badge>
+    );
+  }
+  const lewat = hitungHariKerja(besok(t), kini, libur);
+  return (
+    <Badge
+      tone='ditolak'
+      icon={Lu.CircleAlert}
+      className={cn(lewat > 5 && 'bg-st-ditolak-fg text-white')}
+    >
+      {lewat ? `Lewat ${lewat} hari kerja` : 'Lewat tenggat'}
+    </Badge>
+  );
+}
+
 export function KasusHeader({
   d,
   title,
@@ -88,7 +121,12 @@ export function KasusHeader({
     <PageTitle
       back={back}
       title={title}
-      badge={<StatusBadge modul='disiplin' status={d.status} />}
+      badge={
+        <>
+          <StatusBadge modul='disiplin' status={d.status} />
+          <PenandaTenggat d={d} />
+        </>
+      }
       description={[d.nomor, d.pendidik?.nama].filter(Boolean).join(' · ')}
       action={<AksesTerbatas />}
     />

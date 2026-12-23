@@ -178,11 +178,17 @@ export interface DisiplinRingkasan {
   per_status: Partial<Record<DisiplinStatus, number>>;
   perlu_tindakan: number;
   menunggu_keputusan: number;
+  /** Tenggat hari ini sampai 5 hari kerja lagi. */
   tenggat_dekat: string[];
+  tenggat_lewat: string[];
+  /** Bagian dari tenggat_lewat yang lewat lebih dari 5 hari kerja. */
+  tenggat_lewat_5: string[];
 }
 
 export interface DisiplinFilter {
   status?: string;
+  /** dekat | lewat | lewat_5 */
+  tenggat?: string;
   search?: string;
   tahun?: number;
   page?: number;

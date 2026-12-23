@@ -1,12 +1,13 @@
 import { HalamanDisiplin } from '../pages/disiplin';
-import { NPSN, pdf, tanggal, unik } from '../support/data';
+import { NPSN, hariKerja, pdf, tanggal, unik } from '../support/data';
 import {
   CEK_LENGKAP,
   REKOMENDASI,
   detail,
   isianLaporan,
   kasus,
-  pemeriksaan
+  pemeriksaan,
+  verifikasi
 } from '../support/disiplin';
 import { expect, test } from '../support/test';
 
@@ -507,6 +508,36 @@ test.describe('Sikap Disiplin', () => {
       const nomor = (await dialog.getByText(/^DSP-/).innerText()).trim();
       await d.tombol('Saya sudah menyimpan PIN').click();
       await expect(d.baris(nomor).getByRole('cell').last()).toHaveAccessibleName(/terkunci/i);
+    }
+  );
+
+  test(
+    'DISIPLIN-POS-20 penanda sebelum dan sesudah tenggat',
+    { tag: '@regression' },
+    async ({ api, masuk }) => {
+      const { id, nomor } = await kasus(api);
+      await verifikasi(api, id, 'perlu_kelengkapan', {
+        bukti_memadai: false,
+        catatan: 'Rekap presensi.',
+        batas_kelengkapan: hariKerja(4)
+      });
+      const d = new HalamanDisiplin(await masuk('staf'));
+      await d.buka('/dashboard/disiplin', 'Sikap Disiplin');
+      await expect(d.baris(nomor)).toContainText('Sisa 4 hari kerja');
+      await d.page.getByLabel('Saring tenggat').selectOption('dekat');
+      await expect(d.baris(nomor)).toBeVisible();
+      await d.page.getByLabel('Saring tenggat').selectOption('lewat');
+      await expect(d.baris(nomor)).toBeHidden();
+      // Server tidak bisa dimundurkan, jadi penanda lewat diuji dengan jam browser.
+      for (const [n, teks] of [
+        [4, 'Tenggat hari ini'],
+        [6, 'Lewat 2 hari kerja'],
+        [10, 'Lewat 6 hari kerja']
+      ] as const) {
+        await d.page.clock.setFixedTime(new Date(`${hariKerja(n)}T10:00:00+07:00`));
+        await d.buka('/dashboard/disiplin', 'Sikap Disiplin');
+        await expect(d.baris(nomor)).toContainText(teks);
+      }
     }
   );
 });

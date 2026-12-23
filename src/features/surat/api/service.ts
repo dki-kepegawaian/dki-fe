@@ -1,4 +1,4 @@
-import { api, apiBlob, apiPage, toFormData } from '@/lib/api';
+import { api, apiBlob, apiDownload, apiPage, toFormData } from '@/lib/api';
 import type {
   JenisSurat,
   PendidikCari,
@@ -16,6 +16,10 @@ export const getSurat = (id: string) => api<Surat>(`/api/surat/${id}`);
 
 /** PDF pratinjau dirender langsung dari isian (tidak disimpan). */
 export const getPratinjau = (id: string) => apiBlob(`/api/surat/${id}/pratinjau`);
+
+/** Unduh surat sebagai Word, isinya sama dengan pratinjau. */
+export const unduhWord = (s: Pick<Surat, 'id' | 'nomor' | 'jenis_label'>) =>
+  apiDownload(`/api/surat/${s.id}/word`, `${s.jenis_label} ${s.nomor.replaceAll('/', '-')}.docx`);
 
 export const buatSurat = (body: SuratBuatPayload) =>
   api<Surat>('/api/surat', { method: 'POST', body });
