@@ -8,6 +8,7 @@ import { parseAsInteger, parseAsString, useQueryStates } from 'nuqs';
 import * as React from 'react';
 import { Lu } from '@/components/icons';
 import { Crumb, initials } from '@/components/teralur/app-shell';
+import { SearchBox } from '@/components/teralur/search-box';
 import { Badge } from '@/components/teralur/status-badge';
 import {
   Callout,
@@ -20,13 +21,11 @@ import {
   PersonCell,
   RowLink,
   TrButton,
-  TrTable,
-  controlCls
+  TrTable
 } from '@/components/teralur/ui';
 import { useMe } from '@/features/auth/api/queries';
-import { sekolahListQuery } from '@/features/profil/api/queries';
+import { SekolahFilter } from '@/features/profil/components/sekolah-filter';
 import { nip } from '@/lib/format';
-import { cn } from '@/lib/utils';
 import { mapelAnjabQuery, pendidikCountsQuery, pendidikListQuery } from '../api/queries';
 import { type AnjabGuru, type Pendidik, STATUS_KEPEGAWAIAN, statusLabel } from '../api/types';
 import { identitas, kelengkapan } from '../utils';
@@ -43,56 +42,6 @@ function useFilters() {
       page: parseAsInteger.withDefault(1)
     },
     { shallow: true }
-  );
-}
-
-function SearchBox({
-  value,
-  onChange,
-  className
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  className?: string;
-}) {
-  const [q, setQ] = React.useState(value);
-  // Ikuti nilai URL (mis. dari top bar) tanpa effect.
-  const [prev, setPrev] = React.useState(value);
-  if (value !== prev) {
-    setPrev(value);
-    setQ(value);
-  }
-  React.useEffect(() => {
-    if (q === value) return;
-    const t = setTimeout(() => onChange(q), 350);
-    return () => clearTimeout(t);
-  }, [q, value, onChange]);
-  return (
-    <label
-      className={cn(
-        'bg-surface border-line focus-within:border-focus flex h-9 items-center gap-2 rounded-[10px] border pr-3 pl-3.5',
-        className
-      )}
-    >
-      <Lu.Search className='text-ink-2 size-4 shrink-0' />
-      <input
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        placeholder='Cari nama atau NIP'
-        aria-label='Cari nama atau NIP'
-        className='text-ink placeholder:text-ink-3 w-full min-w-0 bg-transparent text-[13px] outline-none'
-      />
-      {q && (
-        <button
-          type='button'
-          aria-label='Hapus pencarian'
-          onClick={() => setQ('')}
-          className='text-ink-2 cursor-pointer'
-        >
-          <Lu.X className='size-3.5' />
-        </button>
-      )}
-    </label>
   );
 }
 
@@ -125,7 +74,6 @@ function DataPendidik({ role }: { role: string }) {
     ...pendidikCountsQuery(base),
     placeholderData: keepPreviousData
   });
-  const sekolah = useQuery(sekolahListQuery());
 
   const chips = [
     { value: '', label: 'Semua', count: counts.data?.semua },
@@ -197,13 +145,6 @@ function DataPendidik({ role }: { role: string }) {
     }
   ];
 
-  const kecamatan = React.useMemo(() => {
-    const m = new Map<string, { id: string; nama: string }[]>();
-    for (const s of sekolah.data?.data ?? [])
-      m.set(s.kecamatan || 'Lainnya', [...(m.get(s.kecamatan || 'Lainnya') ?? []), s]);
-    return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
-  }, [sekolah.data]);
-
   return (
     <>
       <PageTitle
@@ -230,28 +171,10 @@ function DataPendidik({ role }: { role: string }) {
           onChange={(v) => setF({ search: v || null, page: null })}
           className='w-full sm:w-[220px]'
         />
-        <div className='w-full sm:w-[240px]'>
-          <select
-            value={f.sekolah}
-            onChange={(e) => setF({ sekolah: e.target.value || null, page: null })}
-            aria-label='Saring sekolah'
-            className={cn(
-              controlCls(),
-              'h-9 cursor-pointer rounded-[10px] border-line py-0 text-[13px] font-medium'
-            )}
-          >
-            <option value=''>Sekolah: semua</option>
-            {kecamatan.map(([kec, items]) => (
-              <optgroup key={kec} label={`Kecamatan ${kec}`}>
-                {items.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.nama}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-        </div>
+        <SekolahFilter
+          value={f.sekolah}
+          onChange={(v) => setF({ sekolah: v || null, page: null })}
+        />
       </div>
       {list.isError ? (
         <ErrorState message={list.error.message} onRetry={() => list.refetch()} />

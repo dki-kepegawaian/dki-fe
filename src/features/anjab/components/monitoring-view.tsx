@@ -111,6 +111,13 @@ function MonitoringBody({
   updatedAt: number;
 }) {
   const [mapel, setMapel] = React.useState('');
+  const [jenjang, setJenjang] = React.useState('');
+  const [sekolahId, setSekolahId] = React.useState('');
+  const hapusFilter = () => {
+    setMapel('');
+    setJenjang('');
+    setSekolahId('');
+  };
   const ta = data.tahun_ajaran;
 
   const excel = useMutation({
@@ -127,7 +134,26 @@ function MonitoringBody({
       [...new Set(data.rekomendasi.map((r) => r.mapel))].sort((a, b) => a.localeCompare(b, 'id')),
     [data.rekomendasi]
   );
-  const rows = mapel ? data.rekomendasi.filter((r) => r.mapel === mapel) : data.rekomendasi;
+  const jenjangSekolah = React.useMemo(
+    () => new Map(data.sekolah.map((s) => [s.sekolah.id, s.sekolah.jenjang])),
+    [data.sekolah]
+  );
+  const jenjangOpsi = [...new Set(jenjangSekolah.values())].filter(Boolean).sort();
+  // Hanya sekolah yang muncul di rekomendasi, sesuai jenjang terpilih.
+  const sekolahOpsi = React.useMemo(() => {
+    const m = new Map<string, string>();
+    for (const r of data.rekomendasi)
+      for (const s of [r.dari, r.ke])
+        if (!jenjang || jenjangSekolah.get(s.sekolah_id) === jenjang) m.set(s.sekolah_id, s.nama);
+    return [...m.entries()].sort((a, b) => a[1].localeCompare(b[1], 'id'));
+  }, [data.rekomendasi, jenjang, jenjangSekolah]);
+  const adaFilter = !!(mapel || jenjang || sekolahId);
+  const rows = data.rekomendasi.filter(
+    (r) =>
+      (!mapel || r.mapel === mapel) &&
+      (!jenjang || [r.dari, r.ke].some((s) => jenjangSekolah.get(s.sekolah_id) === jenjang)) &&
+      (!sekolahId || r.dari.sekolah_id === sekolahId || r.ke.sekolah_id === sekolahId)
+  );
   // Rekomendasi menyebut sekolah_id; tautan memakai id data Anjab sekolah tujuan.
   const anjabId = React.useMemo(
     () => new Map(data.sekolah.map((s) => [s.sekolah.id, s.anjab_sekolah_id])),
@@ -222,7 +248,7 @@ function MonitoringBody({
         aktif={periode}
         saatIni={saatIni}
         onChange={(id) => {
-          setMapel('');
+          hapusFilter();
           onPeriode(id);
         }}
       />
@@ -274,6 +300,32 @@ function MonitoringBody({
             Dipasangkan menurut mapel dan jarak. Mutasi tetap diproses di luar sistem.
           </p>
         </div>
+        <Field label='Jenjang' className='w-full sm:w-[160px]'>
+          <TrSelect
+            value={jenjang}
+            onChange={(e) => {
+              setJenjang(e.target.value);
+              setSekolahId('');
+            }}
+          >
+            <option value=''>Semua jenjang</option>
+            {jenjangOpsi.map((j) => (
+              <option key={j} value={j}>
+                {j}
+              </option>
+            ))}
+          </TrSelect>
+        </Field>
+        <Field label='Sekolah' className='w-full sm:w-[220px]'>
+          <TrSelect value={sekolahId} onChange={(e) => setSekolahId(e.target.value)}>
+            <option value=''>Semua sekolah</option>
+            {sekolahOpsi.map(([id, nama]) => (
+              <option key={id} value={id}>
+                {nama}
+              </option>
+            ))}
+          </TrSelect>
+        </Field>
         <Field label='Mapel' className='w-full sm:w-[200px]'>
           <TrSelect value={mapel} onChange={(e) => setMapel(e.target.value)}>
             <option value=''>Semua mapel</option>
@@ -284,6 +336,11 @@ function MonitoringBody({
             ))}
           </TrSelect>
         </Field>
+        {adaFilter && (
+          <TrButton variant='ghost' onClick={hapusFilter}>
+            Hapus filter
+          </TrButton>
+        )}
       </div>
 
       <TrTable
@@ -293,11 +350,13 @@ function MonitoringBody({
         empty={
           <EmptyState
             icon={<Lu.ArrowLeftRight className='size-5' />}
-            title='Belum ada pasangan guru'
+            title={adaFilter ? 'Tidak ada pasangan yang cocok' : 'Belum ada pasangan guru'}
             description={
-              data.sekolah_ditetapkan === 0
-                ? 'Rekomendasi muncul setelah hasil Anjab sekolah ditetapkan.'
-                : 'Tidak ada mapel yang kelebihan di satu sekolah dan kekurangan di sekolah lain.'
+              adaFilter
+                ? 'Ubah atau hapus filter.'
+                : data.sekolah_ditetapkan === 0
+                  ? 'Rekomendasi muncul setelah hasil Anjab sekolah ditetapkan.'
+                  : 'Tidak ada mapel yang kelebihan di satu sekolah dan kekurangan di sekolah lain.'
             }
           />
         }

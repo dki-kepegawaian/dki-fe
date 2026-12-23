@@ -27,15 +27,16 @@ import {
 } from '@/components/teralur/ui';
 import { useMe } from '@/features/auth/api/queries';
 import { nip as fmtNip } from '@/lib/format';
+import { hariLiburQuery, hitungHariKerja } from '@/lib/hari-kerja';
 import { cn } from '@/lib/utils';
 import { cariPendidikQuery, cutiKeys, sisaTahunanQuery } from '../api/queries';
 import { ajukanCuti } from '../api/service';
 import type { JenisCuti, Pendidik } from '../api/types';
-import { JENIS_CUTI, hitungHariKerja } from '../utils';
-import { DateInput, LihatButton, cekBerkas, pesanGalat } from './shared';
+import { JENIS_CUTI } from '../utils';
+import { DateInput, LihatButton, SlotSuratDokter, cekBerkas, pesanGalat } from './shared';
 
 type Errors = Partial<
-  Record<'pendidik' | 'mulai' | 'selesai' | 'alasan' | 'berkas' | 'kepsek', string>
+  Record<'pendidik' | 'mulai' | 'selesai' | 'alasan' | 'berkas' | 'dokter' | 'kepsek', string>
 >;
 
 const TAHUN_INI = new Date().getFullYear();
@@ -62,6 +63,7 @@ export function AjukanCuti() {
   const [selesai, setSelesai] = React.useState('');
   const [alasan, setAlasan] = React.useState('');
   const [berkas, setBerkas] = React.useState<File | null>(null);
+  const [dokter, setDokter] = React.useState<File | null>(null);
   const [kepsek, setKepsek] = React.useState(false);
   const [errors, setErrors] = React.useState<Errors>({});
 
@@ -77,7 +79,8 @@ export function AjukanCuti() {
 
   const tahun = mulai ? Number(mulai.slice(0, 4)) : TAHUN_INI;
   const sisa = useQuery(sisaTahunanQuery(pendidik?.id ?? '', tahun));
-  const hariKerja = hitungHariKerja(mulai, selesai);
+  const libur = useQuery(hariLiburQuery());
+  const hariKerja = hitungHariKerja(mulai, selesai, libur.data);
 
   const mut = useMutation({
     mutationFn: ajukanCuti,
@@ -111,12 +114,14 @@ export function AjukanCuti() {
     else if (mulai && selesai < mulai)
       e.selesai = 'Tanggal selesai tidak boleh sebelum tanggal mulai.';
     else if (mulai && hariKerja === 0) e.selesai = 'Rentang tanggal tidak mencakup hari kerja.';
-    if (!e.selesai && jenis === 'tahunan' && sisa.data && hariKerja > sisa.data.sisa)
+    if (!e.selesai && jenis === 'tahunan' && libur.data && sisa.data && hariKerja > sisa.data.sisa)
       e.selesai = `Sisa cuti tahunan hanya ${sisa.data.sisa} hari kerja.`;
     if (!alasan.trim()) e.alasan = 'Alasan cuti wajib diisi.';
     else if (alasan.length > 1000) e.alasan = 'Alasan maksimal 1.000 karakter.';
     const eb = cekBerkas(berkas, 'Unggah surat permohonan bertanda tangan Kepala Sekolah.');
     if (eb) e.berkas = eb;
+    const ed = jenis === 'sakit' && dokter ? cekBerkas(dokter) : undefined;
+    if (ed) e.dokter = ed;
     if (!kepsek)
       e.kepsek = 'Centang setelah permohonan disetujui dan ditandatangani Kepala Sekolah.';
     setErrors(e);
@@ -128,7 +133,8 @@ export function AjukanCuti() {
       tanggal_selesai: selesai,
       alasan: alasan.trim(),
       disetujui_kepsek: true,
-      berkas
+      berkas,
+      surat_dokter: (jenis === 'sakit' && dokter) || undefined
     });
   };
 
@@ -317,6 +323,16 @@ export function AjukanCuti() {
                   />
                 )}
               </Field>
+              {jenis === 'sakit' && (
+                <SlotSuratDokter
+                  file={dokter}
+                  error={errors.dokter}
+                  onChange={(f) => {
+                    setDokter(f);
+                    setErrors((x) => ({ ...x, dokter: f ? cekBerkas(f) : undefined }));
+                  }}
+                />
+              )}
               <div className='border-line flex flex-col gap-1.5 border-t pt-4'>
                 <TrCheckbox
                   checked={kepsek}

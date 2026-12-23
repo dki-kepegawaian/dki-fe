@@ -29,6 +29,7 @@ import { tgl } from '@/lib/format';
 import { cutiKeys, cutiListQuery, stafSudinQuery } from '../api/queries';
 import { kembalikanCuti, terimaSuratFisik } from '../api/service';
 import type { Cuti } from '../api/types';
+import { hariLiburQuery } from '@/lib/hari-kerja';
 import { hariIniISO, hariKerjaSejak, jenisLabel } from '../utils';
 import { DateInput, DialogAlasan, PillRadio, pesanGalat } from './shared';
 
@@ -80,6 +81,7 @@ export function TerimaSuratFisik({ preselect }: { preselect?: string }) {
   const [catatan, setCatatan] = React.useState('');
   const [errTanggal, setErrTanggal] = React.useState<string>();
 
+  const libur = useQuery(hariLiburQuery());
   const rows = list.data?.data ?? [];
   const ids = rows.map((r) => r.id);
   const nPilih = ids.filter((i) => dipilih.has(i)).length;
@@ -89,7 +91,7 @@ export function TerimaSuratFisik({ preselect }: { preselect?: string }) {
 
   // Pengajuan paling lama yang belum diantar lebih dari 3 hari kerja sejak berkas diperiksa.
   const terlambat = rows
-    .filter((r) => hariKerjaSejak(r.diperiksa_at ?? r.updated_at) > 3)
+    .filter((r) => hariKerjaSejak(r.diperiksa_at ?? r.updated_at, libur.data) > 3)
     .sort((a, b) => (a.diperiksa_at ?? '').localeCompare(b.diperiksa_at ?? ''))[0];
 
   const mut = useMutation({

@@ -20,7 +20,9 @@ export const getDaftarKP = (f: DaftarFilter) =>
     status: f.status,
     page: f.page,
     per_page: f.per_page,
-    search: f.search
+    search: f.search,
+    sekolah_id: f.sekolah_id,
+    periode: f.periode
   });
 
 export const getRingkasanKP = () => api<RingkasanKP>(`${P}/ringkasan`);

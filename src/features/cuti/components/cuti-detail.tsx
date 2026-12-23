@@ -39,7 +39,14 @@ import type { Cuti, StatusCuti } from '../api/types';
 import { jenisLabel, progresCuti, tanggalCuti } from '../utils';
 import { CatatKeputusan } from './catat-keputusan';
 import { PeriksaBerkas, ringkasanItems } from './periksa-berkas';
-import { DialogAlasan, LihatButton, cekBerkas, pesanGalat } from './shared';
+import {
+  BarisSuratDokter,
+  DialogAlasan,
+  LihatButton,
+  SlotSuratDokter,
+  cekBerkas,
+  pesanGalat
+} from './shared';
 import { TerimaSuratFisik } from './terima-surat-fisik';
 
 export function CutiDetail({ id }: { id: string }) {
@@ -221,6 +228,7 @@ function DetailBaca({ cuti: c, operator, staf }: { cuti: Cuti; operator: boolean
                   action={<LihatButton url={c.berkas_permohonan.url} nama='surat permohonan' />}
                 />
               )}
+              <BarisSuratDokter cuti={c} />
               {c.surat_fisik_diterima_tanggal && (
                 <InfoGrid
                   items={[
@@ -277,6 +285,8 @@ function DetailBaca({ cuti: c, operator, staf }: { cuti: Cuti; operator: boolean
 function FormPerbaikan({ cuti: c }: { cuti: Cuti }) {
   const qc = useQueryClient();
   const [berkas, setBerkas] = React.useState<File | null>(null);
+  const [dokter, setDokter] = React.useState<File | null>(null);
+  const errDokter = dokter ? cekBerkas(dokter) : undefined;
   const [alasan, setAlasan] = React.useState(c.alasan);
   const [err, setErr] = React.useState<string>();
   // Berkas digital sudah lolos periksa: dikembalikan karena surat fisik, jadi berkas tidak wajib diganti.
@@ -286,6 +296,7 @@ function FormPerbaikan({ cuti: c }: { cuti: Cuti }) {
     mutationFn: () =>
       perbaikiCuti(c.id, {
         berkas: berkas ?? undefined,
+        surat_dokter: dokter ?? undefined,
         alasan: alasan.trim() || c.alasan
       }),
     onSuccess: (r) => {
@@ -303,7 +314,7 @@ function FormPerbaikan({ cuti: c }: { cuti: Cuti }) {
         ? undefined
         : cekBerkas(berkas, 'Unggah ulang surat permohonan yang sudah diperbaiki.');
     setErr(e);
-    if (!e) mut.mutate();
+    if (!e && !errDokter) mut.mutate();
   };
 
   return (
@@ -352,6 +363,9 @@ function FormPerbaikan({ cuti: c }: { cuti: Cuti }) {
           />
         )}
       </Field>
+      {c.tanpa_surat_dokter && (
+        <SlotSuratDokter file={dokter} error={errDokter} onChange={setDokter} />
+      )}
       <Field label='Alasan cuti' hint='Ubah hanya bila perlu.'>
         <TrTextarea
           rows={2}

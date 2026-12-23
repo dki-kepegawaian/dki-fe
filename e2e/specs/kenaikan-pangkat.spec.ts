@@ -579,4 +579,26 @@ test.describe('Kenaikan Pangkat', () => {
         );
     }
   );
+
+  test(
+    'KP-POS-20 Semua menampilkan seluruh status, dan filter bekerja',
+    { tag: '@regression' },
+    async ({ api, masuk }) => {
+      const { guru, k } = await diusulkan(api);
+      await api.ok('staf', 'POST', `/api/kenaikan-pangkat/${k.id}/sk`, { form: formSK() });
+      const d = await detail(api, k.id);
+      expect(d.status).toBe('selesai');
+      const m = new HalamanKP(await masuk('staf'));
+      await m.bukaBeranda();
+      await m.page.getByLabel('Cari nama, NIP, atau nomor').fill(guru.nip);
+      await expect(m.baris(k.nomor)).toBeVisible();
+      await m.page.getByLabel('Saring sekolah').selectOption(d.sekolah.id);
+      await m.page.getByLabel('Saring periode').selectOption(d.periode.slice(0, 7));
+      await expect(m.baris(k.nomor)).toBeVisible();
+      await m.page.getByLabel('Saring periode').selectOption({ index: 8 });
+      await expect(m.page.getByText('Tidak ada usulan yang cocok')).toBeVisible();
+      await m.tombol('Hapus filter').click();
+      await expect(m.page.getByLabel('Saring periode')).toHaveValue('');
+    }
+  );
 });

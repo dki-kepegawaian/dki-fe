@@ -25,12 +25,20 @@ import { cutiKeys } from '../api/queries';
 import { periksaCuti } from '../api/service';
 import type { Cuti } from '../api/types';
 import { jenisLabel, progresCuti, tanggalCutiPanjang } from '../utils';
-import { BerkasPreview, PillRadio, pesanGalat } from './shared';
+import { BarisSuratDokter, BerkasPreview, PillRadio, TanpaSuratDokter, pesanGalat } from './shared';
 
 export function ringkasanItems(c: Cuti) {
   return [
     { label: 'Guru', value: c.pendidik?.nama },
     { label: 'Jenis cuti', value: jenisLabel(c.jenis) },
+    ...(c.jenis === 'sakit'
+      ? [
+          {
+            label: 'Surat dokter',
+            value: c.tanpa_surat_dokter ? <TanpaSuratDokter cuti={c} /> : 'Terlampir'
+          }
+        ]
+      : []),
     { label: 'Tanggal', value: tanggalCutiPanjang(c) }
   ];
 }
@@ -123,6 +131,7 @@ export function PeriksaBerkas({ cuti: c }: { cuti: Cuti }) {
                 )}
               </div>
               {berkas && <BerkasPreview url={berkas.url} mime={berkas.mime_type} />}
+              <BarisSuratDokter cuti={c} />
             </Panel>
 
             <Panel className='flex flex-col gap-4'>

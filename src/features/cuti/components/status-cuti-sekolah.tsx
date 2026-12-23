@@ -31,7 +31,7 @@ import { cutiListQuery, ringkasanCutiQuery } from '../api/queries';
 import { getCuti } from '../api/service';
 import type { Cuti, StatusCuti } from '../api/types';
 import { jenisLabel, tanggalCuti } from '../utils';
-import { pesanGalat } from './shared';
+import { TanpaSuratDokter, pesanGalat } from './shared';
 
 const TAB = {
   semua: { label: 'Semua', status: undefined },
@@ -136,9 +136,10 @@ export function StatusCutiSekolah() {
       header: 'Jenis & tanggal',
       width: 200,
       cell: (c) => (
-        <div className='flex flex-col gap-0.5 leading-[1.4]'>
+        <div className='flex flex-col items-start gap-0.5 leading-[1.4]'>
           <p className='text-ink text-sm font-medium'>{jenisLabel(c.jenis)}</p>
           <p className='text-ink-2 text-xs'>{tanggalCuti(c)}</p>
+          <TanpaSuratDokter cuti={c} />
         </div>
       )
     },

@@ -20,7 +20,7 @@ import {
   PersonCell,
   TrButton,
   TrTable,
-  controlCls
+  TrSelect
 } from '@/components/teralur/ui';
 import {
   DropdownMenu,
@@ -32,7 +32,6 @@ import {
 import { ROLE_LABEL } from '@/config/nav-config';
 import { useMe } from '@/features/auth/api/queries';
 import { nip } from '@/lib/format';
-import { cn } from '@/lib/utils';
 import { akunCountsQuery, akunKeys, akunListQuery } from '../api/queries';
 import { nonaktifkanAkun } from '../api/service';
 import type { Akun } from '../api/types';
@@ -233,19 +232,16 @@ export function AkunView() {
           />
         </label>
         <div className='w-full sm:w-[180px]'>
-          <select
+          <TrSelect
             value={f.aktif}
             onChange={(e) => setF({ aktif: e.target.value || null, page: null })}
             aria-label='Saring status akun'
-            className={cn(
-              controlCls(),
-              'border-line h-9 cursor-pointer rounded-[10px] py-0 text-[13px] font-medium'
-            )}
+            className='border-line h-9 py-0 text-[13px] font-medium'
           >
             <option value=''>Status: semua</option>
             <option value='true'>Aktif</option>
             <option value='false'>Nonaktif</option>
-          </select>
+          </TrSelect>
         </div>
       </div>
       {list.isError ? (

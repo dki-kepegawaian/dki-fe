@@ -525,4 +525,36 @@ test.describe('Analisis Jabatan', () => {
       await expect(op.jpRiil(k.guru.nama)).toBeVisible();
     }
   );
+
+  test(
+    'ANJAB-POS-20 tinjauan Sudin memuat sertifikasi dan JP riil per guru',
+    { tag: '@regression' },
+    async ({ api, masuk }) => {
+      const k = await siapkan(api, { sampai: 'dikirim' });
+      const staf = new HalamanAnjab(await masuk('staf'));
+      await staf.bukaSekolah(k.id);
+      await expect(staf.judul(/./)).toBeVisible();
+      await expect(staf.page.getByRole('columnheader', { name: 'Sertifikasi' })).toBeVisible();
+      await expect(staf.baris(k.guru.nama)).toContainText('24');
+    }
+  );
+
+  test(
+    'ANJAB-POS-21 filter jenjang dan hapus filter',
+    { tag: '@regression' },
+    async ({ api, masuk }) => {
+      const k = await siapkan(api, { sampai: 'dikirim' });
+      const staf = new HalamanAnjab(await masuk('staf'));
+      await staf.bukaPantau(k.periode.id);
+      await staf.isian('Jenjang').selectOption('SMP');
+      await expect(staf.baris(/SMP Negeri 45/)).toBeVisible();
+      await staf.tombol('Hapus filter').first().click();
+      await expect(staf.isian('Jenjang')).toHaveValue('');
+      await staf.bukaMonitoring(k.periode.id);
+      await staf.isian('Jenjang').selectOption('SMP');
+      await expect(staf.isian('Sekolah')).toBeVisible();
+      await staf.tombol('Hapus filter').first().click();
+      await expect(staf.isian('Jenjang')).toHaveValue('');
+    }
+  );
 });

@@ -15,7 +15,7 @@ import {
   PersonCell,
   TrButton,
   TrTable,
-  controlCls
+  TrSelect
 } from '@/components/teralur/ui';
 import {
   DropdownMenu,
@@ -26,7 +26,6 @@ import {
 import { useMe } from '@/features/auth/api/queries';
 import { sekolahHalamanQuery } from '@/features/profil/api/queries';
 import type { Sekolah } from '@/features/profil/api/types';
-import { cn } from '@/lib/utils';
 import { JENJANG, SekolahDetailDialog, SekolahFormDialog } from './sekolah-dialogs';
 
 const PER_PAGE = 20;
@@ -152,20 +151,17 @@ export function SekolahView() {
           />
         </label>
         <div className='w-full sm:w-[180px]'>
-          <select
+          <TrSelect
             value={f.jenjang}
             onChange={(e) => setF({ jenjang: e.target.value || null, page: null })}
             aria-label='Saring jenjang'
-            className={cn(
-              controlCls(),
-              'border-line h-9 cursor-pointer rounded-[10px] py-0 text-[13px] font-medium'
-            )}
+            className='border-line h-9 py-0 text-[13px] font-medium'
           >
             <option value=''>Jenjang: semua</option>
             {JENJANG.map((j) => (
               <option key={j}>{j}</option>
             ))}
-          </select>
+          </TrSelect>
         </div>
       </div>
       {list.isError ? (

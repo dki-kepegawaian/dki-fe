@@ -100,6 +100,7 @@ export interface Guru {
   nip: string | null;
   status_kepegawaian: string;
   golongan: string;
+  sertifikasi: string;
   mapel_sk: string;
   /** Sama dengan mapel_sk bila sekolah mengosongkannya. */
   mapel_riil: string;
@@ -226,6 +227,7 @@ export interface SekolahFilter {
   periode_id?: string;
   status?: string;
   kecamatan?: string;
+  jenjang?: string;
   search?: string;
   page?: number;
   per_page?: number;

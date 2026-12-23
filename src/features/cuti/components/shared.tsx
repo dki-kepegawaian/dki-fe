@@ -3,9 +3,19 @@
 import * as React from 'react';
 import { Lu } from '@/components/icons';
 import { ConfirmDialog } from '@/components/teralur/confirm-dialog';
-import { Field, TrButton, TrTextarea, controlCls } from '@/components/teralur/ui';
+import { Badge } from '@/components/teralur/status-badge';
+import {
+  Field,
+  FilePicker,
+  FileRow,
+  TrButton,
+  TrTextarea,
+  controlCls,
+  formatSize
+} from '@/components/teralur/ui';
 import { ApiError, apiBlob, apiOpen } from '@/lib/api';
 import { cn } from '@/lib/utils';
+import type { Cuti } from '../api/types';
 
 export const pesanGalat = (e: unknown) =>
   e instanceof ApiError ? e.message : 'Koneksi terputus. Perubahan belum tersimpan, coba lagi.';
@@ -54,6 +64,66 @@ export function PillRadio<V extends string>({
         );
       })}
     </div>
+  );
+}
+
+/** Penanda cuti sakit yang diajukan tanpa surat keterangan dokter. */
+export function TanpaSuratDokter({ cuti }: { cuti?: Pick<Cuti, 'tanpa_surat_dokter'> }) {
+  if (!cuti?.tanpa_surat_dokter) return null;
+  return <Badge tone='tindakan'>Tanpa surat dokter</Badge>;
+}
+
+/** Baris surat keterangan dokter yang terlampir pada pengajuan. */
+export function BarisSuratDokter({ cuti }: { cuti: Cuti }) {
+  if (!cuti.surat_dokter) return null;
+  return (
+    <FileRow
+      name='Surat keterangan dokter'
+      meta={`${cuti.surat_dokter.nama_asli} · ${formatSize(cuti.surat_dokter.ukuran)}`}
+      action={<LihatButton url={cuti.surat_dokter.url} nama='surat keterangan dokter' />}
+    />
+  );
+}
+
+/** Slot surat keterangan dokter untuk cuti sakit (boleh kosong). */
+export function SlotSuratDokter({
+  file,
+  error,
+  onChange
+}: {
+  file: File | null;
+  error?: string;
+  onChange: (f: File | null) => void;
+}) {
+  return (
+    <Field
+      label='Surat keterangan dokter (opsional)'
+      hint='Tanpa surat ini, pengajuan ditandai "Tanpa surat dokter" di Sudin.'
+      error={error}
+    >
+      {file ? (
+        <FileRow
+          tone={error ? 'error' : 'default'}
+          name='Surat keterangan dokter'
+          meta={`${file.name} · ${formatSize(file.size)}`}
+          action={
+            <div className='flex items-center gap-1'>
+              <LihatButton file={file} nama='surat keterangan dokter' />
+              <button
+                type='button'
+                aria-label='Hapus berkas surat keterangan dokter'
+                onClick={() => onChange(null)}
+                className='text-ink-2 hover:bg-sunken cursor-pointer rounded-md p-1.5'
+              >
+                <Lu.X className='size-4' />
+              </button>
+            </div>
+          }
+        />
+      ) : (
+        <FilePicker file={null} invalid={!!error} onChange={onChange} />
+      )}
+    </Field>
   );
 }
 

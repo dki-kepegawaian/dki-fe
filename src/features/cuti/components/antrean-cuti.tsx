@@ -20,15 +20,18 @@ import {
   RowLink,
   StatCard,
   TrButton,
+  TrSelect,
   TrTable
 } from '@/components/teralur/ui';
 import { useMe } from '@/features/auth/api/queries';
+import { SekolahFilter } from '@/features/profil/components/sekolah-filter';
 import { apiDownload } from '@/lib/api';
 import { bulanTahun } from '@/lib/format';
+import { isoLokal } from '@/lib/hari-kerja';
 import { cutiListQuery, ringkasanCutiQuery } from '../api/queries';
 import type { Cuti, StatusCuti } from '../api/types';
-import { jenisLabel, tanggalCuti } from '../utils';
-import { pesanGalat } from './shared';
+import { JENIS_CUTI, jenisLabel, tanggalCuti } from '../utils';
+import { TanpaSuratDokter, pesanGalat } from './shared';
 
 const CHIP: { value: StatusCuti; label: string }[] = [
   { value: 'diajukan', label: 'Diajukan' },
@@ -45,13 +48,21 @@ const CHIP_BILA_ADA: StatusCuti[] = ['ditolak', 'dibatalkan'];
 
 const PER_PAGE = 10;
 const BULAN_INI = bulanTahun(new Date());
+/** Dari 12 bulan ke depan sampai 12 bulan ke belakang, format YYYY-MM. */
+const PILIHAN_BULAN = Array.from({ length: 25 }, (_, i) => {
+  const d = new Date();
+  return isoLokal(new Date(d.getFullYear(), d.getMonth() + 12 - i, 1)).slice(0, 7);
+});
 
 export function AntreanCuti() {
   const { data: me } = useMe();
-  const [{ status, page }, setQ] = useQueryStates(
+  const [{ status, page, jenis, sekolah, bulan }, setQ] = useQueryStates(
     {
       status: parseAsString.withDefault('semua'),
-      page: parseAsInteger.withDefault(1)
+      page: parseAsInteger.withDefault(1),
+      jenis: parseAsString.withDefault(''),
+      sekolah: parseAsString.withDefault(''),
+      bulan: parseAsString.withDefault('')
     },
     { shallow: true }
   );
@@ -59,19 +70,24 @@ export function AntreanCuti() {
   const list = useQuery(
     cutiListQuery({
       status: status === 'semua' ? undefined : status,
+      jenis: jenis || undefined,
+      sekolah_id: sekolah || undefined,
+      bulan: bulan || undefined,
       page,
       per_page: PER_PAGE
     })
   );
   const [unduh, setUnduh] = React.useState(false);
 
+  // Jumlah per status berasal dari seluruh antrean, jadi disembunyikan saat filter lain aktif.
+  const tersaring = !!(jenis || sekolah || bulan);
   const r = ringkasan.data ?? {};
   const total = Object.values(r).reduce((a, b) => a + (b ?? 0), 0);
   const options: ChipOption[] = [
-    { value: 'semua', label: 'Semua', count: total },
+    { value: 'semua', label: 'Semua', count: tersaring ? undefined : total },
     ...CHIP.filter(
       (c) => !CHIP_BILA_ADA.includes(c.value) || (r[c.value] ?? 0) > 0 || status === c.value
-    ).map((c) => ({ ...c, count: r[c.value] ?? 0 }))
+    ).map((c) => ({ ...c, count: tersaring ? undefined : (r[c.value] ?? 0) }))
   ];
 
   const unduhRekap = async () => {
@@ -111,9 +127,10 @@ export function AntreanCuti() {
       header: 'Jenis & tanggal',
       width: 260,
       cell: (c) => (
-        <div className='flex flex-col gap-0.5 leading-[1.4]'>
+        <div className='flex flex-col items-start gap-0.5 leading-[1.4]'>
           <p className='text-ink text-[13px]'>{jenisLabel(c.jenis)}</p>
           <p className='text-ink-2 text-xs'>{tanggalCuti(c)}</p>
+          <TanpaSuratDokter cuti={c} />
         </div>
       )
     },
@@ -181,11 +198,50 @@ export function AntreanCuti() {
         />
       </div>
 
-      <FilterChips
-        options={options}
-        value={status}
-        onChange={(v) => setQ({ status: v === 'semua' ? null : v, page: null })}
-      />
+      <div className='flex w-full flex-wrap items-center gap-2'>
+        <FilterChips
+          options={options}
+          value={status}
+          onChange={(v) => setQ({ status: v === 'semua' ? null : v, page: null })}
+          className='flex-1'
+        />
+        <div className='w-full sm:w-[200px]'>
+          <TrSelect
+            value={jenis}
+            onChange={(e) => setQ({ jenis: e.target.value || null, page: null })}
+            aria-label='Saring jenis cuti'
+            className='border-line h-9 py-0 text-[13px] font-medium'
+          >
+            <option value=''>Jenis: semua</option>
+            {JENIS_CUTI.map((j) => (
+              <option key={j.value} value={j.value}>
+                {j.label}
+              </option>
+            ))}
+          </TrSelect>
+        </div>
+        <SekolahFilter value={sekolah} onChange={(v) => setQ({ sekolah: v || null, page: null })} />
+        <div className='w-full sm:w-[190px]'>
+          <TrSelect
+            value={bulan}
+            onChange={(e) => setQ({ bulan: e.target.value || null, page: null })}
+            aria-label='Saring bulan cuti'
+            className='border-line h-9 py-0 text-[13px] font-medium'
+          >
+            <option value=''>Bulan cuti: semua</option>
+            {PILIHAN_BULAN.map((b) => (
+              <option key={b} value={b}>
+                {bulanTahun(`${b}-01`)}
+              </option>
+            ))}
+          </TrSelect>
+        </div>
+        {(tersaring || status !== 'semua') && (
+          <TrButton variant='ghost' size='sm' onClick={() => setQ(null)}>
+            Hapus filter
+          </TrButton>
+        )}
+      </div>
 
       {list.isError ? (
         <div className='bg-surface border-line w-full rounded-[16px] border'>
@@ -202,9 +258,11 @@ export function AntreanCuti() {
               icon={<Lu.CalendarDays className='size-5' />}
               title='Belum ada pengajuan cuti'
               description={
-                status === 'semua'
-                  ? 'Pengajuan cuti guru dari sekolah di wilayah Anda akan tampil di sini.'
-                  : 'Tidak ada pengajuan dengan status ini.'
+                tersaring
+                  ? 'Tidak ada pengajuan yang cocok. Ubah atau hapus filter.'
+                  : status === 'semua'
+                    ? 'Pengajuan cuti guru dari sekolah di wilayah Anda akan tampil di sini.'
+                    : 'Tidak ada pengajuan dengan status ini.'
               }
             />
           }

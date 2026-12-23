@@ -290,11 +290,13 @@ function AjukanForm({ jenis }: { jenis: DapodikJenis }) {
             <SummaryPanel
               items={[
                 { label: 'Sekolah', value: sekolahNama },
-                { label: 'NPSN', value: sekolah.data?.npsn },
+                { label: 'NPSN', value: sekolah.isLoading ? '…' : sekolah.data?.npsn },
                 { label: 'Pengaju', value: me ? `${me.name} · Operator` : '' },
                 {
                   label: 'Admin tujuan',
-                  value: `Admin Dapodik Sudin ${sekolah.data?.sudin?.nama ?? ''}`.trim()
+                  value: sekolah.isLoading
+                    ? '…'
+                    : `Admin Dapodik Sudin ${sekolah.data?.sudin?.nama ?? ''}`.trim()
                 }
               ]}
             />

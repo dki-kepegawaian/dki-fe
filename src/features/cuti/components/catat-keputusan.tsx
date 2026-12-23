@@ -252,6 +252,7 @@ export function CatatKeputusan({ cuti: c }: { cuti: Cuti }) {
             label: 'Guru',
             value: `${c.pendidik?.nama ?? ''} · ${jenisLabel(c.jenis)}`
           },
+          ...(c.tanpa_surat_dokter ? [{ label: 'Surat dokter', value: 'Tidak dilampirkan' }] : []),
           ...(ditolak ? [{ label: 'Alasan penolakan', value: catatan }] : []),
           ...(nomor.trim()
             ? [{ label: ditolak ? 'Nomor surat penolakan' : 'Nomor surat izin', value: nomor }]

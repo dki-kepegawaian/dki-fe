@@ -1,5 +1,6 @@
 import type { ProgressStep } from '@/components/teralur/ui';
 import { rentang, tglPanjang } from '@/lib/format';
+import { besok, hitungHariKerja, isoLokal } from '@/lib/hari-kerja';
 import type { Cuti, JenisCuti, StatusCuti } from './api/types';
 
 export const JENIS_CUTI: { value: JenisCuti; label: string }[] = [
@@ -34,43 +35,13 @@ export function tanggalCutiPanjang(
   return `${r} · ${c.hari_kerja} hari kerja`;
 }
 
-/** Hari kerja (Senin–Jumat) antara dua tanggal ISO, inklusif. Libur nasional belum dihitung (sama dengan backend). */
-export function hitungHariKerja(mulai: string, selesai: string): number {
-  if (!mulai || !selesai) return 0;
-  const a = new Date(`${mulai}T00:00:00`);
-  const b = new Date(`${selesai}T00:00:00`);
-  if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime()) || b < a) return 0;
-  let n = 0;
-  for (const d = new Date(a); d <= b; d.setDate(d.getDate() + 1)) {
-    const w = d.getDay();
-    if (w !== 0 && w !== 6) n++;
-  }
-  return n;
-}
-
 /** Hari kerja yang sudah lewat sejak waktu tertentu sampai hari ini. */
-export function hariKerjaSejak(iso: string | null | undefined): number {
-  if (!iso) return 0;
-  const a = new Date(iso);
-  const today = new Date();
-  let n = 0;
-  for (
-    const d = new Date(a.getFullYear(), a.getMonth(), a.getDate() + 1);
-    d <= today;
-    d.setDate(d.getDate() + 1)
-  ) {
-    const w = d.getDay();
-    if (w !== 0 && w !== 6) n++;
-  }
-  return n;
+export function hariKerjaSejak(iso: string | null | undefined, libur?: string[]): number {
+  return iso ? hitungHariKerja(besok(isoLokal(new Date(iso))), hariIniISO(), libur) : 0;
 }
 
 /** Tanggal hari ini (zona lokal) dalam format YYYY-MM-DD untuk <input type='date'>. */
-export function hariIniISO(): string {
-  const d = new Date();
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-}
+export const hariIniISO = () => isoLokal(new Date());
 
 const URUTAN: StatusCuti[] = ['diajukan', 'menunggu_surat_fisik', 'diproses_sudin', 'disetujui'];
 

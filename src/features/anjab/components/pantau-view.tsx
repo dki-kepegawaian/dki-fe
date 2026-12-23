@@ -146,6 +146,7 @@ function Pantau({
       q: parseAsString.withDefault(''),
       status: parseAsString.withDefault(''),
       kecamatan: parseAsString.withDefault(''),
+      jenjang: parseAsString.withDefault(''),
       page: parseAsInteger.withDefault(1)
     },
     { shallow: true }
@@ -163,6 +164,7 @@ function Pantau({
     search: f.q || undefined,
     status: f.status || undefined,
     kecamatan: f.kecamatan || undefined,
+    jenjang: f.jenjang || undefined,
     page: f.page,
     per_page: 10
   };
@@ -272,7 +274,11 @@ function Pantau({
   ];
 
   const pg = daftar.data?.pagination;
-  const adaFilter = !!(f.q || f.status || f.kecamatan);
+  const adaFilter = !!(f.q || f.status || f.kecamatan || f.jenjang);
+  const hapusFilter = () => {
+    setSearch('');
+    void setF(null);
+  };
 
   return (
     <>
@@ -451,6 +457,19 @@ function Pantau({
             ))}
           </TrSelect>
         </Field>
+        <Field label='Jenjang' className='w-full sm:w-[160px]'>
+          <TrSelect
+            value={f.jenjang}
+            onChange={(e) => void setF({ jenjang: e.target.value, page: 1 })}
+          >
+            <option value=''>Semua jenjang</option>
+            {periode.jenjang.map((j) => (
+              <option key={j} value={j}>
+                {j}
+              </option>
+            ))}
+          </TrSelect>
+        </Field>
         <Field label='Kecamatan' className='w-full sm:w-[200px]'>
           <TrSelect
             value={f.kecamatan}
@@ -464,6 +483,11 @@ function Pantau({
             ))}
           </TrSelect>
         </Field>
+        {adaFilter && (
+          <TrButton variant='ghost' onClick={hapusFilter}>
+            Hapus filter
+          </TrButton>
+        )}
         <div className='flex-1' />
         {pg && (
           <TableFooter>
@@ -493,19 +517,12 @@ function Pantau({
               }
               description={
                 adaFilter
-                  ? 'Ubah kata kunci atau filter status dan kecamatan.'
+                  ? 'Ubah kata kunci atau filter status, jenjang, dan kecamatan.'
                   : 'Sekolah muncul setelah data master diimpor atau masa pembaruan dibuka.'
               }
               action={
                 adaFilter ? (
-                  <TrButton
-                    variant='secondary'
-                    size='sm'
-                    onClick={() => {
-                      setSearch('');
-                      void setF({ q: '', status: '', kecamatan: '', page: 1 });
-                    }}
-                  >
+                  <TrButton variant='secondary' size='sm' onClick={hapusFilter}>
                     Hapus filter
                   </TrButton>
                 ) : undefined

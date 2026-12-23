@@ -307,4 +307,23 @@ test.describe('Kinerja P3K Paruh Waktu', () => {
       await expect(k.tombol('Buat dokumen penilaian')).toBeEnabled();
     }
   );
+
+  test(
+    'KINERJA-POS-20 antrean TTD menyebut periode tiap dokumen',
+    { tag: '@regression' },
+    async ({ api, masuk }) => {
+      const p = { tahun: periodeKini().tahun - 1, semester: 1 };
+      const k = await penilaian(api, 'menunggu_ttd', { periode: p });
+      const staf = new HalamanKinerja(await masuk('staf'));
+      await staf.buka('/dashboard/kinerja-p3k');
+      await expect(staf.page.getByText('Periode', { exact: true }).first()).toBeVisible();
+      await expect(
+        staf.page
+          .locator('div')
+          .filter({ hasText: k.pegawai.nama })
+          .filter({ hasText: `Semester ${p.semester} ${p.tahun}` })
+          .first()
+      ).toBeVisible();
+    }
+  );
 });

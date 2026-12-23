@@ -26,7 +26,10 @@ export const getSisaTahunan = (pendidikId: string, tahun?: number) =>
 export const ajukanCuti = (v: AjukanCutiInput) =>
   api<Cuti>('/api/cuti', { method: 'POST', body: toFormData({ ...v }) });
 
-export const perbaikiCuti = (id: string, v: { berkas?: File; alasan: string }) =>
+export const perbaikiCuti = (
+  id: string,
+  v: { berkas?: File; surat_dokter?: File; alasan: string }
+) =>
   api<Cuti>(`/api/cuti/${id}/perbaikan`, {
     method: 'POST',
     body: toFormData({ ...v })

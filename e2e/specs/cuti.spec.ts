@@ -587,4 +587,99 @@ test.describe('Cuti', () => {
       await expect(m.nip()).toHaveAccessibleDescription('Pilih guru dengan NIP atau nama.');
     }
   );
+
+  test(
+    'CUTI-POS-20 libur nasional tidak memotong kuota',
+    { tag: '@regression' },
+    async ({ api, masuk }) => {
+      const guru = await api.guru(NPSN.smpn45);
+      const m = new HalamanCuti(await masuk('operator'));
+      await m.bukaAjukan();
+      await m.pilihGuru(guru);
+      // Senin–Rabu dengan 17 Agustus di tengahnya.
+      await m.isi({ mulai: '2027-08-16', selesai: '2027-08-18' });
+      await expect(m.page.getByText('2 hari kerja', { exact: true })).toBeVisible();
+      const c = await api.ok('operator', 'POST', '/api/cuti', {
+        form: formCuti(guru.id, { mulai: '2027-08-16', selesai: '2027-08-18' })
+      });
+      expect(c.hari_kerja).toBe(2);
+    }
+  );
+
+  test(
+    'CUTI-POS-21 cuti sakit tanpa surat dokter diberi penanda',
+    { tag: '@regression' },
+    async ({ api, masuk }) => {
+      const guru = await api.guru(NPSN.smpn45);
+      const form = formCuti(guru.id, { jenis: 'sakit' });
+      const tanpa = await api.ok('operator', 'POST', '/api/cuti', { form });
+      const dengan = await api.ok('operator', 'POST', '/api/cuti', {
+        form: {
+          ...form,
+          tanggal_mulai: '2027-08-18',
+          tanggal_selesai: '2027-08-19',
+          surat_dokter: pdf('surat-dokter.pdf')
+        }
+      });
+      const staf = new HalamanCuti(await masuk('staf'));
+      await staf.buka(`/dashboard/cuti?jenis=sakit&sekolah=${tanpa.sekolah.id}`);
+      await expect(staf.baris(tanpa.nomor)).toContainText('Tanpa surat dokter');
+      await expect(staf.baris(dengan.nomor)).toBeVisible();
+      await expect(staf.baris(dengan.nomor)).not.toContainText('Tanpa surat dokter');
+      await staf.page.goto(`/dashboard/cuti/${tanpa.id}`);
+      await expect(staf.page.getByText('Tanpa surat dokter')).toBeVisible();
+      await staf.page.goto(`/dashboard/cuti/${dengan.id}`);
+      await expect(staf.page.getByText(/surat-dokter\.pdf/)).toBeVisible();
+    }
+  );
+
+  test(
+    'CUTI-POS-22 surat dokter dilampirkan lewat formulir',
+    { tag: '@regression' },
+    async ({ api, masuk }) => {
+      const guru = await api.guru(NPSN.smpn45);
+      const m = new HalamanCuti(await masuk('operator'));
+      await m.bukaAjukan();
+      await m.pilihGuru(guru);
+      await expect(m.pemilihBerkas).toHaveCount(1);
+      await m.isi({ mulai: senin(), selesai: senin(), berkas: pdf('surat.pdf') });
+      await m.jenis().selectOption('sakit');
+      await m.unggah('Surat keterangan dokter (opsional)', pdf('dokter.pdf'));
+      const dibuat = m.page.waitForResponse(
+        (r) => /\/api\/cuti$/.test(r.url()) && r.request().method() === 'POST'
+      );
+      await m.kirim.click();
+      const c = (await (await dibuat).json()).data;
+      const d = await api.ok('staf', 'GET', `/api/cuti/${c.id}`);
+      expect(d.tanpa_surat_dokter).toBe(false);
+      expect(d.surat_dokter.nama_asli).toBe('dokter.pdf');
+    }
+  );
+
+  test(
+    'CUTI-POS-23 filter jenis, sekolah, dan bulan',
+    { tag: '@regression' },
+    async ({ api, masuk }) => {
+      const guru = await api.guru(NPSN.smpn45);
+      const c = await ajukanCuti(api, guru.id, 'diajukan', {
+        jenis: 'alasan_penting',
+        mulai: '2027-08-18',
+        selesai: '2027-08-19'
+      });
+      const m = new HalamanCuti(await masuk('staf'));
+      await m.buka('/dashboard/cuti');
+      await m.page.getByLabel('Saring jenis cuti').selectOption('alasan_penting');
+      await m.page.getByLabel('Saring sekolah').selectOption(c.sekolah.id);
+      await m.page.getByLabel('Saring bulan cuti').selectOption('2027-08');
+      await expect(m.baris(c.nomor)).toBeVisible();
+      await m.page.getByLabel('Saring bulan cuti').selectOption('2027-09');
+      await expect(m.baris(c.nomor)).toBeHidden();
+      await m.page.getByLabel('Saring bulan cuti').selectOption('2027-08');
+      await m.page.getByLabel('Saring jenis cuti').selectOption('besar');
+      await expect(m.baris(c.nomor)).toBeHidden();
+      await m.tombol('Hapus filter').first().click();
+      await expect(m.page.getByLabel('Saring jenis cuti')).toHaveValue('');
+      await expect(m.page).toHaveURL(/\/dashboard\/cuti$/);
+    }
+  );
 });

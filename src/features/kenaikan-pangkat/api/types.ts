@@ -159,4 +159,7 @@ export interface DaftarFilter {
   page?: number;
   per_page?: number;
   search?: string;
+  sekolah_id?: string;
+  /** YYYY-MM */
+  periode?: string;
 }

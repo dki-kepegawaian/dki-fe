@@ -63,6 +63,9 @@ export interface Cuti {
   pendidik?: PendidikRingkas;
   sekolah?: SekolahRingkas;
   berkas_permohonan?: DokumenRingkas;
+  /** Cuti sakit yang belum dilampiri surat keterangan dokter. */
+  tanpa_surat_dokter: boolean;
+  surat_dokter?: DokumenRingkas;
 
   berkas_lengkap: boolean | null;
   berkas_terbaca: boolean | null;
@@ -100,8 +103,10 @@ export interface CutiFilter {
   per_page?: number;
   /** Satu atau beberapa status dipisah koma. */
   status?: string;
-  jenis?: JenisCuti;
+  jenis?: string;
   sekolah_id?: string;
+  /** YYYY-MM; cuti yang berlangsung di bulan itu. */
+  bulan?: string;
   search?: string;
 }
 
@@ -113,6 +118,8 @@ export interface AjukanCutiInput {
   alasan: string;
   disetujui_kepsek: boolean;
   berkas: File;
+  /** Opsional, hanya cuti sakit. */
+  surat_dokter?: File;
 }
 
 export interface PeriksaInput {

@@ -13,6 +13,7 @@ import {
   FilterChips,
   PageTitle,
   Pager,
+  Panel,
   PersonCell,
   RowLink,
   Skeleton,
@@ -148,7 +149,26 @@ export function SuratTable({
 
 /* ---------------------------------------------------------------- S1 Pilih jenis surat */
 
-export function SuratHome() {
+/** Surat hanya untuk Sudin; tanpa ini operator melihat kerangka abu sampai API menolak. */
+function khususSudin<P extends object>(Isi: React.ComponentType<P>) {
+  return function KhususSudin(props: P) {
+    const { data: me } = useMe();
+    if (!me) return null;
+    if (me.role !== 'operator_sekolah') return <Isi {...props} />;
+    return (
+      <Panel>
+        <EmptyState
+          icon={<Lu.Lock className='size-5' />}
+          title='Tidak punya akses'
+          description='Generator surat hanya untuk Sudin. Dokumen sekolah Anda ada di Arsip kepegawaian.'
+          action={<RowLink href='/dashboard/arsip'>Buka arsip</RowLink>}
+        />
+      </Panel>
+    );
+  };
+}
+
+export const SuratHome = khususSudin(function SuratHome() {
   const { data: me } = useMe();
   const kelola = bisaKelolaSurat(me?.role);
   const list = useQuery(suratListQuery({ per_page: 5 }));
@@ -175,7 +195,7 @@ export function SuratHome() {
       )}
     </>
   );
-}
+});
 
 /* ---------------------------------------------------------------- Daftar semua surat */
 
@@ -187,7 +207,7 @@ const STATUS_OPTS = [
   { value: 'dibatalkan', label: 'Dibatalkan' }
 ];
 
-export function SuratDaftar() {
+export const SuratDaftar = khususSudin(function SuratDaftar() {
   const [f, setF] = useQueryStates(
     {
       status: parseAsString.withDefault(''),
@@ -271,4 +291,4 @@ export function SuratDaftar() {
       )}
     </>
   );
-}
+});

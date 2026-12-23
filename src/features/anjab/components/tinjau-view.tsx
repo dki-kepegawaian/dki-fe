@@ -6,9 +6,10 @@ import { toast } from 'sonner';
 import { Lu } from '@/components/icons';
 import { ConfirmDialog } from '@/components/teralur/confirm-dialog';
 import { TrPage } from '@/components/teralur/page';
-import { StatusBadge } from '@/components/teralur/status-badge';
+import { Badge, StatusBadge } from '@/components/teralur/status-badge';
 import {
   Callout,
+  type Column,
   DetailLayout,
   EmptyState,
   ErrorState,
@@ -17,19 +18,21 @@ import {
   PageTitle,
   Panel,
   PanelTitle,
+  PersonCell,
   type ProgressStep,
   ProgressPanel,
   SkeletonRows,
   TrButton,
+  TrTable,
   TrTextarea
 } from '@/components/teralur/ui';
 import { useMe } from '@/features/auth/api/queries';
 import { ApiError } from '@/lib/api';
-import { tgl } from '@/lib/format';
+import { nip, tgl } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { anjabKeys, sekolahQuery } from '../api/queries';
 import { tinjauSekolah } from '../api/service';
-import type { AnjabSekolah, VersiHasil } from '../api/types';
+import type { AnjabSekolah, Guru, VersiHasil } from '../api/types';
 import { PerbaruiView } from './perbarui-view';
 import { SelisihBadge, isStaf } from './shared';
 
@@ -73,6 +76,41 @@ function TinjauView({ id }: { id: string }) {
     </TrPage>
   );
 }
+
+const GURU_COLUMNS: Column<Guru>[] = [
+  {
+    key: 'guru',
+    header: 'Guru',
+    width: 'flex',
+    cell: (g) => (
+      <PersonCell
+        large
+        name={g.nama}
+        sub={[
+          g.nip ? nip(g.nip) : 'Tanpa NIP',
+          g.golongan,
+          !g.dihitung && 'pensiun, tidak dihitung'
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+      />
+    )
+  },
+  { key: 'sertifikasi', header: 'Sertifikasi', width: 200, cell: (g) => g.sertifikasi || '—' },
+  { key: 'sk', header: 'Mapel menurut SK', width: 170, cell: (g) => g.mapel_sk || '—' },
+  {
+    key: 'riil',
+    header: 'Mapel riil',
+    width: 170,
+    cell: (g) => (
+      <div className='flex flex-col items-start gap-1.5'>
+        <span>{g.mapel_riil || '—'}</span>
+        {g.dihitung && g.mapel_riil !== g.mapel_sk && <Badge tone='tindakan'>Beda dengan SK</Badge>}
+      </div>
+    )
+  },
+  { key: 'jp', header: 'JP riil', width: 80, align: 'right', cell: (g) => g.jp_riil || '—' }
+];
 
 /** "3 guru · IPA, B. Indonesia" dari baris selisih. */
 function ringkas(v: VersiHasil | undefined, arah: 'kurang' | 'lebih') {
@@ -240,6 +278,21 @@ function Tinjau({ data }: { data: AnjabSekolah }) {
           </>
         )}
       </Panel>
+      <div className='flex w-full flex-col gap-3'>
+        <h2 className='text-ink text-[15px] leading-[1.4] font-semibold'>Data guru</h2>
+        <TrTable
+          columns={GURU_COLUMNS}
+          rows={data.guru ?? []}
+          rowKey={(g) => g.id}
+          empty={
+            <EmptyState
+              icon={<Lu.Users className='size-5' />}
+              title='Belum ada data guru'
+              description='Guru muncul setelah sekolah mengisi data Anjab.'
+            />
+          }
+        />
+      </div>
       <DetailLayout main={keputusanPanel} aside={<ProgressPanel steps={stafSteps(data, staf)} />} />
 
       <ConfirmDialog

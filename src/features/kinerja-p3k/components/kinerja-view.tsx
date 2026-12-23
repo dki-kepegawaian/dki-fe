@@ -270,7 +270,7 @@ function AntreanTtd({ bisaFinal }: { bisaFinal: boolean }) {
     <>
       <PageTitle
         title='Unggah dokumen bertanda tangan'
-        description={`${periodeKoma(periode)} · ${total} dokumen menunggu`}
+        description={`${total} dokumen menunggu dari semua periode`}
         action={
           <div className='flex flex-wrap gap-3'>
             <LogbookButton />
@@ -394,7 +394,7 @@ function AntreanTable({
         <div className='bg-sunken flex items-center rounded-[10px] px-3 py-2.5' role='row'>
           <div className={cn(head, 'w-[171px] shrink-0')}>Sekolah</div>
           <div className={cn(head, 'w-[153px] shrink-0')}>Pegawai</div>
-          <div className={cn(head, 'w-[90px] shrink-0')}>Dibuat</div>
+          <div className={cn(head, 'w-[140px] shrink-0')}>Periode</div>
           <div className={cn(head, 'flex-1')}>Status</div>
         </div>
         {loading ? (
@@ -423,8 +423,11 @@ function AntreanTable({
                 <div className='w-[153px] shrink-0 pr-3'>
                   <PersonCell large name={r.pendidik?.nama} sub={r.pendidik?.jabatan} />
                 </div>
-                <div className='text-ink w-[90px] shrink-0 text-[13px]'>
-                  {tgl(r.dokumen_dibuat_at)}
+                <div className='flex w-[140px] shrink-0 flex-col gap-0.5 pr-3 leading-[1.4]'>
+                  <span className='text-ink text-[13px]'>
+                    Semester {r.semester} {r.tahun}
+                  </span>
+                  <span className='text-ink-2 text-xs'>Dibuat {tgl(r.dokumen_dibuat_at)}</span>
                 </div>
                 <div className='flex flex-1 items-center gap-3'>
                   <PenilaianBadge status={r.status} />
@@ -490,7 +493,8 @@ function PanelFinal({ p, bisaFinal }: { p: Penilaian; bisaFinal: boolean }) {
             {nama} · {p.sekolah?.nama}
           </h2>
           <p className='text-ink-2 text-[13px]'>
-            {p.pendidik?.jabatan} · nilai akhir {nilaiPredikat(p.nilai_akhir, p.predikat)}
+            {p.pendidik?.jabatan} · {periodeKoma(periode)} · nilai akhir{' '}
+            {nilaiPredikat(p.nilai_akhir, p.predikat)}
           </p>
         </div>
         {p.dokumen_sistem && (

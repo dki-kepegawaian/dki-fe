@@ -1,4 +1,6 @@
 import { randomInt, randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 export const NPSN = {
   smpn45: '20101045',
@@ -22,10 +24,19 @@ export function tanggal(hari = 0): string {
   );
 }
 
-/** Hari kerja (Senin–Jumat) ke-n sesudah `dari`; n=0 berarti `dari` atau hari kerja terdekat sesudahnya. */
+/** Libur nasional dan cuti bersama, dibaca dari sumber yang sama dengan backend uji. */
+const LIBUR = new Set(
+  readFileSync(
+    resolve(process.env.E2E_BE_DIR ?? '../dki-be', 'pkg/helpers/hari_libur.go'),
+    'utf8'
+  ).match(/\d{4}-\d{2}-\d{2}/g)
+);
+
+/** Hari kerja (di luar akhir pekan dan hari libur) ke-n sesudah `dari`; n=0 berarti `dari` atau hari kerja terdekat sesudahnya. */
 export function hariKerja(n: number, dari = tanggal()): string {
   const d = new Date(`${dari}T00:00:00Z`);
-  const libur = () => d.getUTCDay() === 0 || d.getUTCDay() === 6;
+  const libur = () =>
+    d.getUTCDay() === 0 || d.getUTCDay() === 6 || LIBUR.has(d.toISOString().slice(0, 10));
   while (libur()) d.setUTCDate(d.getUTCDate() + 1);
   for (let i = 0; i < n; i++) {
     do d.setUTCDate(d.getUTCDate() + 1);

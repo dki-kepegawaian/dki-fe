@@ -6,8 +6,8 @@ type Data = any;
 
 export type TahapCuti = 'diajukan' | 'menunggu_surat_fisik' | 'diproses_sudin';
 
-/** Hari Senin pertama Februari tahun depan: masa depan dan tidak melewati pergantian tahun. */
-export const senin = () => hariKerjaSenin(`${new Date().getFullYear() + 1}-02-01`);
+/** Hari Senin kedua Februari tahun depan: masa depan, dan 13 hari kerja sesudahnya bebas libur (2027). */
+export const senin = () => hariKerjaSenin(`${new Date().getFullYear() + 1}-02-08`);
 
 function hariKerjaSenin(dari: string): string {
   const d = new Date(`${dari}T00:00:00Z`);

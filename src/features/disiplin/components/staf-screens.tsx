@@ -3,6 +3,7 @@
 // Layar staf Sudin: DS2 Verifikasi awal, DS4 Pemanggilan & pemeriksaan, DS5 Rekomendasi hukuman,
 // DS7 Catat keputusan & tindak lanjut.
 
+import { useQuery } from '@tanstack/react-query';
 import * as React from 'react';
 import { Lu } from '@/components/icons';
 import { ConfirmDialog } from '@/components/teralur/confirm-dialog';
@@ -21,6 +22,7 @@ import {
 } from '@/components/teralur/ui';
 import { useMe } from '@/features/auth/api/queries';
 import { rentang, tgl, tglJam } from '@/lib/format';
+import { besok, hariLiburQuery, hitungHariKerja, tambahHariKerja } from '@/lib/hari-kerja';
 import {
   ajukanRekomendasi,
   catatKeputusan,
@@ -57,29 +59,11 @@ import {
 
 const BACK = { href: '/dashboard/disiplin', label: 'Kembali ke rekap kasus' };
 
-/** Tambah n hari kerja (Senin–Jumat) ke hari ini, format YYYY-MM-DD. */
-function hariKerja(n: number) {
-  const d = new Date(`${hariIni()}T00:00:00`);
-  let k = 0;
-  while (k < n) {
-    d.setDate(d.getDate() + 1);
-    if (d.getDay() !== 0 && d.getDay() !== 6) k++;
-  }
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
 /** "14 hari kerja lagi" dari hari ini ke tanggal. */
-function sisaHariKerja(to?: string | null) {
+function sisaHariKerja(to?: string | null, libur?: string[]) {
   if (!to) return '';
-  const d = new Date(`${hariIni()}T00:00:00`);
-  const end = new Date(`${to}T00:00:00`);
-  if (end < d) return 'lewat tenggat';
-  let k = 0;
-  while (d < end) {
-    d.setDate(d.getDate() + 1);
-    if (d.getDay() !== 0 && d.getDay() !== 6) k++;
-  }
-  return `${k} hari kerja lagi`;
+  if (to < hariIni()) return 'lewat tenggat';
+  return `${hitungHariKerja(besok(hariIni()), to, libur)} hari kerja lagi`;
 }
 
 /* ================================================================ DS2 */
@@ -94,7 +78,9 @@ export function VerifikasiScreen({ d }: { d: Disiplin }) {
   });
   const [keputusan, setKeputusan] = React.useState<Verifikasi['keputusan']>();
   const [catatan, setCatatan] = React.useState('');
-  const [batas, setBatas] = React.useState(hariKerja(10));
+  const { data: libur } = useQuery(hariLiburQuery());
+  const [batasIsi, setBatas] = React.useState<string>();
+  const batas = batasIsi ?? tambahHariKerja(hariIni(), 10, libur);
   const [err, setErr] = React.useState<{ keputusan?: string; catatan?: string }>({});
   const [confirm, setConfirm] = React.useState(false);
   const semua = Object.values(cek).every(Boolean);
@@ -207,7 +193,7 @@ export function VerifikasiScreen({ d }: { d: Disiplin }) {
                 {keputusan === 'perlu_kelengkapan' && (
                   <Field
                     label='Batas waktu kelengkapan'
-                    hint={sisaHariKerja(batas)}
+                    hint={sisaHariKerja(batas, libur)}
                     className='sm:w-[260px]'
                   >
                     <DateInput value={batas} min={hariIni()} onChange={setBatas} />
@@ -239,7 +225,7 @@ export function VerifikasiScreen({ d }: { d: Disiplin }) {
                 },
                 {
                   label: 'Tenggat verifikasi',
-                  value: d.tenggat ? `${tgl(d.tenggat)} · ${sisaHariKerja(d.tenggat)}` : ''
+                  value: d.tenggat ? `${tgl(d.tenggat)} · ${sisaHariKerja(d.tenggat, libur)}` : ''
                 }
               ]}
             />
@@ -290,6 +276,7 @@ export function PemeriksaanScreen({
   d: Disiplin;
   onRekomendasi?: () => void;
 }) {
+  const { data: libur } = useQuery(hariLiburQuery());
   const [nomor, setNomor] = React.useState(d.pemeriksaan?.nomor_surat_panggilan ?? '');
   const [waktu, setWaktu] = React.useState(waktuLokal(d.pemeriksaan?.waktu_pemeriksaan));
   const [ringkasan, setRingkasan] = React.useState(d.pemeriksaan?.ringkasan_pemeriksaan ?? '');
@@ -442,7 +429,7 @@ export function PemeriksaanScreen({
               extra={[
                 {
                   label: 'Tenggat pemeriksaan',
-                  value: d.tenggat ? `${tgl(d.tenggat)} · ${sisaHariKerja(d.tenggat)}` : ''
+                  value: d.tenggat ? `${tgl(d.tenggat)} · ${sisaHariKerja(d.tenggat, libur)}` : ''
                 }
               ]}
             />
