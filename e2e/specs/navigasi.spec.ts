@@ -30,11 +30,13 @@ const MENU_STAF = [
   'Surat & Arsip',
   'Layanan Dapodik',
   'Kinerja P3K PW',
-  'Data sekolah & guru'
+  'Data sekolah & guru',
+  'Kelola sekolah',
+  'Kelola akun'
 ];
 const MENU: Record<'staf' | 'admin' | 'operator' | 'pimpinan', string[]> = {
   staf: MENU_STAF,
-  admin: [...MENU_STAF, 'Kelola akun'],
+  admin: MENU_STAF,
   operator: [
     'Beranda',
     'Notifikasi',
@@ -214,6 +216,7 @@ test.describe('Kerangka & Hak Akses', () => {
       ['PUT', `/api/akun/${x}`, SA],
       ['PUT', `/api/akun/${x}/password`, SA],
       ['DELETE', `/api/akun/${x}`, SA],
+      ['POST', '/api/sekolah', SA],
       ['PUT', `/api/sekolah/${x}`, SA],
       ['PUT', `/api/sudin/${x}/kontak`, SA],
       ['POST', '/api/dasbor/pengingat-tenggat', ['admin']]

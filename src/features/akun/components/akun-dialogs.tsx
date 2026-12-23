@@ -21,7 +21,7 @@ export const peranDikelola = (actor?: Role): Role[] =>
     ? ['staf_sudin', 'operator_sekolah', 'pimpinan', 'admin']
     : ['operator_sekolah', 'staf_sudin'];
 
-function Shell({
+export function DialogForm({
   open,
   onOpenChange,
   busy,
@@ -166,7 +166,7 @@ export function AkunFormDialog({
       setF((s) => ({ ...s, [k]: ev.target.value }));
 
   return (
-    <Shell
+    <DialogForm
       open={open}
       onOpenChange={onOpenChange}
       busy={mutation.isPending}
@@ -286,7 +286,7 @@ export function AkunFormDialog({
           </TrButton>
         </div>
       </form>
-    </Shell>
+    </DialogForm>
   );
 }
 
@@ -333,7 +333,7 @@ export function ResetPasswordDialog({
   };
 
   return (
-    <Shell
+    <DialogForm
       open={!!akun}
       onOpenChange={onOpenChange}
       busy={mutation.isPending}
@@ -376,6 +376,6 @@ export function ResetPasswordDialog({
           </TrButton>
         </div>
       </form>
-    </Shell>
+    </DialogForm>
   );
 }

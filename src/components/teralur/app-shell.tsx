@@ -40,7 +40,8 @@ const ICONS: Record<NavIcon, typeof Lu.House> = {
   arsip: Lu.Archive,
   rekap: Lu.ChartColumn,
   keputusan: Lu.ListChecks,
-  akun: Lu.UserCog
+  akun: Lu.UserCog,
+  sekolah: Lu.School
 };
 
 export function initials(name?: string): string {
@@ -162,7 +163,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                   aria-current={active ? 'page' : undefined}
                   ref={active ? gulirKeAktif : undefined}
                   className={cn(
-                    'relative flex items-center gap-2.5 rounded-[8px] px-3 py-[7px] text-[13px] leading-[1.4] transition-colors [@media(max-height:760px)]:py-[5px]',
+                    'relative flex items-center gap-2.5 rounded-[8px] px-3 py-[7px] text-[13px] leading-[1.4] transition-colors [@media(max-height:760px)]:py-[3px]',
                     active
                       ? 'bg-selected text-action font-semibold'
                       : 'text-ink hover:bg-sunken font-medium'

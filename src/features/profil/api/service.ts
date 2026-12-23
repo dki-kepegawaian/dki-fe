@@ -1,19 +1,28 @@
 import { api, apiPage } from '@/lib/api';
-import type { KontakSudinPayload, Sekolah, SekolahProfil, Sudin } from './types';
+import type {
+  KontakSudinPayload,
+  Sekolah,
+  SekolahPayload,
+  SekolahProfil,
+  SekolahQuery,
+  Sudin
+} from './types';
 
 export const getSekolahProfil = (id: string) => api<SekolahProfil>(`/api/sekolah/${id}/profil`);
 
 /** Sekolah dalam lingkup akun (staf: wilayahnya; admin: semua). */
-export const getSekolahList = (query?: { search?: string; per_page?: number }) =>
+export const getSekolahList = (query?: SekolahQuery) =>
   apiPage<Sekolah>('/api/sekolah', { per_page: 1000, ...query });
 
-/** Tidak ada GET Sudin: kontak dibaca dari relasi `sudin` di daftar sekolah. */
-export async function getSudinList(): Promise<Sudin[]> {
-  const res = await getSekolahList();
-  const map = new Map<string, Sudin>();
-  for (const s of res.data) if (s.sudin) map.set(s.sudin.id, s.sudin);
-  return [...map.values()].sort((a, b) => a.nama.localeCompare(b.nama));
-}
+/** `sudin_id` hanya dipakai admin; staf selalu menambah di Sudin-nya sendiri. */
+export const tambahSekolah = (body: SekolahPayload & { sudin_id: string }) =>
+  api<Sekolah>('/api/sekolah', { method: 'POST', body });
+
+export const ubahSekolah = (id: string, body: SekolahPayload) =>
+  api<Sekolah>(`/api/sekolah/${id}`, { method: 'PUT', body });
+
+/** Admin: semua Sudin; peran lain: Sudin-nya sendiri. */
+export const getSudinList = () => api<Sudin[]>('/api/sudin');
 
 export const ubahKontakSudin = (id: string, body: KontakSudinPayload) =>
   api<Sudin>(`/api/sudin/${id}/kontak`, { method: 'PUT', body });

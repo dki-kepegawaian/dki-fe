@@ -1,4 +1,4 @@
-// Bentuk JSON dki-be modul sekolah: GET /api/sekolah, /api/sekolah/{id}/profil, PUT /api/sudin/{id}/kontak.
+// Bentuk JSON dki-be modul sekolah: /api/sekolah, GET /api/sudin, /api/sekolah/{id}/profil, PUT /api/sudin/{id}/kontak.
 export interface Sudin {
   id: string;
   kode: string;
@@ -31,6 +31,18 @@ export interface SekolahProfil extends Sekolah {
   operator: string[];
   petugas_sudin: string[];
 }
+
+export interface SekolahQuery {
+  search?: string;
+  jenjang?: string;
+  page?: number;
+  per_page?: number;
+}
+
+export type SekolahPayload = Pick<
+  Sekolah,
+  'npsn' | 'nama' | 'jenjang' | 'kecamatan' | 'alamat' | 'kepala_sekolah'
+>;
 
 export interface KontakSudinPayload {
   kontak_unit: string;

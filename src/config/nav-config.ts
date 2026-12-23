@@ -18,7 +18,8 @@ export type NavIcon =
   | 'arsip'
   | 'rekap'
   | 'keputusan'
-  | 'akun';
+  | 'akun'
+  | 'sekolah';
 
 export interface NavLink {
   title: string;
@@ -67,9 +68,15 @@ const STAF: NavGroup[] = [
       {
         title: 'Data sekolah & guru',
         url: '/dashboard/pendidik',
-        icon: 'data',
-        match: ['/dashboard/akun', '/dashboard/sekolah']
+        icon: 'data'
       }
+    ]
+  },
+  {
+    label: 'Data master',
+    items: [
+      { title: 'Kelola sekolah', url: '/dashboard/sekolah', icon: 'sekolah' },
+      { title: 'Kelola akun', url: '/dashboard/akun', icon: 'akun' }
     ]
   }
 ];
@@ -133,23 +140,13 @@ const PIMPINAN: NavGroup[] = [
   }
 ];
 
-const ADMIN: NavGroup[] = [
-  ...STAF,
-  {
-    label: 'Admin',
-    items: [{ title: 'Kelola akun', url: '/dashboard/akun', icon: 'akun' }]
-  }
-];
-
 export function navFor(role: Role | undefined): NavGroup[] {
   switch (role) {
     case 'operator_sekolah':
       return OPERATOR;
     case 'pimpinan':
       return PIMPINAN;
-    case 'admin':
-      return ADMIN;
-    default:
+    default: // staf Sudin dan admin
       return STAF;
   }
 }
