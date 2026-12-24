@@ -44,13 +44,8 @@ Most dashboard templates are static demo boilerplates: screens that look finishe
 - Error tracking - [Sentry](https://sentry.io/for/nextjs/?utm_source=github&utm_medium=paid-community&utm_campaign=general-fy26q2-nextjs&utm_content=github-banner-project-tryfree)
 - Styling - [Tailwind CSS v4](https://tailwindcss.com)
 - Components - [shadcn/ui](https://ui.shadcn.com) on [Base UI](https://base-ui.com) primitives
-- Charts - [Recharts](https://recharts.org) • [Evil Charts](https://evilcharts.com/)
-- Schema validation - [Zod](https://zod.dev)
 - Data fetching - [TanStack React Query](https://tanstack.com/query)
 - Search param state - [Nuqs](https://nuqs.47ng.com/)
-- Tables - [TanStack Data Tables](https://ui.shadcn.com/docs/components/data-table) • [Dice Table](https://diceui.com/docs/components/data-table)
-- Forms - [TanStack Form](https://tanstack.com/form) + [Zod](https://zod.dev)
-- Command+K interface - [kbar](https://kbar.vercel.app/)
 - Linter / Formatter - [OxLint](https://oxc.rs/docs/guide/usage/linter) • [Oxfmt](https://oxc.rs/docs/guide/usage/formatter)
 - Pre-commit hooks - [Husky](https://typicode.github.io/husky/)
 - Themes - [tweakcn](https://tweakcn.com/)
@@ -103,21 +98,18 @@ src/
 ├── components/                    # Shared components
 │   ├── ui/                        # UI primitives (buttons, inputs, dialogs, etc.)
 │   ├── layout/                    # Layout components (header, sidebar, etc.)
-│   ├── themes/                    # Theme system (selector, mode toggle, config)
-│   └── kbar/                      # Command+K interface
+│   ├── teralur/                   # Shared Teralur components
+│   └── themes/                    # Theme config, fonts, provider
 │
 ├── features/                      # Feature-based modules
 │   ├── overview/                  # Dashboard analytics (charts, cards)
 │   ├── products/                  # Product listing, form, tables (React Query)
 │   ├── users/                     # User management table (React Query)
 │
-├── lib/                           # Core utilities (query-client, searchparams, etc.)
-├── hooks/                         # Custom hooks
+├── lib/                           # Core utilities (api, query-client, etc.)
 ├── config/                        # Navigation, infobar, data table config
-├── constants/                     # Mock data
-├── styles/                        # Global CSS & theme files
-│   └── themes/                    # Individual theme CSS files
-└── types/                         # TypeScript types
+└── styles/                        # Global CSS & theme files
+    └── themes/                    # Individual theme CSS files
 ```
 
 ## Getting Started

@@ -10,7 +10,6 @@ import { FieldError, TrButton, TrCheckbox, controlCls } from '@/components/teral
 import { LembarTeralur } from '@/components/teralur/lembar';
 import { cn } from '@/lib/utils';
 import { login } from '../api/service';
-import { authKeys } from '../api/queries';
 import { saveSession } from '../utils/session';
 
 /** Panel kiri: navy Sudin dengan lembar berlapis dari logo Teralur. */
@@ -56,7 +55,8 @@ export default function SignInViewPage() {
     mutationFn: login,
     onSuccess: (t) => {
       saveSession(t, ingat);
-      qc.removeQueries({ queryKey: authKeys.me });
+      // Buang semua data akun sebelumnya di tab ini, bukan hanya profilnya.
+      qc.removeQueries();
       router.replace('/dashboard');
     }
   });

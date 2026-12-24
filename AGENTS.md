@@ -13,7 +13,6 @@ This file provides essential information for AI coding agents working on this pr
 - **Styling**: Tailwind CSS v4
 - **UI Components**: shadcn/ui (base-nova style, Base UI primitives)
 - **Error Tracking**: Sentry
-- **Charts**: Recharts
 - **Containerization**: Docker (Node.js & Bun Dockerfiles)
 - **Package Manager**: Bun (preferred) or npm
 
@@ -39,7 +38,7 @@ The project follows a feature-based folder structure designed for scalability in
 ### State Management
 
 - Nuqs for URL search params state management
-- TanStack Form + Zod for form handling (`createFormHook` + shadcn `Field`-anatomy components)
+- Plain React state + `useMutation` for forms
 
 ### Data Fetching & Caching
 
@@ -51,13 +50,10 @@ The project follows a feature-based folder structure designed for scalability in
 
 ### Data & APIs
 
-- TanStack Table for data tables
 - TanStack React Query for data fetching and mutations
-- Recharts for analytics/charts
 - Service layer per feature (`api/types.ts` → `api/service.ts` → `api/queries.ts`)
 - Route handlers at `src/app/api/` (for Route Handler or BFF patterns)
-- Mock data in `src/constants/mock-api*.ts` (default, swap via service layer)
-- API client utility in `src/lib/api-client.ts` (for fetch-based patterns)
+- Backend client in `src/lib/api.ts` (bearer token, session refresh, uploads, downloads)
 
 ### Development Tools
 
@@ -83,12 +79,12 @@ The project follows a feature-based folder structure designed for scalability in
 │   └── not-found.tsx      # 404 page
 │
 ├── components/
-│   ├── ui/                # shadcn/ui components (50+ components)
+│   ├── ui/                # shadcn/ui components in use (add more with `npx shadcn add`)
+│   ├── teralur/           # Shared Teralur components (shell, tables, cards, dates)
 │   ├── layout/            # Layout components (sidebar, header, etc.)
-│   ├── forms/             # Field components (shadcn TanStack Form anatomy) + demos
 │   ├── themes/            # Theme system components
-│   ├── kbar/              # Command+K search bar
-│   ├── icons.tsx          # Icon registry
+│   ├── icons.tsx          # Icon registry (`Icons`, `Lu`)
+│   ├── lucide.ts          # Lucide icons available as `Lu.<Name>`
 │   └── ...
 │
 ├── features/              # Feature-based modules
@@ -109,18 +105,10 @@ The project follows a feature-based folder structure designed for scalability in
 │   ├── nav-config.ts      # Navigation with RBAC
 │   └── ...
 │
-├── hooks/                 # Custom React hooks
-│   ├── use-nav.ts         # RBAC navigation filtering
-│   ├── use-data-table.ts  # Data table state
-│   └── ...
-│
 ├── lib/                   # Utility functions
 │   ├── utils.ts           # cn() and formatters
-│   ├── searchparams.ts    # Search param utilities
+│   ├── api.ts             # Backend client
 │   └── ...
-│
-├── types/                 # TypeScript type definitions
-│   └── index.ts           # Core types (NavItem, etc.)
 │
 └── styles/                # Global styles
     ├── globals.css        # Tailwind imports + view transitions
@@ -316,12 +304,12 @@ src/features/<name>/api/
 | Pattern                                            | How to implement                                                                            |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | **Server Actions + ORM** (Prisma/Drizzle/Supabase) | Add `'use server'` at top of `service.ts`, call ORM directly                                |
-| **Route Handlers + ORM**                           | `service.ts` calls `/api/` routes via `apiClient`, route handlers call ORM                  |
-| **BFF** (Next.js proxies to Laravel/Go/etc.)       | `service.ts` calls `/api/` routes via `apiClient`, route handlers proxy to external backend |
+| **Route Handlers + ORM**                           | `service.ts` calls `/api/` routes via `fetch()`, route handlers call ORM                    |
+| **BFF** (Next.js proxies to Laravel/Go/etc.)       | `service.ts` calls `/api/` routes via `fetch()`, route handlers proxy to external backend   |
 | **Direct external API** (frontend-only)            | `service.ts` calls external URL via `fetch()`                                               |
 | **Mock** (default)                                 | `service.ts` calls in-memory fake data stores                                               |
 
-Route handlers at `src/app/api/` are ready for patterns 2 and 3. `src/lib/api-client.ts` provides a typed `fetch` wrapper.
+This app uses the direct external API pattern: `service.ts` calls the Go backend through `src/lib/api.ts`.
 
 ### Query Key Factories
 
@@ -407,13 +395,7 @@ Use `nuqs` for search params state:
 
 ### Data Tables
 
-Tables use TanStack Table v9 (DiceUI data table) with React Query:
-
-- Query options in `features/*/api/queries.ts`
-- Column definitions in `features/*/components/*-tables/columns.tsx`, typed `ColumnDef<DataTableFeatures, T>[]`
-- Table component in `src/components/data-table/data-table.tsx`
-- Feature set + `DataTableFeatures` type in `src/lib/data-table-features.ts`; URL parsers in `src/lib/data-table-parsers.ts`
-- Column pinning via `initialState.columnPinning` (`{ start: [], end: ['actions'] }`) in `useDataTable`
+Tables use `TrTable` from `src/components/teralur/ui.tsx`, with query options in `features/*/api/queries.ts`.
 
 ---
 
@@ -635,7 +617,6 @@ See "Theming System" section above or `docs/themes.md`.
 - [Next.js App Router](https://nextjs.org/docs/app)
 - [shadcn/ui](https://ui.shadcn.com/docs)
 - [Tailwind CSS v4](https://tailwindcss.com/docs)
-- [TanStack Table](https://tanstack.com/table/latest)
 - [Sentry Next.js](https://docs.sentry.io/platforms/javascript/guides/nextjs/)
 
 ---
@@ -650,7 +631,4 @@ See "Theming System" section above or `docs/themes.md`.
 6. **Environment variables** - prefix with `NEXT_PUBLIC_` for client-side access
 7. **shadcn components** - don't modify files in `src/components/ui/` directly; extend them instead
 8. **Icons** - NEVER import icons directly from `@tabler/icons-react` or any other icon package. All icons must be registered in `src/components/icons.tsx` and imported as `import { Icons } from '@/components/icons'`. To add a new icon: add the tabler import to `icons.tsx`, add a semantic key to the `Icons` object, then use `Icons.keyName` in your component.
-9. **Page headers** - Always use `PageContainer` props (`pageTitle`, `pageDescription`, `pageHeaderAction`) for page headers. Never import `<Heading>` manually in pages — `PageContainer` handles that internally.
-10. **Forms** - Use `useAppForm` from `@/lib/form` with `form.AppField` rendering the shared field components (`field.TextField`, `field.SelectField`, …) from `@/components/forms/fields`. Each component follows the official shadcn TanStack Form anatomy; drop down to raw `form.Field` render props for one-off custom fields. Never use `useState` inside a render prop — extract stateful controls into components.
-11. **Button loading** - Use `<Button isLoading={isPending}>` for loading states. Uses CSS Grid overlap trick for zero layout shift. When `isLoading` is not passed, button behaves as default shadcn. `SubmitButton` in forms handles this automatically via form `isSubmitting` state.
-12. **Data layer** - Always go through the service layer: `types.ts` → `service.ts` → `queries.ts`. Components import types from `types.ts`, functions from `service.ts`, query options from `queries.ts`. Never import from `@/constants/mock-api*` directly in components.
+9. **Data layer** - Always go through the service layer: `types.ts` → `service.ts` → `queries.ts`. Components import types from `types.ts`, functions from `service.ts`, query options from `queries.ts`.

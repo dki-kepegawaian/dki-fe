@@ -239,4 +239,4 @@ export const Icons = {
 };
 
 // Ikon Lucide dipakai layar Teralur (Figma memakai Lucide resmi). Pakai: <Lu.Search className='size-4' />
-export * as Lu from 'lucide-react';
+export * as Lu from './lucide';

@@ -680,7 +680,7 @@ test.describe('Cuti', () => {
       await m.pilih(m.jenis(), 'Cuti sakit');
       await m.unggah('Surat keterangan dokter (opsional)', pdf('dokter.pdf'));
       const dibuat = m.page.waitForResponse(
-        (r) => /\/api\/cuti$/.test(r.url()) && r.request().method() === 'POST'
+        (r) => r.url().endsWith('/api/cuti') && r.request().method() === 'POST'
       );
       await m.kirim.click();
       const c = (await (await dibuat).json()).data;

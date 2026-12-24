@@ -58,6 +58,30 @@ test.describe('Masuk & Sesi', () => {
   });
 
   test(
+    'AUTH-NEG-11 ganti akun di tab yang sama tidak menampilkan data akun sebelumnya',
+    { tag: '@regression' },
+    async ({ api, masuk }) => {
+      const a = await api.akun('admin');
+      const page = await masuk(await api.login(a.email, a.password));
+      const m = new HalamanMasuk(page);
+      const menuGuru = page.locator('a[href="/dashboard/pendidik"]').first();
+      await m.buka('/dashboard/pendidik');
+      await expect(page.locator('main').getByText('SMP Negeri 45 Jakarta').first()).toBeVisible();
+      await m.tombol(new RegExp(a.name)).click();
+      await page.getByText('Keluar', { exact: true }).click();
+      await expect(page).toHaveURL(/\/auth\/sign-in/);
+
+      // Tanpa memuat ulang halaman, supaya data di memori tab masih ada.
+      await m.masuk('staf.js', sandiDemo());
+      await expect(page).toHaveURL(/\/dashboard$/);
+      const dariServer = page.waitForResponse((r) => r.url().includes('/api/pendidik?'));
+      await menuGuru.click();
+      await dariServer;
+      await expect(page.locator('main').getByText('SMP Negeri 45 Jakarta')).toHaveCount(0);
+    }
+  );
+
+  test(
     'AUTH-POS-04 token akses diperbarui otomatis',
     { tag: '@regression' },
     async ({ api, masuk }) => {
