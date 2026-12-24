@@ -24,11 +24,11 @@ import {
 } from '@/components/teralur/ui';
 import { useMe } from '@/features/auth/api/queries';
 import { apiDownload } from '@/lib/api';
-import { tgl, tglPanjang } from '@/lib/format';
+import { tgl, tglJam, tglPanjang } from '@/lib/format';
 import { KAMUS_STATUS } from '@/lib/status';
 import { pensiunListQuery, ringkasanPensiunQuery } from '../api/queries';
 import type { Pensiun, PensiunStatus } from '../api/types';
-import { pesanGalat } from './shared';
+import { hariIni, pesanGalat } from './shared';
 
 const PER_PAGE = 20;
 const STATUSES = Object.keys(KAMUS_STATUS.pensiun) as PensiunStatus[];
@@ -119,6 +119,7 @@ export function AntreanPensiun() {
       width: 250,
       cell: (p) => p.sekolah?.nama
     },
+    { key: 'diajukan', header: 'Diajukan', width: 170, cell: (p) => tglJam(p.created_at) },
     {
       key: 'tmt',
       header: 'TMT pensiun',
@@ -152,13 +153,9 @@ export function AntreanPensiun() {
   async function unduhRekap() {
     setUnduh(true);
     try {
-      await apiDownload(
-        '/api/dasbor/pengajuan/ekspor',
-        `rekap-pensiun-${new Date().toISOString().slice(0, 10)}.csv`,
-        {
-          modul: 'pensiun'
-        }
-      );
+      await apiDownload('/api/dasbor/pengajuan/ekspor', `rekap-pensiun-${hariIni()}.csv`, {
+        modul: 'pensiun'
+      });
     } catch (e) {
       toast.error('Gagal mengunduh rekap', { description: pesanGalat(e) });
     } finally {

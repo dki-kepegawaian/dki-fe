@@ -18,7 +18,7 @@ import {
   TrTable
 } from '@/components/teralur/ui';
 import { useMe } from '@/features/auth/api/queries';
-import { tgl } from '@/lib/format';
+import { tgl, tglJam } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { tugasQuery } from '../api/queries';
 import type { TugasItem, TugasKategori } from '../api/types';
@@ -86,6 +86,7 @@ export function TugasView() {
         </div>
       )
     },
+    { key: 'dibuat', header: 'Dibuat', width: 170, cell: (r) => tglJam(r.dibuat) },
     {
       key: 'tenggat',
       header: 'Tenggat',

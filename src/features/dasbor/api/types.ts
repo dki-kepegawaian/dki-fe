@@ -19,6 +19,7 @@ export interface TugasItem {
   tenggat: string;
   /** Negatif = terlewat. */
   sisa_hari: number;
+  dibuat: string;
   /** "/<modul>/<id>" */
   tautan: string;
 }

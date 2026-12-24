@@ -14,7 +14,7 @@ import {
   verifikasiPensiun
 } from '../support/pensiun';
 import { notifikasi } from '../support/cuti';
-import { bulanTahun } from '../../src/lib/format';
+import { bulanTahun, tglJam } from '../../src/lib/format';
 import { expect, test } from '../support/test';
 
 const POST_BERKAS = /\/api\/pensiun\/berkas$/;
@@ -678,6 +678,45 @@ test.describe('Pensiun', () => {
       await m.tombol('Kembali ke data guru').click();
       await m.lanjut.click();
       await expect(m.page.getByText('10 dari 14 berkas')).toBeVisible();
+    }
+  );
+
+  test(
+    'PENSIUN-POS-20 kartu tahap menyaring daftar pengajuan sekolah',
+    { tag: '@regression' },
+    async ({ api, masuk }) => {
+      test.slow();
+      const baru = await ajukanPensiun(api, (await guruPensiun(api)).id);
+      const valid = await ajukanPensiun(api, (await guruPensiun(api)).id);
+      await verifikasiPensiun(api, valid.id);
+      const m = new HalamanPensiun(await masuk('operator'));
+      await m.buka('/dashboard/pensiun', 'Status pensiun sekolah');
+      await expect(m.baris(baru.nomor)).toContainText(tglJam(baru.created_at));
+      await expect(m.baris(valid.nomor)).toBeVisible();
+
+      await m.tombol(/^Terverifikasi/).click();
+      await expect(m.baris(valid.nomor)).toBeVisible();
+      await expect(m.baris(baru.nomor)).toHaveCount(0);
+      await m.tombol(/^Diajukan/).click();
+      await expect(m.baris(baru.nomor)).toBeVisible();
+      await expect(m.baris(valid.nomor)).toHaveCount(0);
+      await m.tombol(/^Diajukan/).click();
+      await expect(m.baris(valid.nomor)).toBeVisible();
+    }
+  );
+
+  test(
+    'PENSIUN-POS-21 tombol hapus mengosongkan NIP guru',
+    { tag: '@regression' },
+    async ({ api, masuk }) => {
+      const m = new HalamanPensiun(await masuk('operator'));
+      await m.bukaAjukan();
+      await expect(m.tombol('Hapus isian')).toHaveCount(0);
+      await m.pilihGuru(await guruPensiun(api));
+      await m.tombol('Hapus isian').click();
+      await expect(m.nip()).toHaveValue('');
+      await expect(m.nip()).toBeFocused();
+      await expect(m.page.getByText('Data ditemukan')).toHaveCount(0);
     }
   );
 

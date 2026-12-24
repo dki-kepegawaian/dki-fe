@@ -197,6 +197,7 @@ export function SaranInput<T>({
 }) {
   const [buka, setBuka] = React.useState(false);
   const q = value.trim().toLowerCase();
+  const bisaHapus = !!value && !props.disabled && !props.readOnly;
   const saran = saringServer
     ? items
     : items.filter((i) => kunci(i).toLowerCase().includes(q) && kunci(i) !== value);
@@ -220,11 +221,20 @@ export function SaranInput<T>({
         )}
         <Autocomplete.Input
           autoComplete='off'
-          className={cn(controlCls(invalid), cari && 'pl-10', className)}
+          className={cn(controlCls(invalid), cari && 'pl-10', bisaHapus && 'pr-10', className)}
           {...props}
         />
-        {memuat && (
+        {memuat ? (
           <Lu.LoaderCircle className='text-ink-3 absolute top-1/2 right-4 size-4 -translate-y-1/2 animate-spin' />
+        ) : (
+          bisaHapus && (
+            <Autocomplete.Clear
+              aria-label='Hapus isian'
+              className='text-ink-3 hover:text-ink hover:bg-sunken absolute top-1/2 right-2 flex size-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full'
+            >
+              <Lu.X className='size-4' />
+            </Autocomplete.Clear>
+          )
         )}
       </div>
       <ComboboxContent className={cn(panelCls, 'w-(--anchor-width) min-w-(--anchor-width)')}>

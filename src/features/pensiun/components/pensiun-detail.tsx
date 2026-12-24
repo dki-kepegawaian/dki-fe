@@ -25,7 +25,7 @@ import {
 } from '@/components/teralur/ui';
 import { useMe } from '@/features/auth/api/queries';
 import { AlasanDialog } from '@/features/kenaikan-pangkat/components/alasan-dialog';
-import { tgl, tglJam, tglPanjang } from '@/lib/format';
+import { tglJam, tglPanjang } from '@/lib/format';
 import { statusDef } from '@/lib/status';
 import { pensiunDetailQuery, pensiunKeys } from '../api/queries';
 import { batalkanPensiun } from '../api/service';
@@ -265,7 +265,7 @@ function DetailBaca({ p, operator }: { p: Pensiun; operator: boolean }) {
                 { label: 'Status pernikahan', value: STATUS_NIKAH[p.status_nikah] },
                 { label: 'TMT pensiun', value: tmtLabel(p, true) },
                 { label: 'Masa kerja', value: masaKerjaLabel(p.masa_kerja) },
-                { label: 'Diajukan', value: tgl(p.created_at) }
+                { label: 'Diajukan', value: tglJam(p.created_at) }
               ]}
             />
             <ProgressPanel
