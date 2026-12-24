@@ -47,6 +47,23 @@ test.describe('Notifikasi', () => {
     }
   );
 
+  test(
+    'NOTIF-POS-03 notifikasi baru muncul tanpa memuat ulang dan bisa dibuka',
+    { tag: '@regression' },
+    async ({ api, masuk }) => {
+      const staf = await buatStaf(api, JS);
+      const op = await buatOperator(api, JS);
+      const n = new HalamanNotifikasi(await masuk(staf.sesi));
+      const muat = n.page.waitForResponse(/\/api\/notifikasi\?/);
+      await n.buka('/dashboard/dapodik');
+      await muat;
+      const dua = [await buatTiket(api, op.sesi), await buatTiket(api, op.sesi)];
+      for (const t of dua) await expect(n.toast(t.nomor)).toBeVisible({ timeout: 12_000 });
+      await n.toast(dua[1].nomor).getByRole('button', { name: 'Buka' }).click();
+      await expect(n.judul(`Tinjau tiket ${dua[1].nomor}`)).toBeVisible();
+    }
+  );
+
   test('NOTIF-POS-02 tandai semua dibaca', { tag: '@regression' }, async ({ api, masuk }) => {
     const staf = await buatStaf(api, JS);
     const op = await buatOperator(api, JS);

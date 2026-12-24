@@ -37,7 +37,7 @@ export function hariKerja(n: number, dari = tanggal()): string {
   const d = new Date(`${dari}T00:00:00Z`);
   const libur = () =>
     d.getUTCDay() === 0 || d.getUTCDay() === 6 || LIBUR.has(d.toISOString().slice(0, 10));
-  while (libur()) d.setUTCDate(d.getUTCDate() + 1);
+  while (n === 0 && libur()) d.setUTCDate(d.getUTCDate() + 1);
   for (let i = 0; i < n; i++) {
     do d.setUTCDate(d.getUTCDate() + 1);
     while (libur());

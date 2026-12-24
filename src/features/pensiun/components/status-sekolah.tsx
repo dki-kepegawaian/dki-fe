@@ -249,22 +249,25 @@ export function StatusSekolah() {
     {
       key: 'aksi',
       header: 'Aksi',
-      width: 110,
+      width: 170,
       align: 'right',
       cell: (p) =>
         p.status === 'perlu_perbaikan' ? (
           <RowLink href={`/dashboard/pensiun/${p.id}/berkas`}>Perbaiki</RowLink>
         ) : p.status === 'selesai' ? (
-          <RowLink
-            onClick={() =>
-              qc
-                .fetchQuery(pensiunDetailQuery(p.id))
-                .then((d) => d.sk && unduhSk(d.sk))
-                .catch((e) => toast.error('Gagal mengunduh SK', { description: pesanGalat(e) }))
-            }
-          >
-            Unduh SK
-          </RowLink>
+          <div className='flex items-center justify-end gap-3'>
+            <RowLink
+              onClick={() =>
+                qc
+                  .fetchQuery(pensiunDetailQuery(p.id))
+                  .then((d) => d.sk && unduhSk(d.sk))
+                  .catch((e) => toast.error('Gagal mengunduh SK', { description: pesanGalat(e) }))
+              }
+            >
+              Unduh SK
+            </RowLink>
+            <RowLink href={`/dashboard/pensiun/${p.id}`}>Buka</RowLink>
+          </div>
         ) : (
           <RowLink href={`/dashboard/pensiun/${p.id}`}>Buka</RowLink>
         )

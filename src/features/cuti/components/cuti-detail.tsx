@@ -47,6 +47,7 @@ import {
   cekBerkas,
   pesanGalat
 } from './shared';
+import { RiwayatPengajuan } from './riwayat-pengajuan';
 import { TerimaSuratFisik } from './terima-surat-fisik';
 
 export function CutiDetail({ id }: { id: string }) {
@@ -247,28 +248,7 @@ function DetailBaca({ cuti: c, operator, staf }: { cuti: Cuti; operator: boolean
               )}
             </Panel>
 
-            {c.riwayat && c.riwayat.length > 0 && (
-              <Panel className='flex flex-col gap-4'>
-                <PanelTitle>Riwayat</PanelTitle>
-                <ol className='flex flex-col'>
-                  {[...c.riwayat].reverse().map((h, i) => (
-                    <li
-                      key={i}
-                      className='border-line flex items-start gap-3 border-t py-3 first:border-t-0 first:pt-0'
-                    >
-                      <StatusBadge modul='cuti' status={h.ke_status} />
-                      <div className='flex min-w-0 flex-1 flex-col gap-0.5 leading-[1.4]'>
-                        <p className='text-ink-2 text-xs'>
-                          {tglJam(h.created_at)}
-                          {h.oleh_nama ? ` · ${h.oleh_nama}` : ''}
-                        </p>
-                        {h.catatan && <p className='text-ink text-[13px]'>{h.catatan}</p>}
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              </Panel>
-            )}
+            <RiwayatPengajuan cuti={c} operator={operator} />
           </>
         }
         aside={

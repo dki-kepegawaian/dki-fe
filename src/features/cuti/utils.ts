@@ -1,7 +1,7 @@
 import type { ProgressStep } from '@/components/teralur/ui';
 import { rentang, tglPanjang } from '@/lib/format';
 import { besok, hitungHariKerja, isoLokal } from '@/lib/hari-kerja';
-import type { Cuti, JenisCuti, StatusCuti } from './api/types';
+import type { Cuti, JenisCuti, RiwayatCuti, StatusCuti } from './api/types';
 
 export const JENIS_CUTI: { value: JenisCuti; label: string }[] = [
   { value: 'tahunan', label: 'Cuti tahunan' },
@@ -52,7 +52,7 @@ export function progresCuti(status: StatusCuti, staf: boolean): ProgressStep[] {
       { label: 'Diajukan sekolah', state: 'done' },
       { label: 'Dibatalkan sekolah', state: 'done' }
     ];
-  const anda = staf ? 'Anda' : undefined;
+  const anda = staf ? 'Anda' : 'Menunggu Sudin';
   const selesai = status === 'disetujui' || status === 'ditolak';
   const pos = selesai ? 4 : status === 'perlu_perbaikan' ? 1 : URUTAN.indexOf(status) + 1;
   const st = (i: number): ProgressStep['state'] =>
@@ -62,12 +62,12 @@ export function progresCuti(status: StatusCuti, staf: boolean): ProgressStep[] {
     {
       label:
         status === 'perlu_perbaikan' ? 'Perbaikan berkas oleh sekolah' : 'Periksa berkas digital',
-      note: pos === 1 ? (status === 'perlu_perbaikan' ? 'Sekolah' : anda) : undefined,
+      note: pos === 1 ? (status === 'perlu_perbaikan' ? 'Menunggu sekolah' : anda) : undefined,
       state: st(1)
     },
     {
       label: 'Terima surat fisik & nota dinas',
-      note: pos === 2 ? anda : undefined,
+      note: pos === 2 ? (staf ? 'Anda' : 'Menunggu sekolah mengantar surat') : undefined,
       state: st(2)
     },
     {
@@ -81,6 +81,69 @@ export function progresCuti(status: StatusCuti, staf: boolean): ProgressStep[] {
       state: selesai ? 'done' : pos === 3 ? 'current' : 'todo'
     }
   ];
+}
+
+/** Siapa yang sedang ditunggu dan apa langkahnya; tanpa `pihak` berarti pengajuan sudah berakhir. */
+export const POSISI_CUTI: Record<
+  StatusCuti,
+  { pihak?: 'Sekolah' | 'Sudin'; judul: string; langkah: string }
+> = {
+  diajukan: {
+    pihak: 'Sudin',
+    judul: 'Sudin memeriksa berkas digital',
+    langkah:
+      'Sekolah menyiapkan surat permohonan asli dan nota dinas kecamatan untuk diantar ke Sudin.'
+  },
+  perlu_perbaikan: {
+    pihak: 'Sekolah',
+    judul: 'Sekolah memperbaiki pengajuan',
+    langkah: 'Penuhi catatan Sudin, lalu kirim ulang. Setelah itu Sudin memeriksa kembali.'
+  },
+  menunggu_surat_fisik: {
+    pihak: 'Sekolah',
+    judul: 'Sekolah mengantar surat fisik',
+    langkah:
+      'Antar surat permohonan asli dan nota dinas kecamatan ke Sudin dalam 3 hari kerja. Setelah diterima, Sudin meneruskannya ke pejabat.'
+  },
+  diproses_sudin: {
+    pihak: 'Sudin',
+    judul: 'Sudin meminta tanda tangan pejabat dan mencatat keputusan',
+    langkah: 'Sekolah tidak perlu melakukan apa-apa. Notifikasi dikirim begitu ada keputusan.'
+  },
+  disetujui: {
+    judul: 'Pengajuan selesai',
+    langkah: 'Tidak ada yang perlu dilakukan. Surat izin ada di bagian Keputusan pejabat.'
+  },
+  ditolak: {
+    judul: 'Pengajuan selesai',
+    langkah: 'Alasannya ada di bagian Keputusan pejabat. Bila masih perlu, buat pengajuan baru.'
+  },
+  dibatalkan: {
+    judul: 'Pengajuan dihentikan',
+    langkah: 'Tidak ada yang perlu dilakukan. Bila masih perlu, buat pengajuan baru.'
+  }
+};
+
+/** Kejadian di riwayat sebagai kalimat: siapa melakukan apa. */
+export function kejadianCuti(h: Pick<RiwayatCuti, 'dari_status' | 'ke_status'>): string {
+  switch (h.ke_status as StatusCuti) {
+    case 'diajukan':
+      return h.dari_status ? 'Sekolah mengirim ulang pengajuan' : 'Sekolah mengajukan cuti';
+    case 'perlu_perbaikan':
+      return h.dari_status === 'menunggu_surat_fisik'
+        ? 'Sudin mengembalikan pengajuan ke sekolah'
+        : 'Sudin meminta perbaikan berkas';
+    case 'menunggu_surat_fisik':
+      return 'Sudin menyatakan berkas digital lengkap';
+    case 'diproses_sudin':
+      return 'Sudin menerima surat fisik dan nota dinas';
+    case 'disetujui':
+      return 'Cuti disetujui pejabat';
+    case 'ditolak':
+      return 'Cuti ditolak pejabat';
+    case 'dibatalkan':
+      return 'Sekolah membatalkan pengajuan';
+  }
 }
 
 export function namaGuru(c: Cuti) {

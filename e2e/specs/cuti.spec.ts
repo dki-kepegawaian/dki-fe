@@ -55,6 +55,12 @@ test.describe('Cuti', () => {
     const unduh = operator.page.waitForEvent('download');
     await baris.getByText('Unduh surat izin').click();
     expect((await unduh).suggestedFilename()).toBe('surat-izin.pdf');
+    await baris.getByRole('link', { name: 'Buka' }).click();
+    await expect(operator.judul('Pengajuan cuti')).toBeVisible();
+    await expect(operator.page.getByText('Pengajuan selesai')).toBeVisible();
+    await expect(
+      operator.page.getByText('Sudin menerima surat fisik dan nota dinas')
+    ).toBeVisible();
 
     const arsip = await api.ok('staf', 'GET', '/api/arsip', { query: { pendidik_id: guru.id } });
     expect(arsip.map((a: { nomor: string }) => a.nomor)).toContain(nomorSurat);
@@ -78,6 +84,33 @@ test.describe('Cuti', () => {
       await expect(m.judul('Pengajuan cuti terkirim')).toBeVisible();
       await expect(m.page.getByRole('main').getByText(/^CUT-\d{4}-\d{4,}$/)).toBeVisible();
       await expect(m.page.getByText('Diajukan', { exact: true })).toBeVisible();
+
+      // Cuti tahunan langsung mengurangi sisa; cuti sakit tidak.
+      const sakit = hariKerja(10, senin());
+      await ajukanCuti(api, guru.id, 'diajukan', { jenis: 'sakit', mulai: sakit, selesai: sakit });
+      await m.bukaAjukan();
+      await m.pilihGuru(guru);
+      await m.isiTanggal(m.mulai(), hariKerja(15, senin())); // sisa mengikuti tahun cuti
+      await expect(m.page.getByText('10 hari kerja')).toBeVisible();
+    }
+  );
+
+  test(
+    'CUTI-POS-24 status baru muncul di layar sekolah tanpa memuat ulang',
+    { tag: '@regression' },
+    async ({ api, masuk }) => {
+      const guru = await guruBaru(api);
+      const cuti = await ajukanCuti(api, guru.id);
+      const m = new HalamanCuti(await masuk('operator'));
+      const muat = m.page.waitForResponse(/\/api\/notifikasi\?/);
+      await m.bukaDetail(cuti.id, 'Pengajuan cuti');
+      await muat;
+      await expect(m.page.getByText('Sudin memeriksa berkas digital')).toBeVisible();
+      await expect(m.page.getByText('Sekarang menunggu Sudin')).toBeVisible();
+
+      await periksaCuti(api, cuti.id);
+      await expect(m.page.getByText('Giliran Anda')).toBeVisible({ timeout: 12_000 });
+      await expect(m.page.getByText('Sekolah mengantar surat fisik')).toBeVisible();
     }
   );
 

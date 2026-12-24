@@ -10,6 +10,8 @@ import { Lu } from '@/components/icons';
 import { type NavIcon, ROLE_LABEL, navFor } from '@/config/nav-config';
 import { useMe } from '@/features/auth/api/queries';
 import { logout } from '@/features/auth/api/service';
+import { notifikasiBelumDibacaQuery } from '@/features/notifikasi/api/queries';
+import { useNotifikasiBaru } from '@/features/notifikasi/use-notifikasi-baru';
 import { apiPage } from '@/lib/api';
 import { ErrorState } from './ui';
 import { getRole } from '@/features/auth/utils/session';
@@ -62,12 +64,7 @@ function useCounters(role: string | undefined) {
     enabled: role === 'staf_sudin' || role === 'admin',
     refetchInterval: 60_000
   });
-  const notif = useQuery({
-    queryKey: ['notifikasi', 'count'],
-    queryFn: () => apiPage('/api/notifikasi', { per_page: 1, belum_dibaca: 1 }),
-    enabled: !!role,
-    refetchInterval: 60_000
-  });
+  const notif = useQuery({ ...notifikasiBelumDibacaQuery(), enabled: !!role });
   const keputusan = useQuery({
     queryKey: ['shell', 'keputusan-count'],
     queryFn: () => apiPage('/api/disiplin', { per_page: 1, status: 'menunggu_keputusan' }),
@@ -76,7 +73,7 @@ function useCounters(role: string | undefined) {
   });
   return {
     tugas: tugas.data?.pagination.total ?? 0,
-    notifikasi: Number(notif.data?.belum_dibaca ?? notif.data?.pagination.total ?? 0),
+    notifikasi: notif.data?.belum_dibaca ?? 0,
     keputusan: keputusan.data?.pagination.total ?? 0
   };
 }
@@ -396,6 +393,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [crumb, setCrumb] = React.useState('Beranda');
   const [open, setOpen] = React.useState(false);
   const me = useMe();
+  useNotifikasiBaru(!!me.data);
   const setCrumbStable = React.useCallback((c: string) => setCrumb(c), []);
 
   return (

@@ -168,7 +168,10 @@ export function StatusCutiSekolah() {
         c.status === 'perlu_perbaikan' ? (
           <RowLink href={`/dashboard/cuti/${c.id}`}>Perbaiki</RowLink>
         ) : c.status === 'disetujui' ? (
-          <UnduhSuratIzin id={c.id} />
+          <div className='flex flex-wrap items-center justify-end gap-x-3'>
+            <UnduhSuratIzin id={c.id} />
+            <RowLink href={`/dashboard/cuti/${c.id}`}>Buka</RowLink>
+          </div>
         ) : (
           <RowLink href={`/dashboard/cuti/${c.id}`}>Buka</RowLink>
         )
