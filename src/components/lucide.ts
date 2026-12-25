@@ -52,6 +52,7 @@ export {
   Menu,
   Pencil,
   Phone,
+  Minus,
   Plus,
   RefreshCw,
   Save,

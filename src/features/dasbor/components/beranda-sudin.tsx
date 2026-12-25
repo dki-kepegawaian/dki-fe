@@ -62,7 +62,7 @@ const totalModul = (r: Ringkasan | undefined, kode: string) =>
 
 export function BerandaSudin() {
   const { data: me } = useMe();
-  const tugas = useQuery(tugasQuery({ per_page: 3 }));
+  const tugas = useQuery(tugasQuery({ per_page: 3, urut: 'tenggat' }));
   const surat = useQuery(tugasQuery({ modul: 'surat', kategori: 'menunggu_ttd', per_page: 1 }));
   const periode = useQuery(anjabPeriodeQuery());
   const bulan = useQueries({ queries: BULAN.map((b) => ringkasanQuery(b)) });
