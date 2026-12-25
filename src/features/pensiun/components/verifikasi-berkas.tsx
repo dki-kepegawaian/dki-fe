@@ -7,6 +7,7 @@ import * as React from 'react';
 import { toast } from 'sonner';
 import { Lu } from '@/components/icons';
 import { ConfirmDialog } from '@/components/teralur/confirm-dialog';
+import { PratinjauPdf } from '@/components/teralur/pratinjau-pdf';
 import { Badge, StatusBadge } from '@/components/teralur/status-badge';
 import {
   DetailLayout,
@@ -37,7 +38,7 @@ import {
 
 type Nilai = { valid: boolean | null; catatan: string };
 
-/** Pratinjau PDF berkas terpilih (blob dengan token, ditampilkan di iframe). */
+/** Pratinjau PDF berkas terpilih (blob dengan token). */
 function Pratinjau({ berkas, no }: { berkas?: Berkas; no: number }) {
   const dok = berkas?.dokumen;
   const blob = useQuery({
@@ -90,11 +91,7 @@ function Pratinjau({ berkas, no }: { berkas?: Berkas; no: number }) {
       </div>
       <div className='bg-sunken flex h-[420px] items-center justify-center overflow-hidden rounded-[12px] md:h-[520px]'>
         {src ? (
-          <iframe
-            title={berkas?.label ?? 'Pratinjau berkas'}
-            src={src}
-            className='size-full border-0'
-          />
+          <PratinjauPdf src={src} title={berkas?.label ?? 'Pratinjau berkas'} />
         ) : error ? (
           <p className='text-st-ditolak-fg px-6 text-center text-[13px]'>{error}</p>
         ) : (
@@ -122,7 +119,7 @@ function Toggle({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        'inline-flex cursor-pointer items-center gap-1.5 rounded-[8px] border px-2.5 py-1.5 text-xs leading-[1.4] font-medium whitespace-nowrap transition-colors',
+        'inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-[8px] border px-2.5 py-2.5 text-xs leading-[1.4] font-medium whitespace-nowrap transition-colors sm:py-1.5',
         !active && 'border-line bg-surface text-ink-2 hover:bg-sunken',
         active && tone === 'ok' && 'bg-st-selesai-bg text-st-selesai-fg border-transparent',
         active && tone === 'bad' && 'bg-st-ditolak-bg text-st-ditolak-fg border-transparent'
@@ -257,23 +254,25 @@ export function VerifikasiBerkas({ p }: { p: Pensiun }) {
                           <span className='text-ink min-w-0 flex-1 text-sm leading-[1.4] font-medium'>
                             {b.label}
                           </span>
-                          <Toggle
-                            active={n.valid === true}
-                            tone='ok'
-                            onClick={() => set(b.jenis, { valid: true })}
-                          >
-                            Valid
-                          </Toggle>
-                          <Toggle
-                            active={n.valid === false}
-                            tone='bad'
-                            onClick={() => {
-                              set(b.jenis, { valid: false });
-                              setPilih(b.jenis);
-                            }}
-                          >
-                            Tidak valid
-                          </Toggle>
+                          <div className='order-last grid w-full grid-cols-2 gap-2 sm:order-none sm:flex sm:w-auto sm:gap-3'>
+                            <Toggle
+                              active={n.valid === true}
+                              tone='ok'
+                              onClick={() => set(b.jenis, { valid: true })}
+                            >
+                              Valid
+                            </Toggle>
+                            <Toggle
+                              active={n.valid === false}
+                              tone='bad'
+                              onClick={() => {
+                                set(b.jenis, { valid: false });
+                                setPilih(b.jenis);
+                              }}
+                            >
+                              Tidak valid
+                            </Toggle>
+                          </div>
                           <button
                             type='button'
                             onClick={() => {
@@ -289,7 +288,7 @@ export function VerifikasiBerkas({ p }: { p: Pensiun }) {
                           </button>
                         </div>
                         {n.valid === false && (
-                          <div className='flex flex-col gap-1.5 pb-1 pl-8'>
+                          <div className='flex flex-col gap-1.5 pb-1 sm:pl-8'>
                             <FieldLabel required>Alasan tidak valid</FieldLabel>
                             <TrInput
                               value={n.catatan}

@@ -1,6 +1,6 @@
 'use client';
 
-// T1 Tugas Saya: tugas lintas modul, urut menurut tenggat terdekat.
+// T1 Tugas Saya: tugas lintas modul, pengajuan terbaru dulu.
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { parseAsInteger, parseAsString, useQueryStates } from 'nuqs';
@@ -121,7 +121,7 @@ export function TugasView() {
         title='Tugas Saya'
         description={
           q.data
-            ? `${semua ?? total} tugas lintas modul · urut menurut tenggat terdekat`
+            ? `${semua ?? total} tugas lintas modul · pengajuan terbaru di atas`
             : 'Memuat tugas…'
         }
       />

@@ -29,6 +29,8 @@ export interface TugasQuery {
   per_page?: number;
   kategori?: TugasKategori | '';
   modul?: string;
+  /** Bawaan server: pengajuan terbaru dulu. 'tenggat' = tenggat terdekat dulu. */
+  urut?: 'tenggat';
 }
 
 export type PengajuanKelompok =
