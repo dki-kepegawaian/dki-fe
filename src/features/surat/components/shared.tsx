@@ -4,6 +4,7 @@ import Link from 'next/link';
 import * as React from 'react';
 import { usePathname } from 'next/navigation';
 import { Lu } from '@/components/icons';
+import { PratinjauPdf } from '@/components/teralur/pratinjau-pdf';
 import type { ProgressStep } from '@/components/teralur/ui';
 import { cn } from '@/lib/utils';
 import type { Surat, SuratJenis } from '../api/types';
@@ -111,12 +112,12 @@ export function PdfFrame({
   return (
     <div
       className={cn(
-        'bg-sunken flex h-[680px] w-full items-center justify-center overflow-hidden rounded-[12px]',
+        'bg-sunken flex h-[480px] w-full md:h-[680px] items-center justify-center overflow-hidden rounded-[12px]',
         className
       )}
     >
       {url ? (
-        <iframe src={url} title={title} className='h-full w-full border-0' />
+        <PratinjauPdf src={url} title={title} />
       ) : loading ? (
         <div className='text-ink-2 flex items-center gap-2 text-sm'>
           <Lu.LoaderCircle className='size-4 animate-spin' />

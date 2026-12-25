@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import * as React from 'react';
 import { Lu } from '@/components/icons';
 import { Crumb } from '@/components/teralur/app-shell';
+import { PratinjauPdf } from '@/components/teralur/pratinjau-pdf';
 import { StatusBadge } from '@/components/teralur/status-badge';
 import {
   Callout,
@@ -192,7 +193,7 @@ function NilaiParameter({ p }: { p: Penilaian }) {
   );
 }
 
-/** Pratinjau PDF dokumen sistem (blob ber-token di iframe) + tombol unduh (KP3). */
+/** Pratinjau PDF dokumen sistem (blob ber-token) + tombol unduh (KP3). */
 function PratinjauDokumen({ p }: { p: Penilaian }) {
   const doc = p.dokumen_sistem!;
   const [src, setSrc] = React.useState<string | null>(null);
@@ -221,7 +222,7 @@ function PratinjauDokumen({ p }: { p: Penilaian }) {
       </div>
       <div className='bg-sunken flex h-[300px] items-center justify-center overflow-hidden rounded-[12px] sm:h-[420px]'>
         {src ? (
-          <iframe title={doc.nama_asli} src={src} className='h-full w-full' />
+          <PratinjauPdf src={src} title={doc.nama_asli} />
         ) : gagal ? (
           <p className='text-ink-2 text-[13px]'>
             Pratinjau tidak tersedia. Unduh dokumen untuk melihat.

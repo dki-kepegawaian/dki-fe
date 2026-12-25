@@ -66,7 +66,7 @@ function selisihHari(dari: string, ke: string) {
 
 export function BerandaSekolah() {
   const { data: me } = useMe();
-  const tugas = useQuery(tugasQuery({ kategori: 'perlu_tindakan', per_page: 5 }));
+  const tugas = useQuery(tugasQuery({ kategori: 'perlu_tindakan', per_page: 5, urut: 'tenggat' }));
   const berjalan = useQuery(pengajuanQuery({ per_page: 30 }));
   const periode = useQuery(anjabPeriodeQuery());
   const anjab = useQuery({

@@ -4,6 +4,7 @@ import * as React from 'react';
 import { Lu } from '@/components/icons';
 import { ConfirmDialog } from '@/components/teralur/confirm-dialog';
 import { Badge } from '@/components/teralur/status-badge';
+import { PratinjauPdf } from '@/components/teralur/pratinjau-pdf';
 import {
   Field,
   FilePicker,
@@ -167,7 +168,7 @@ export function LihatButton({
   );
 }
 
-/** Pratinjau berkas permohonan di dalam halaman (PDF lewat iframe, gambar lewat img). */
+/** Pratinjau berkas permohonan di dalam halaman (PDF lewat PratinjauPdf, gambar lewat img). */
 export function BerkasPreview({ url, mime }: { url: string; mime: string }) {
   const [src, setSrc] = React.useState<string | null>(null);
   const [gagal, setGagal] = React.useState(false);
@@ -199,7 +200,7 @@ export function BerkasPreview({ url, mime }: { url: string; mime: string }) {
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt='Pratinjau berkas' className='max-h-full max-w-full object-contain' />
       ) : (
-        <iframe src={src} title='Pratinjau berkas' className='size-full border-0' />
+        <PratinjauPdf src={src} title='Pratinjau berkas' />
       )}
     </div>
   );
