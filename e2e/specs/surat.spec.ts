@@ -270,7 +270,9 @@ test.describe('Generator Surat', () => {
       const k = await buatSurat(api);
       const s = new HalamanSurat(await masuk('staf'));
       await s.bukaSurat(k.id);
-      await expect(s.page.getByTitle(`Pratinjau ${JENIS_SURAT.aktif_mengajar[0]}`)).toBeVisible();
+      await expect(
+        s.page.getByRole('group', { name: `Pratinjau ${JENIS_SURAT.aktif_mengajar[0]}` })
+      ).toBeVisible();
       // Layar draf tidak punya tombol unduh sendiri; jalur unduh ada sesudah dokumen dibuat.
       await s.tombol('Simpan & buat dokumen').click();
       const unduhan = s.page.waitForEvent('download');
@@ -294,5 +296,73 @@ test.describe('Generator Surat', () => {
       if (langkah === 'draf') await s.tombol('Simpan & buat dokumen').click();
       await expect(s.lencana).toHaveText('Menunggu TTD');
     }
+  });
+
+  test(
+    'SURAT-POS-21 surat tugas untuk dua guru',
+    { tag: '@regression' },
+    async ({ api, masuk }) => {
+      const [satu, dua] = [await api.guru(NPSN.smpn45), await api.guru(NPSN.smpn45)];
+      const s = new HalamanSurat(await masuk('staf'));
+      await s.buka('/dashboard/surat', 'Pilih jenis surat');
+      await s.tautan(/^Surat tugas/).click();
+      await s.cariGuru(satu.nip);
+      await expect(s.ditemukan).toBeVisible();
+      await s.isian('Tambah guru lain').fill(dua.nip);
+      await expect(s.tombol(`Hapus ${dua.nama}`)).toBeVisible();
+      await s.isian('Perihal').fill('Pendampingan ANBK');
+      await s.tombol('Pratinjau surat').click();
+      await expect(s.judul('Pratinjau surat')).toBeVisible();
+      const id = new URL(s.page.url()).pathname.split('/').pop()!;
+      const teks = teksPdf(
+        await (await api.kirim('staf', 'GET', `/api/surat/${id}/pratinjau`)).body()
+      );
+      for (const g of [satu, dua]) expect(teks).toContain(g.nama);
+
+      await s.tombol('Simpan & buat dokumen').click();
+      await s.pilihPindai(pdf('ttd.pdf'));
+      await s.tombol('Unggah & tetapkan Final').click();
+      await s.konfirmasi('Ya, tetapkan Final');
+      await expect(s.lencana).toHaveText('Final');
+      for (const g of [satu, dua])
+        expect(
+          await api.ok('operator', 'GET', '/api/arsip', { query: { pendidik_id: g.id } })
+        ).toHaveLength(1);
+    }
+  );
+
+  test('SURAT-POS-22 staf menambah jenis surat', { tag: '@regression' }, async ({ api, masuk }) => {
+    const label = unik('Surat Undangan');
+    const s = new HalamanSurat(await masuk('staf'));
+    await s.buka('/dashboard/surat', 'Pilih jenis surat');
+    await s.tombol('Tambah jenis surat').click();
+    const d = s.dialog();
+    await s.isian('Nama jenis surat', d).fill(label);
+    await s.isian('Judul di dokumen', d).fill('SURAT UNDANGAN');
+    await s.isian('Kalimat pembuka', d).fill('Dengan ini mengundang:');
+    await s.isian('Kalimat penutup', d).fill('Demikian undangan ini.');
+    await s.tombol('Simpan jenis surat').click();
+    await expect(s.toast('Jenis surat tersimpan')).toBeVisible();
+    await expect(s.tautan(new RegExp(`^${label}`))).toBeVisible();
+
+    const jenis = (await api.ok('staf', 'GET', '/api/surat/jenis')).find(
+      (j: { label: string }) => j.label === label
+    );
+    const guru = await api.guru(NPSN.smpn45);
+    const surat = await api.ok('staf', 'POST', '/api/surat', {
+      json: isianSurat(guru.id, { jenis: jenis.kode })
+    });
+    const res = await api.kirim('staf', 'GET', `/api/surat/${surat.id}/pratinjau`);
+    expect(teksPdf(await res.body())).toContain('SURAT UNDANGAN');
+    // Jenis ini hanya untuk satu guru.
+    await api.gagal('staf', 400, 'POST', '/api/surat', {
+      json: isianSurat(guru.id, {
+        jenis: jenis.kode,
+        pendidik_lain: [(await api.guru(NPSN.smpn45)).id]
+      })
+    });
+    await api.ok('staf', 'PUT', `/api/surat/jenis/${jenis.kode}`, {
+      json: { ...jenis, aktif: false }
+    });
   });
 });

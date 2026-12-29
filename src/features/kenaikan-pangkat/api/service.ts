@@ -2,12 +2,12 @@ import { api, apiPage, toFormData } from '@/lib/api';
 import type {
   DaftarFilter,
   DokumenRingkas,
-  JenisBerkas,
   KenaikanPangkat,
   KirimBKDResponse,
   MemenuhiSyaratKP,
   PendidikData,
   PenilaianBerkas,
+  PengaturanKP,
   PerkiraanKP,
   RingkasanKP,
   SekolahData
@@ -26,7 +26,9 @@ export const getDaftarKP = (f: DaftarFilter) =>
   });
 
 export const getRingkasanKP = () => api<RingkasanKP>(`${P}/ringkasan`);
-export const getPersyaratanKP = () => api<JenisBerkas[]>(`${P}/persyaratan`);
+export const getPengaturanKP = () => api<PengaturanKP>(`${P}/pengaturan`);
+export const ubahPengaturanKP = (body: PengaturanKP) =>
+  api<PengaturanKP>(`${P}/pengaturan`, { method: 'PUT', body });
 export const getMemenuhiSyaratKP = () => api<MemenuhiSyaratKP[]>(`${P}/memenuhi-syarat`);
 export const getPerkiraanKP = (pendidikId: string) =>
   api<PerkiraanKP>(`${P}/perkiraan`, { query: { pendidik_id: pendidikId } });
@@ -35,11 +37,16 @@ export const getDetailKP = (id: string) => api<KenaikanPangkat>(`${P}/${id}`);
 export const unggahBerkasKP = (file: File) =>
   api<DokumenRingkas>(`${P}/berkas`, { method: 'POST', body: toFormData({ berkas: file }) });
 
-export const ajukanKP = (body: { pendidik_id: string; berkas: Record<string, string> }) =>
-  api<KenaikanPangkat>(P, { method: 'POST', body });
+export const ajukanKP = (body: {
+  pendidik_id: string;
+  berkas: Record<string, string>;
+  isian: Record<string, string>;
+}) => api<KenaikanPangkat>(P, { method: 'POST', body });
 
-export const perbaikiKP = (id: string, berkas: Record<string, string>) =>
-  api<KenaikanPangkat>(`${P}/${id}/perbaikan`, { method: 'POST', body: { berkas } });
+export const perbaikiKP = (
+  id: string,
+  body: { berkas: Record<string, string>; isian?: Record<string, string> }
+) => api<KenaikanPangkat>(`${P}/${id}/perbaikan`, { method: 'POST', body });
 
 export const batalkanKP = (id: string, alasan: string) =>
   api<KenaikanPangkat>(`${P}/${id}/batalkan`, { method: 'POST', body: { alasan } });

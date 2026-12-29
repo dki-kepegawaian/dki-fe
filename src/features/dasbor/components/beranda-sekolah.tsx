@@ -76,8 +76,7 @@ export function BerandaSekolah() {
 
   const nPerlu = tugas.data?.pagination.total ?? 0;
   const barisBerjalan = (berjalan.data?.data ?? [])
-    // Kasus disiplin terkunci PIN: tidak diketahui masih berjalan atau sudah selesai.
-    .filter((r) => !['selesai', 'perlu_perbaikan', 'terkunci'].includes(r.kelompok))
+    .filter((r) => !['selesai', 'perlu_perbaikan'].includes(r.kelompok))
     .slice(0, 5);
 
   const kolomTugas: Column<TugasItem>[] = [
@@ -89,11 +88,7 @@ export function BerandaSekolah() {
         <PersonCell
           large
           name={r.pegawai ?? r.sekolah}
-          sub={
-            r.modul === 'disiplin'
-              ? undefined
-              : `${r.nomor} · ${labelModul(r.modul, r.modul_label)}`
-          }
+          sub={`${r.nomor} · ${labelModul(r.modul, r.modul_label)}`}
         />
       )
     },
@@ -125,11 +120,7 @@ export function BerandaSekolah() {
         <PersonCell
           large
           name={r.pegawai ?? r.sekolah}
-          sub={
-            r.modul === 'disiplin'
-              ? undefined
-              : `${r.nomor} · ${labelModul(r.modul, r.modul_label)}`
-          }
+          sub={`${r.nomor} · ${labelModul(r.modul, r.modul_label)}`}
         />
       )
     },

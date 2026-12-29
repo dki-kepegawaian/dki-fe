@@ -1,16 +1,27 @@
 import { queryOptions } from '@tanstack/react-query';
-import { getPendidikSekolah, getRingkasan, getSekolah, getTiket, getTiketList } from './service';
+import {
+  getLayanan,
+  getPendidikSekolah,
+  getRingkasan,
+  getSekolah,
+  getTiket,
+  getTiketList
+} from './service';
 import type { DaftarFilter } from './types';
 
 export const dapodikKeys = {
   all: ['dapodik'] as const,
   list: (f: DaftarFilter) => [...dapodikKeys.all, 'list', f] as const,
+  layanan: () => [...dapodikKeys.all, 'layanan'] as const,
   ringkasan: () => [...dapodikKeys.all, 'ringkasan'] as const,
   detail: (id: string) => [...dapodikKeys.all, 'detail', id] as const
 };
 
 export const tiketListQuery = (f: DaftarFilter) =>
   queryOptions({ queryKey: dapodikKeys.list(f), queryFn: () => getTiketList(f) });
+
+export const layananQuery = () =>
+  queryOptions({ queryKey: dapodikKeys.layanan(), queryFn: getLayanan });
 
 export const ringkasanQuery = () =>
   queryOptions({ queryKey: dapodikKeys.ringkasan(), queryFn: getRingkasan });

@@ -1,11 +1,14 @@
 // Bentuk JSON persis dari dki-be/modules/dapodik/dto.
 
-export type DapodikJenis =
-  | 'revisi_akun_operator'
-  | 'autentikasi_ptk'
-  | 'kode_referral_yayasan'
-  | 'perbaikan_data_ptk'
-  | 'lainnya';
+/** Layanan yang diatur Sudin; yang nonaktif tidak bisa diajukan. */
+export interface Layanan {
+  kode: string;
+  label: string;
+  deskripsi: string;
+  aktif: boolean;
+}
+
+export type LayananPayload = Omit<Layanan, 'kode'>;
 
 export type DapodikStatus = 'baru' | 'perlu_info_tambahan' | 'selesai' | 'dibatalkan';
 
@@ -50,7 +53,8 @@ export interface Riwayat {
 export interface Tiket {
   id: string;
   nomor: string;
-  jenis: DapodikJenis;
+  jenis: string;
+  jenis_label: string;
   status: DapodikStatus;
   isian: Record<string, string>;
   uraian: string;
@@ -84,7 +88,7 @@ export interface DaftarFilter {
 }
 
 export interface AjukanPayload {
-  jenis: DapodikJenis;
+  jenis: string;
   uraian: string;
   pendidik_id?: string;
   isian: Record<string, string>;

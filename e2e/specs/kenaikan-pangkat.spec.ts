@@ -166,13 +166,13 @@ test.describe('Kenaikan Pangkat', () => {
     await expect(m.page.getByText('Data ditemukan · diisi otomatis')).toBeVisible();
     for (const k of KODE_KP.slice(0, 3)) await m.unggahKe(k);
     await m.tombol('Simpan draf').click();
-    await expect(m.toast('Draf tersimpan')).toContainText('3 dari 6 berkas');
+    await expect(m.toast('Draf tersimpan')).toContainText('3 dari 6 berkas wajib');
 
     m = new HalamanKP(await awal.context().newPage());
     await awal.close();
     await m.bukaAjukan();
     await expect(m.page.getByText(guru.nama)).toBeVisible();
-    await expect(m.page.getByText('3 dari 6 siap')).toBeVisible();
+    await expect(m.page.getByText('3 dari 6 berkas wajib siap')).toBeVisible();
     for (const k of KODE_KP.slice(0, 3)) await expect(m.slot(k)).toContainText(`${k}.pdf`);
   });
 
@@ -400,7 +400,7 @@ test.describe('Kenaikan Pangkat', () => {
       await masukB.masuk(b.email, b.password);
       await expect(m.page).toHaveURL(/\/dashboard$/);
       await m.bukaAjukan();
-      await expect(m.page.getByText(/dari 6 siap/)).toBeVisible();
+      await expect(m.page.getByText(/dari 6 berkas wajib siap/)).toBeVisible();
       await expect(m.nip).toHaveValue('');
     }
   );
@@ -565,7 +565,7 @@ test.describe('Kenaikan Pangkat', () => {
       await (await dialog).setFiles(pdf(`${kode}.pdf`));
       await expect(m.slot(kode)).toContainText(`${kode}.pdf`);
     }
-    await expect(m.page.getByText('6 dari 6 siap')).toBeVisible();
+    await expect(m.page.getByText('6 dari 6 berkas wajib siap')).toBeVisible();
   });
 
   test(
@@ -601,6 +601,50 @@ test.describe('Kenaikan Pangkat', () => {
       await expect(m.page.getByText('Tidak ada usulan yang cocok')).toBeVisible();
       await m.tombol('Hapus filter').click();
       await expect(m.page.getByLabel('Saring periode')).toContainText('Periode: semua');
+    }
+  );
+
+  test(
+    'KP-POS-30 staf mengatur syarat dan masa kerja',
+    { tag: '@regression' },
+    async ({ api, masuk }) => {
+      const PENGATURAN = '/api/kenaikan-pangkat/pengaturan';
+      const awal = await api.ok('staf', 'GET', PENGATURAN);
+      const label = unik('Nomor PAK');
+      const staf = new HalamanKP(await masuk('staf'));
+      try {
+        await staf.page.goto('/dashboard/kenaikan-pangkat');
+        await staf.tombol('Atur syarat').click();
+        await staf.tombol('Tambah persyaratan').click();
+        const n = awal.persyaratan.length + 1;
+        await staf.page.getByLabel(`Nama persyaratan ${n}`).fill(label);
+        await staf.pilih(staf.page.getByLabel(`Jenis isian ${n}`), 'Teks');
+        // Tidak wajib: test lain yang berjalan bersamaan tetap bisa mengajukan.
+        await staf.dialog().getByRole('checkbox', { name: 'Wajib' }).last().click();
+        await staf.tombol('Simpan syarat').click();
+        await expect(staf.toast('Syarat kenaikan pangkat tersimpan')).toBeVisible();
+
+        const guru = await guruKP(api);
+        const op = new HalamanKP(await masuk('operator'));
+        await op.bukaAjukan();
+        await op.cari(guru.nip);
+        await op.unggahSemua();
+        await op.isian(label).fill('PAK-123');
+        const dibuat = op.page.waitForResponse(
+          (r) => POST_KP.test(r.url()) && r.request().method() === 'POST'
+        );
+        await op.ajukan.click();
+        const { id } = (await (await dibuat).json()).data;
+        await staf.bukaDetail(id, 'Verifikasi berkas kenaikan pangkat');
+        await expect(staf.page.getByText('PAK-123')).toBeVisible();
+      } finally {
+        await api.ok('staf', 'PUT', PENGATURAN, { json: awal });
+      }
+      for (const json of [
+        { ...awal, tahun_di_golongan: 0 },
+        { ...awal, persyaratan: [] }
+      ])
+        await api.gagal('staf', 400, 'PUT', PENGATURAN, { json });
     }
   );
 });

@@ -7,9 +7,9 @@ import { Lu } from '@/components/icons';
 import { PratinjauPdf } from '@/components/teralur/pratinjau-pdf';
 import type { ProgressStep } from '@/components/teralur/ui';
 import { cn } from '@/lib/utils';
-import type { Surat, SuratJenis } from '../api/types';
+import type { Surat } from '../api/types';
 
-export const JENIS_ICON: Record<SuratJenis, typeof Lu.Files> = {
+export const JENIS_ICON: Record<string, typeof Lu.Files> = {
   tunjangan: Lu.Files,
   aktif_mengajar: Lu.BriefcaseBusiness,
   pengantar_kenaikan_pangkat: Lu.Send,
@@ -56,7 +56,11 @@ export function progresSurat(aktif: number, final = false): ProgressStep[] {
   ];
 }
 
-export const guruSub = (s: Pick<Surat, 'sekolah'>) => s.sekolah?.nama ?? '';
+/** "Ani", atau "Ani dan 2 lainnya" untuk surat dengan banyak guru. */
+export const namaGuru = (s: Pick<Surat, 'pendidik' | 'pendidik_lain'>) => {
+  const lain = s.pendidik_lain?.length ?? 0;
+  return `${s.pendidik?.nama ?? '—'}${lain ? ` dan ${lain} lainnya` : ''}`;
+};
 
 /** "Penata · III/c" */
 export const pangkatGol = (p?: { pangkat?: string; golongan?: string }) =>

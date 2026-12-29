@@ -25,6 +25,7 @@ import { batalkanKP, perbaikiKP } from '../api/service';
 import type { KenaikanPangkat } from '../api/types';
 import { AlasanDialog } from './alasan-dialog';
 import { BerkasUnggahRow, useSlotBerkas } from './berkas-unggah';
+import { cekIsian, type Isian, IsianSyaratFields } from './isian-syarat';
 import {
   gabung,
   golPanah,
@@ -63,13 +64,18 @@ function PerbaikanForm({ data }: { data: KenaikanPangkat }) {
   const { slots, unggah } = useSlotBerkas();
   const siap = tv.filter((b) => slots[b.jenis]?.dokumen && !slots[b.jenis]?.gagal).length;
   const [tried, setTried] = React.useState(false);
+  const syarat = data.isian ?? [];
+  const [isian, setIsian] = React.useState<Isian>(() =>
+    Object.fromEntries(syarat.map((s) => [s.kode, s.nilai]))
+  );
+  const galat = cekIsian(syarat, isian);
 
   const kirim = useMutation({
     mutationFn: () =>
-      perbaikiKP(
-        data.id,
-        Object.fromEntries(tv.map((b) => [b.jenis, slots[b.jenis]?.dokumen?.id ?? '']))
-      ),
+      perbaikiKP(data.id, {
+        berkas: Object.fromEntries(tv.map((b) => [b.jenis, slots[b.jenis]?.dokumen?.id ?? ''])),
+        isian: syarat.length ? isian : undefined
+      }),
     onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: kpKeys.all });
       toast.success('Perbaikan berkas terkirim', {
@@ -92,6 +98,9 @@ function PerbaikanForm({ data }: { data: KenaikanPangkat }) {
           onFile={(f) => unggah(b.jenis, f)}
         />
       ))}
+      {syarat.length > 0 && (
+        <IsianSyaratFields syarat={syarat} isian={isian} onChange={setIsian} errors={galat} />
+      )}
       <div className='flex flex-wrap items-center gap-3 pt-1'>
         <p
           className={
@@ -111,7 +120,7 @@ function PerbaikanForm({ data }: { data: KenaikanPangkat }) {
           disabled={tv.some((b) => slots[b.jenis]?.uploading)}
           onClick={() => {
             setTried(true);
-            if (siap === tv.length && tv.length > 0) kirim.mutate();
+            if (siap === tv.length && tv.length > 0 && !Object.keys(galat).length) kirim.mutate();
           }}
         >
           Kirim perbaikan

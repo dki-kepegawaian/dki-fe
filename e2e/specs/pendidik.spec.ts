@@ -342,4 +342,28 @@ test.describe('Data Pendidik', () => {
       await expect(p.isian('NIKKI', p.dialogUbah)).toBeVisible();
     }
   );
+
+  test('GURU-POS-30 tendik dan kepala sekolah', { tag: '@regression' }, async ({ api, masuk }) => {
+    const nama = unik('Tendik Layar');
+    const p = new HalamanPendidik(await masuk('staf'));
+    await p.bukaDaftar();
+    await p.bukaTambah();
+    const d = p.dialogTambah;
+    await p.isian('Nama lengkap', d).fill(nama);
+    await p.pilih(p.isian('Kategori', d), 'Tendik');
+    await p.isian('NIP', d).fill(nipUnik());
+    await p.pilih(p.isian('Status kepegawaian', d), 'PNS');
+    await p.pilih(p.isian('Sekolah', d), 'SMP Negeri 45 Jakarta · Kebon Jeruk');
+    await p.simpanBaru();
+    await expect(p.toast('Pendidik ditambahkan')).toBeVisible();
+    await p.cari.fill(nama);
+    await p.page.getByRole('tab', { name: /^Tendik/ }).click();
+    await expect(p.baris(nama)).toBeVisible();
+    await p.page.getByRole('tab', { name: /^Kepala Sekolah/ }).click();
+    await expect(p.baris(nama)).toHaveCount(0);
+
+    const kepala = await api.guru(NPSN.smpn45, { kategori: 'kepala_sekolah' });
+    const query = { kategori: 'kepala_sekolah', search: kepala.nip };
+    expect(await api.ok('staf', 'GET', '/api/pendidik', { query })).toHaveLength(1);
+  });
 });

@@ -7,43 +7,17 @@ import { FileRow, formatSize, TrButton, type ProgressStep } from '@/components/t
 import { ApiError, apiOpen } from '@/lib/api';
 import { nip } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import type { DapodikJenis, Lampiran, Tiket } from '../api/types';
+import type { Lampiran, Layanan, Tiket } from '../api/types';
 
-export const JENIS: { value: DapodikJenis; label: string; description: string; judul: string }[] = [
-  {
-    value: 'revisi_akun_operator',
-    label: 'Pergantian/revisi akun operator',
-    description: 'Ganti atau perbaiki akun operator.',
-    judul: 'Ajukan revisi akun operator'
-  },
-  {
-    value: 'autentikasi_ptk',
-    label: 'Autentikasi PTK/Admin Dapodik',
-    description: 'Reset autentikasi akun PTK/admin.',
-    judul: 'Ajukan autentikasi PTK/Admin Dapodik'
-  },
-  {
-    value: 'kode_referral_yayasan',
-    label: 'Kode referral operator yayasan',
-    description: 'Minta kode referral operator yayasan.',
-    judul: 'Ajukan kode referral operator yayasan'
-  },
-  {
-    value: 'perbaikan_data_ptk',
-    label: 'Perbaikan data PTK',
-    description: 'Koreksi data PTK yang terkunci.',
-    judul: 'Ajukan perbaikan data PTK'
-  },
-  {
-    value: 'lainnya',
-    label: 'Lainnya',
-    description: 'Permintaan lain terkait Dapodik.',
-    judul: 'Ajukan layanan Dapodik lainnya'
-  }
-];
+/** Judul formulir layanan bawaan yang tidak cukup "Ajukan {nama layanan}". */
+const JUDUL: Record<string, string> = {
+  revisi_akun_operator: 'Ajukan revisi akun operator',
+  kode_referral_yayasan: 'Ajukan kode referral operator yayasan',
+  perbaikan_data_ptk: 'Ajukan perbaikan data PTK',
+  lainnya: 'Ajukan layanan Dapodik lainnya'
+};
 
-export const jenisLabel = (j: string) => JENIS.find((x) => x.value === j)?.label ?? j;
-export const isJenis = (j: string | null): j is DapodikJenis => JENIS.some((x) => x.value === j);
+export const judulLayanan = (l: Layanan) => JUDUL[l.kode] ?? `Ajukan ${l.label}`;
 
 /** Label alasan per jenis (DP2: "Alasan pergantian"). */
 export const uraianLabel = (j: string) =>

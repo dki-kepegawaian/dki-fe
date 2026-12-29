@@ -43,10 +43,19 @@ export function hariKerjaSejak(iso: string | null | undefined, libur?: string[])
 /** Tanggal hari ini (zona lokal) dalam format YYYY-MM-DD untuk <input type='date'>. */
 export const hariIniISO = () => isoLokal(new Date());
 
+/** Cuti sakit tidak butuh nota dinas kecamatan. */
+export const perluNotaDinas = (jenis: string) => jenis !== 'sakit';
+
+/** Hanya KKI dan PPPK paruh waktu yang mengajukan cuti lewat Teralur. */
+export const STATUS_BOLEH_CUTI = 'KKI,PPPK_PW';
+
 const URUTAN: StatusCuti[] = ['diajukan', 'menunggu_surat_fisik', 'diproses_sudin', 'disetujui'];
 
 /** Progres 5 langkah layar staf (C3/C5) dan detail. */
-export function progresCuti(status: StatusCuti, staf: boolean): ProgressStep[] {
+export function progresCuti(
+  { status, jenis }: Pick<Cuti, 'status' | 'jenis'>,
+  staf: boolean
+): ProgressStep[] {
   if (status === 'dibatalkan')
     return [
       { label: 'Diajukan sekolah', state: 'done' },
@@ -66,7 +75,7 @@ export function progresCuti(status: StatusCuti, staf: boolean): ProgressStep[] {
       state: st(1)
     },
     {
-      label: 'Terima surat fisik & nota dinas',
+      label: perluNotaDinas(jenis) ? 'Terima surat fisik & nota dinas' : 'Terima surat fisik',
       note: pos === 2 ? (staf ? 'Anda' : 'Menunggu sekolah mengantar surat') : undefined,
       state: st(2)
     },
@@ -84,7 +93,7 @@ export function progresCuti(status: StatusCuti, staf: boolean): ProgressStep[] {
 }
 
 /** Siapa yang sedang ditunggu dan apa langkahnya; tanpa `pihak` berarti pengajuan sudah berakhir. */
-export const POSISI_CUTI: Record<
+const POSISI_CUTI: Record<
   StatusCuti,
   { pihak?: 'Sekolah' | 'Sudin'; judul: string; langkah: string }
 > = {
@@ -124,8 +133,19 @@ export const POSISI_CUTI: Record<
   }
 };
 
+/** Posisi pengajuan; untuk cuti sakit tanpa menyebut nota dinas. */
+export function posisiCuti(c: Pick<Cuti, 'status' | 'jenis'>) {
+  const p = POSISI_CUTI[c.status];
+  return perluNotaDinas(c.jenis)
+    ? p
+    : { ...p, langkah: p.langkah.replace(' dan nota dinas kecamatan', '') };
+}
+
 /** Kejadian di riwayat sebagai kalimat: siapa melakukan apa. */
-export function kejadianCuti(h: Pick<RiwayatCuti, 'dari_status' | 'ke_status'>): string {
+export function kejadianCuti(
+  h: Pick<RiwayatCuti, 'dari_status' | 'ke_status'>,
+  jenis: string
+): string {
   switch (h.ke_status as StatusCuti) {
     case 'diajukan':
       return h.dari_status ? 'Sekolah mengirim ulang pengajuan' : 'Sekolah mengajukan cuti';
@@ -136,7 +156,9 @@ export function kejadianCuti(h: Pick<RiwayatCuti, 'dari_status' | 'ke_status'>):
     case 'menunggu_surat_fisik':
       return 'Sudin menyatakan berkas digital lengkap';
     case 'diproses_sudin':
-      return 'Sudin menerima surat fisik dan nota dinas';
+      return perluNotaDinas(jenis)
+        ? 'Sudin menerima surat fisik dan nota dinas'
+        : 'Sudin menerima surat fisik';
     case 'disetujui':
       return 'Cuti disetujui pejabat';
     case 'ditolak':

@@ -1,7 +1,21 @@
 import { api, apiBlob, apiDownload, apiPage, toFormData } from '@/lib/api';
-import type { JenisSurat, Surat, SuratBuatPayload, SuratFilter, SuratUbahPayload } from './types';
+import type {
+  JenisSurat,
+  JenisSuratPayload,
+  Surat,
+  SuratBuatPayload,
+  SuratFilter,
+  SuratUbahPayload
+} from './types';
 
 export const getJenisSurat = () => api<JenisSurat[]>('/api/surat/jenis');
+
+/** Tanpa kode = jenis surat baru. */
+export const simpanJenisSurat = (kode: string | undefined, body: JenisSuratPayload) =>
+  api<JenisSurat>(kode ? `/api/surat/jenis/${kode}` : '/api/surat/jenis', {
+    method: kode ? 'PUT' : 'POST',
+    body
+  });
 
 export const getSuratList = (f: SuratFilter) => apiPage<Surat>('/api/surat', { ...f });
 

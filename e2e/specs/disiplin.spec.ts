@@ -11,8 +11,6 @@ import {
 } from '../support/disiplin';
 import { expect, test } from '../support/test';
 
-const TERKUNCI = 'terlalu banyak percobaan PIN salah, coba lagi dalam 15 menit';
-
 const isoTanggal = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 const kronologiBaris = (n: number, panjang = 5) =>
   JSON.stringify(
@@ -23,31 +21,24 @@ test.describe('Sikap Disiplin', () => {
   test('DISIPLIN-POS-01 alur lengkap sampai ditutup', { tag: '@e2e' }, async ({ api, masuk }) => {
     test.setTimeout(150_000);
     const guru = await api.guru(NPSN.smpn45);
-    const operator = new HalamanDisiplin(await masuk('operator'));
     const staf = new HalamanDisiplin(await masuk('staf'));
     const pimpinan = new HalamanDisiplin(await masuk('pimpinan'));
 
-    await operator.bukaLaporkan();
-    await operator.pilihGuru(guru.nama);
-    await operator.pilih(
-      operator.isian('Jenis dugaan pelanggaran'),
-      'Ketidakhadiran tanpa keterangan'
-    );
-    await operator.isian('Uraian').fill('12 hari kerja tanpa keterangan.');
-    await operator.isiTanggal(operator.page.getByLabel('Tanggal kejadian 1'), tanggal(-10));
-    await operator.page.getByPlaceholder('Kejadian').fill('Tidak hadir');
-    await operator.unggahKotak('Bukti awal', pdf('rekap.pdf'));
-    await operator.centang(/Saya menyatakan laporan ini/).check();
-    await operator.tombol('Kirim laporan').click();
-    const dialog = operator.dialog('Simpan PIN akses status kasus');
-    const pin = await operator.bacaPin(dialog);
-    const nomor = (await dialog.getByText(/^DSP-/).innerText()).trim();
-    await operator.tombol('Saya sudah menyimpan PIN').click();
-    await expect(operator.baris(nomor)).toBeVisible();
-    const daftar = await api.ok('staf', 'GET', '/api/disiplin', { query: { search: nomor } });
-    const id = daftar[0].id as string;
+    await staf.bukaDaftar();
+    await staf.tautan('Laporkan dugaan pelanggaran').click();
+    await staf.pilihGuru(guru.nama);
+    await staf.pilih(staf.isian('Jenis dugaan pelanggaran'), 'Ketidakhadiran tanpa keterangan');
+    await staf.isian('Uraian').fill('12 hari kerja tanpa keterangan.');
+    await staf.isiTanggal(staf.page.getByLabel('Tanggal kejadian 1'), tanggal(-10));
+    await staf.page.getByPlaceholder('Kejadian').fill('Tidak hadir');
+    await staf.unggahKotak('Bukti awal', pdf('rekap.pdf'));
+    await staf.centang(/Saya menyatakan laporan ini/).check();
+    await staf.tombol('Kirim laporan').click();
+    await expect(staf.toast('Laporan terkirim')).toBeVisible();
+    await expect(staf.page).toHaveURL(/\/dashboard\/disiplin\/[0-9a-f-]{36}$/);
+    const id = staf.page.url().split('/').pop()!;
+    const { nomor } = await detail(api, id);
 
-    await staf.bukaKasus(id);
     await expect(staf.lencana).toHaveText('Registrasi');
     for (const kotak of await staf.page.getByRole('checkbox').all()) await kotak.check();
     await staf.radio('Layak diproses').click();
@@ -84,15 +75,8 @@ test.describe('Sikap Disiplin', () => {
     await staf.konfirmasi('Ya, catat keputusan');
     await expect(staf.lencana).toHaveText('Tindak Lanjut');
 
-    await operator.bukaKasus(id);
-    await operator.bukaPin(pin);
-    await operator.unggahKotak('Laporan pelaksanaan', pdf('laporan.pdf'));
-    await operator.isian('Catatan untuk Sudin').fill('Keputusan sudah disampaikan.');
-    await operator.tombol('Kirim laporan pelaksanaan').click();
-    await operator.konfirmasi('Ya, kirim laporan');
-    await expect(operator.page.getByText('Laporan pelaksanaan terkirim').first()).toBeVisible();
-
-    await staf.bukaKasus(id);
+    await staf.unggahKotak('Laporan pelaksanaan', pdf('laporan.pdf'));
+    await staf.isian('Catatan pelaksanaan').fill('Keputusan sudah disampaikan.');
     await staf.unggahKotak('Bukti penyampaian keputusan', pdf('tanda-terima.pdf'));
     await staf.isiTanggal(staf.isian('Tanggal diterima pegawai'), tanggal());
     await staf.centang(/Hukuman dicatat di I'DIS BKN/).check();
@@ -105,51 +89,7 @@ test.describe('Sikap Disiplin', () => {
   });
 
   test(
-    'DISIPLIN-POS-02 laporan baru memberi PIN satu kali',
-    { tag: '@sanity' },
-    async ({ api, masuk }) => {
-      const guru = await api.guru(NPSN.smpn45);
-      const d = new HalamanDisiplin(await masuk('operator'));
-      await d.bukaLaporkan();
-      await d.pilihGuru(guru.nama);
-      await d.pilih(d.isian('Jenis dugaan pelanggaran'), 'Tidak menaati ketentuan jam kerja');
-      await d.isian('Uraian').fill('Sering terlambat.');
-      await d.isiTanggal(d.page.getByLabel('Tanggal kejadian 1'), tanggal(-3));
-      await d.page.getByPlaceholder('Kejadian').fill('Terlambat');
-      await d.unggahKotak('Bukti awal', pdf('rekap.pdf'));
-      await d.centang(/Saya menyatakan laporan ini/).check();
-      await d.tombol('Kirim laporan').click();
-      const dialog = d.dialog('Simpan PIN akses status kasus');
-      const pin = await d.bacaPin(dialog);
-      const nomor = (await dialog.getByText(/^DSP-/).innerText()).trim();
-      await d.tombol('Saya sudah menyimpan PIN').click();
-
-      await expect(dialog).toBeHidden();
-      const baris = d.baris(nomor);
-      await expect(baris).toContainText('Terkunci');
-      await expect(baris).not.toContainText(guru.nama);
-      await expect(d.page.getByText(pin, { exact: true })).toHaveCount(0);
-    }
-  );
-
-  test(
-    'DISIPLIN-POS-03 buka status dengan PIN, terkunci lagi setelah dimuat ulang',
-    { tag: '@regression' },
-    async ({ api, masuk }) => {
-      const k = await kasus(api);
-      const d = new HalamanDisiplin(await masuk('operator'));
-      await d.bukaKasus(k.id);
-      await d.bukaPin(k.pin);
-      await expect(d.terbuka).toBeVisible();
-      await expect(d.lencana).toHaveText('Registrasi');
-      await d.page.reload();
-      await expect(d.isianPin).toBeVisible();
-      await expect(d.terbuka).toBeHidden();
-    }
-  );
-
-  test(
-    'DISIPLIN-POS-04 staf meminta kelengkapan, operator mengirim',
+    'DISIPLIN-POS-04 staf menandai perlu kelengkapan lalu melengkapinya',
     { tag: '@regression' },
     async ({ api, masuk }) => {
       const k = await kasus(api);
@@ -157,18 +97,16 @@ test.describe('Sikap Disiplin', () => {
       await staf.bukaKasus(k.id);
       await staf.radio('Perlu kelengkapan').click();
       await staf.isian('Daftar kekurangan').fill('1. Rekap presensi bertanda tangan.');
-      await staf.tombol('Minta kelengkapan ke sekolah').click();
+      await staf.tombol('Tandai perlu kelengkapan').click();
       await expect(staf.lencana).toHaveText('Perlu Kelengkapan');
       const sebelum = await detail(api, k.id);
 
-      const op = new HalamanDisiplin(await masuk('operator'));
-      await op.bukaKasus(k.id);
-      await op.bukaPin(k.pin);
-      await expect(op.page.getByText('1. Rekap presensi bertanda tangan.')).toBeVisible();
-      await op.unggahKotak('Dokumen yang diminta', pdf('rekap-ttd.pdf'));
-      await op.isian('Tanggapan').fill('Rekap terlampir.');
-      await op.tombol('Kirim ulang').click();
-      await expect(op.lencana).toHaveText('Registrasi');
+      await expect(staf.judul('Lengkapi laporan kasus')).toBeVisible();
+      await expect(staf.page.getByText('1. Rekap presensi bertanda tangan.')).toBeVisible();
+      await staf.unggahKotak('Dokumen kelengkapan', pdf('rekap-ttd.pdf'));
+      await staf.isian('Catatan').fill('Rekap terlampir.');
+      await staf.tombol('Simpan dan verifikasi ulang').click();
+      await expect(staf.lencana).toHaveText('Registrasi');
 
       const sesudah = await detail(api, k.id);
       expect(sesudah.status).toBe('registrasi');
@@ -217,64 +155,33 @@ test.describe('Sikap Disiplin', () => {
     }
   );
 
-  test('DISIPLIN-POS-07 reset PIN sekolah', { tag: '@regression' }, async ({ api, masuk }) => {
-    const k = await kasus(api, 'pemeriksaan');
-    const staf = new HalamanDisiplin(await masuk('staf'));
-    await staf.bukaKasus(k.id);
-    await staf.tombol('Reset PIN sekolah').click();
-    await staf.konfirmasi('Ya, buat PIN baru');
-    const baru = await staf.bacaPin(staf.dialog(`PIN baru kasus ${k.nomor}`));
-    // Peluang sama 1 per sejuta; bila sama, langkah PIN lama tidak bermakna.
-    expect(baru).not.toBe(k.pin);
-
-    const op = new HalamanDisiplin(await masuk('operator'));
-    await op.bukaKasus(k.id);
-    await op.bukaPin(k.pin);
-    await expect(op.page.getByText('PIN tidak sesuai')).toBeVisible();
-    await op.bukaPin(baru);
-    await expect(op.terbuka).toBeVisible();
-  });
-
-  test('DISIPLIN-NEG-01 PIN salah lima kali', { tag: '@regression' }, async ({ api, masuk }) => {
-    const k = await kasus(api);
-    const salah = k.pin === '000000' ? '111111' : '000000';
-    const d = new HalamanDisiplin(await masuk('operator'));
-    await d.bukaKasus(k.id);
-    for (let ke = 1; ke <= 5; ke++) {
-      const jawab = d.page.waitForResponse((r) => r.url().endsWith('/buka-status'));
-      await d.bukaPin(salah);
-      expect((await jawab).status()).toBe(403);
-      await expect(d.page.getByText(ke < 5 ? 'PIN tidak sesuai' : TERKUNCI)).toBeVisible();
-    }
-    const jawab = d.page.waitForResponse((r) => r.url().endsWith('/buka-status'));
-    await d.bukaPin(k.pin);
-    expect((await jawab).status()).toBe(403);
-    await expect(d.page.getByText(TERKUNCI)).toBeVisible();
-    await expect(d.terbuka).toBeHidden();
-  });
-
   test('DISIPLIN-NEG-02 operator meminta berkas kasus', { tag: '@api' }, async ({ api }) => {
     const k = await kasus(api, 'pemeriksaan');
     await pemeriksaan(api, k.id);
     const berkas = (await detail(api, k.id)).berkas as { id: string; url: string }[];
     expect(berkas.length).toBeGreaterThanOrEqual(3);
     for (const b of berkas) {
-      const pesan = await api.gagal('operator', 403, 'GET', b.url);
-      expect(pesan).toContain('berkas kasus disiplin hanya dapat diakses oleh Sudin');
+      await api.gagal('operator', 403, 'GET', b.url);
       // Jalur umum menyamarkan keberadaan dokumen: 404.
       await api.gagal('operator', 404, 'GET', `/api/dokumen/${b.id}`);
     }
   });
 
-  test('DISIPLIN-NEG-03 aksi operator tanpa PIN', { tag: '@api' }, async ({ api }) => {
-    const k = await kasus(api, 'perlu_kelengkapan');
-    const res = await api.kirim('operator', 'POST', `/api/disiplin/${k.id}/kelengkapan`, {
-      form: { tanggapan: 'Terlampir', berkas: pdf() }
-    });
-    if (!res.ok()) return; // PIN diminta
-    const { data } = await res.json();
-    expect({ uraian: data.uraian, pendidik: data.pendidik }).toEqual({});
-  });
+  test(
+    'DISIPLIN-NEG-03 operator tidak punya akses ke Sikap Disiplin',
+    { tag: '@regression' },
+    async ({ api, masuk }) => {
+      const k = await kasus(api);
+      await api.gagal('operator', 403, 'GET', '/api/disiplin');
+      await api.gagal('operator', 403, 'GET', `/api/disiplin/${k.id}`);
+      const d = new HalamanDisiplin(await masuk('operator'));
+      for (const path of ['', '/laporkan', `/${k.id}`]) {
+        await d.page.goto(`/dashboard/disiplin${path}`);
+        await expect(d.page.getByText('Tidak punya akses')).toBeVisible();
+        await expect(d.page.getByText(k.nomor)).toHaveCount(0);
+      }
+    }
+  );
 
   test(
     'DISIPLIN-NEG-04 layak diproses dengan daftar periksa belum lengkap',
@@ -359,23 +266,11 @@ test.describe('Sikap Disiplin', () => {
   );
 
   test(
-    'DISIPLIN-NEG-07 reset PIN saat Tindak Lanjut',
-    { tag: '@regression' },
-    async ({ api, masuk }) => {
-      const k = await kasus(api, 'tindak_lanjut');
-      const d = new HalamanDisiplin(await masuk('staf'));
-      await d.bukaKasus(k.id);
-      await expect(d.judul('Catat keputusan & tutup kasus')).toBeVisible();
-      await expect(d.tombol('Reset PIN sekolah')).toBeVisible();
-    }
-  );
-
-  test(
     'DISIPLIN-NEG-08 pegawai berstatus KKI dicegah sebelum mengisi formulir',
     { tag: '@regression' },
     async ({ api, masuk }) => {
       const guru = await api.guru(NPSN.smpn45, { status_kepegawaian: 'KKI' });
-      const d = new HalamanDisiplin(await masuk('operator'));
+      const d = new HalamanDisiplin(await masuk('staf'));
       await d.bukaLaporkan();
       const cari = d.page.waitForResponse((r) => r.url().includes('/api/pendidik?'));
       await d.cariGuru.fill(guru.nama);
@@ -393,7 +288,7 @@ test.describe('Sikap Disiplin', () => {
     { tag: '@regression' },
     async ({ api, masuk }) => {
       const k = await kasus(api, 'tindak_lanjut');
-      await api.ok('operator', 'POST', `/api/disiplin/${k.id}/laporan-pelaksanaan`, {
+      await api.ok('staf', 'POST', `/api/disiplin/${k.id}/laporan-pelaksanaan`, {
         form: { catatan: 'Sudah dijalankan.', berkas: pdf() }
       });
       await api.ok('staf', 'POST', `/api/disiplin/${k.id}/tindak-lanjut`, {
@@ -441,12 +336,12 @@ test.describe('Sikap Disiplin', () => {
     const guru = await api.guru(NPSN.smpn45);
     const kirim = (kronologi: string) => ({ form: isianLaporan(guru.id, { kronologi }) });
     for (const k of [kronologiBaris(1), kronologiBaris(30), kronologiBaris(1, 500)])
-      await api.ok('operator', 'POST', '/api/disiplin', kirim(k));
+      await api.ok('staf', 'POST', '/api/disiplin', kirim(k));
     expect(
-      await api.gagal('operator', 400, 'POST', '/api/disiplin', kirim(kronologiBaris(31)))
+      await api.gagal('staf', 400, 'POST', '/api/disiplin', kirim(kronologiBaris(31)))
     ).toContain('kronologi wajib berisi 1 sampai 30 baris');
     expect(
-      await api.gagal('operator', 400, 'POST', '/api/disiplin', kirim(kronologiBaris(1, 501)))
+      await api.gagal('staf', 400, 'POST', '/api/disiplin', kirim(kronologiBaris(1, 501)))
     ).toContain('maksimal 500 karakter');
   });
 
@@ -484,39 +379,6 @@ test.describe('Sikap Disiplin', () => {
     const h = (await detail(api, k.id)).hukuman;
     expect([h.masa_mulai, h.masa_selesai]).toEqual([mulai, selesai]);
   });
-
-  // Butuh jam server dimajukan 14 dan 15 menit; penguncian sendiri diuji di DISIPLIN-NEG-01.
-  test.fixme('DISIPLIN-BND-03 kunci PIN berakhir 15 menit', { tag: '@api' }, async () => {});
-
-  test(
-    'DISIPLIN-A11Y-01 dialog PIN dan status tersamar',
-    { tag: '@regression' },
-    async ({ api, masuk }) => {
-      const guru = await api.guru(NPSN.smpn45);
-      const d = new HalamanDisiplin(await masuk('operator'));
-      await d.page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-      await d.bukaLaporkan();
-      await d.pilihGuru(guru.nama);
-      await d.pilih(
-        d.isian('Jenis dugaan pelanggaran'),
-        'Pelanggaran kewajiban atau larangan lainnya'
-      );
-      await d.isian('Uraian').fill('Uji aksesibilitas.');
-      await d.isiTanggal(d.page.getByLabel('Tanggal kejadian 1'), tanggal(-1));
-      await d.page.getByPlaceholder('Kejadian').fill('Kejadian');
-      await d.unggahKotak('Bukti awal', pdf());
-      await d.centang(/Saya menyatakan laporan ini/).check();
-      await d.tombol('Kirim laporan').click();
-      const dialog = d.dialog('Simpan PIN akses status kasus');
-      const pin = await d.bacaPin(dialog);
-      await expect(dialog).toHaveAccessibleDescription(/diterima Sudin/);
-      await dialog.getByRole('button', { name: 'Salin PIN' }).click();
-      expect(await d.page.evaluate(() => navigator.clipboard.readText())).toBe(pin);
-      const nomor = (await dialog.getByText(/^DSP-/).innerText()).trim();
-      await d.tombol('Saya sudah menyimpan PIN').click();
-      await expect(d.baris(nomor).getByRole('cell').last()).toHaveAccessibleName(/terkunci/i);
-    }
-  );
 
   test(
     'DISIPLIN-POS-20 penanda sebelum dan sesudah tenggat',

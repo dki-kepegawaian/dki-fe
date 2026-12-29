@@ -57,7 +57,7 @@ function ReadOnly({ label, value }: { label: string; value?: string | null }) {
 }
 
 function ProfilStaf({ me }: { me: Me }) {
-  const wilayah = me.sudin_nama ?? (me.role === 'admin' ? 'Semua wilayah' : '—');
+  const wilayah = me.sudin_nama ?? (me.role === 'admin' ? 'Jakarta Barat' : '—');
   const unit =
     me.role === 'admin'
       ? 'Admin Sudin'
@@ -279,7 +279,8 @@ function ProfilSekolah({ me }: { me: Me }) {
                   {
                     label: 'Jumlah guru',
                     value: p ? `${p.jumlah_guru} guru${rincianGuru ? ` (${rincianGuru})` : ''}` : ''
-                  }
+                  },
+                  { label: 'Jumlah tendik', value: p ? `${p.jumlah_tendik} orang` : '' }
                 ]}
               />
             )}

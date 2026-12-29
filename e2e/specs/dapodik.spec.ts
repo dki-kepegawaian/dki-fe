@@ -345,4 +345,41 @@ test.describe('Layanan Dapodik', () => {
       await expect(d.page).toHaveURL(/layanan=autentikasi/);
     }
   );
+
+  test(
+    'DAPODIK-POS-21 staf menambah layanan baru untuk sekolah',
+    { tag: '@regression' },
+    async ({ api, masuk }) => {
+      const label = unik('Layanan Dinas');
+      const staf = new HalamanDapodik(await masuk('staf'));
+      await staf.bukaAntrean();
+      await staf.tombol('Kelola layanan').click();
+      await staf.tombol('Tambah layanan').click();
+      await staf.isian('Nama layanan', staf.dialog()).fill(label);
+      await staf.tombol('Simpan layanan').click();
+      await expect(staf.toast('Layanan tersimpan')).toBeVisible();
+      const semua = await api.ok('staf', 'GET', '/api/dapodik/layanan');
+      const { kode } = semua.find((l: { label: string }) => l.label === label);
+
+      const op = new HalamanDapodik(await masuk('operator'));
+      await op.bukaLayanan();
+      await op.radio(new RegExp(label)).click();
+      await op.tombol('Lanjut isi formulir').click();
+      await op.isian('Uraian permintaan').fill('Uji layanan baru');
+      await op.kirim.click();
+      await expect(op.toast('Tiket terkirim')).toBeVisible();
+      await expect(op.page.getByText(label).first()).toBeVisible();
+
+      // Layanan nonaktif hilang dari menu sekolah dan ditolak server.
+      await api.ok('staf', 'PUT', `/api/dapodik/layanan/${kode}`, {
+        json: { label, deskripsi: '', aktif: false }
+      });
+      await op.bukaLayanan();
+      await expect(op.radio(/^Lainnya/)).toBeVisible();
+      await expect(op.radio(new RegExp(label))).toHaveCount(0);
+      await api.gagal('operator', 400, 'POST', '/api/dapodik', {
+        form: { jenis: kode, uraian: 'x' }
+      });
+    }
+  );
 });

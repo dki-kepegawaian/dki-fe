@@ -23,7 +23,7 @@ import { ApiError } from '@/lib/api';
 import { nip, tgl, tglPanjang } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { pendidikDetailQuery, riwayatLayananQuery } from '../api/queries';
-import { type Pendidik, statusLabel } from '../api/types';
+import { KATEGORI_PENDIDIK, type Pendidik, statusLabel } from '../api/types';
 import { identitas, kelengkapan, maskNik, tampil } from '../utils';
 import { PendidikFormDialog } from './pendidik-form-dialog';
 
@@ -207,6 +207,7 @@ export function PendidikDetailView({ id }: { id: string }) {
             />
           </Kartu>
           <Kartu title='Kepegawaian'>
+            <Nilai label='Kategori' value={KATEGORI_PENDIDIK[p.kategori]} />
             <Nilai label='Status kepegawaian' value={statusLabel(p.status_kepegawaian)} />
             {tampil(p, 'golongan') && <Nilai label='Golongan' value={p.golongan} />}
             {tampil(p, 'pangkat') && <Nilai label='Pangkat' value={p.pangkat} />}

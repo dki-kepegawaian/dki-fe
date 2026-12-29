@@ -23,7 +23,7 @@ import { nip, tgl } from '@/lib/format';
 import {
   kpListQuery,
   kpMemenuhiSyaratQuery,
-  kpPersyaratanQuery,
+  kpPengaturanQuery,
   kpRingkasanQuery,
   sekolahQuery
 } from '../api/queries';
@@ -48,15 +48,15 @@ export function PersyaratanDialog({
   open: boolean;
   onOpenChange: (o: boolean) => void;
 }) {
-  const q = useQuery({ ...kpPersyaratanQuery(), enabled: open });
+  const q = useQuery({ ...kpPengaturanQuery(), enabled: open });
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className='bg-surface flex w-[480px] max-w-[calc(100%-2rem)] flex-col gap-4 rounded-[20px] p-7 sm:max-w-[480px]'>
         <DialogTitle className='text-ink text-lg leading-[1.3] font-semibold'>
-          Persyaratan berkas
+          Persyaratan kenaikan pangkat
         </DialogTitle>
         <DialogDescription className='text-ink-2 text-sm'>
-          Semua berkas wajib, format PDF, maks. 2 MB per berkas.
+          Berkas berformat PDF, maks. 2 MB per berkas.
         </DialogDescription>
         {q.isLoading ? (
           <Skeleton className='h-24 w-full rounded-[12px]' />
@@ -64,10 +64,11 @@ export function PersyaratanDialog({
           <ErrorState message={q.error.message} onRetry={() => q.refetch()} />
         ) : (
           <ol className='bg-sunken flex flex-col gap-2.5 rounded-[12px] p-4'>
-            {q.data?.map((j, i) => (
+            {q.data?.persyaratan.map((j, i) => (
               <li key={j.kode} className='text-ink flex gap-2.5 text-sm leading-[1.4]'>
                 <span className='text-ink-3 w-4 shrink-0'>{i + 1}.</span>
                 {j.label}
+                {!j.wajib && ' (opsional)'}
               </li>
             ))}
           </ol>
@@ -81,6 +82,8 @@ export function BerandaOperatorKP() {
   const me = useMe();
   const sekolah = useQuery(sekolahQuery(me.data?.sekolah_id ?? ''));
   const syarat = useQuery(kpMemenuhiSyaratQuery());
+  const pengaturan = useQuery(kpPengaturanQuery());
+  const tahun = pengaturan.data?.tahun_di_golongan ?? 4;
   const ringkasan = useQuery(kpRingkasanQuery());
   const berjalan = useQuery(kpListQuery({ status: BERJALAN, per_page: 5 }));
   const perbaikan = useQuery(kpListQuery({ status: 'perlu_perbaikan', per_page: 5 }));
@@ -188,14 +191,14 @@ export function BerandaOperatorKP() {
             Periode kenaikan pangkat {per}
           </h2>
           <p className='text-ink-2 max-w-[460px] text-sm leading-[1.5]'>
-            Guru yang sudah 4 tahun atau lebih di golongan sekarang dapat diusulkan.
+            Guru yang sudah {tahun} tahun atau lebih di golongan sekarang dapat diusulkan.
           </p>
           <button
             type='button'
             onClick={() => setPersyaratan(true)}
             className='text-action inline-flex w-fit cursor-pointer items-center gap-1.5 text-sm font-medium hover:underline'
           >
-            Lihat persyaratan berkas
+            Lihat persyaratan
             <Lu.ChevronRight className='size-4' />
           </button>
           <div className='flex flex-wrap gap-7 pt-1'>
@@ -231,7 +234,7 @@ export function BerandaOperatorKP() {
                   <EmptyState
                     icon={<Lu.UserCheck className='size-5' />}
                     title='Belum ada guru memenuhi syarat'
-                    description='Guru PNS dengan masa kerja golongan 4 tahun atau lebih akan muncul di sini. Pastikan TMT golongan di data guru sudah diisi.'
+                    description={`Guru PNS dengan masa kerja golongan ${tahun} tahun atau lebih akan muncul di sini. Pastikan TMT golongan di data guru sudah diisi.`}
                   />
                 }
               />

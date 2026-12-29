@@ -273,7 +273,7 @@ export function KeputusanScreen({ d }: { d: Disiplin }) {
         consequence={
           keputusan === 'kembalikan'
             ? 'Kasus kembali ke tahap pemeriksaan dan admin Sudin menyusun ulang rekomendasi.'
-            : 'Keputusan dicatat sebagai Sanksi Ditetapkan dan sekolah diberi tahu. Keputusan tidak dapat dibatalkan.'
+            : 'Keputusan dicatat sebagai Sanksi Ditetapkan dan staf Sudin diberi tahu. Keputusan tidak dapat dibatalkan.'
         }
         confirmLabel={keputusan === 'kembalikan' ? 'Ya, kembalikan' : 'Ya, tetapkan keputusan'}
         loading={m.isPending}

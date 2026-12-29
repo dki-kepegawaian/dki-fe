@@ -63,10 +63,10 @@ export async function kasus(
   { guru: ubahGuru = {}, rekomendasi = {} as Record<string, string> } = {}
 ) {
   const guru = await api.guru(NPSN.smpn45, ubahGuru);
-  const { id, nomor, pin } = await api.ok('operator', 'POST', '/api/disiplin', {
+  const { id, nomor } = await api.ok('staf', 'POST', '/api/disiplin', {
     form: isianLaporan(guru.id)
   });
-  const hasil = { guru, id: id as string, nomor: nomor as string, pin: pin as string };
+  const hasil = { guru, id: id as string, nomor: nomor as string };
   if (tahap === 'perlu_kelengkapan') {
     await verifikasi(api, id, 'perlu_kelengkapan', {
       bukti_memadai: false,

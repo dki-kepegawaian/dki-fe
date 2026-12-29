@@ -2,18 +2,23 @@
 
 export type SuratStatus = 'draf' | 'menunggu_ttd' | 'final' | 'dibatalkan';
 
-export type SuratJenis =
-  | 'tunjangan'
-  | 'aktif_mengajar'
-  | 'pengantar_kenaikan_pangkat'
-  | 'izin_cuti'
-  | 'pengantar_pensiun';
+/** Kode bawaan atau kode buatan Sudin. */
+export type SuratJenis = string;
 
 export interface JenisSurat {
   kode: SuratJenis;
   label: string;
   deskripsi: string;
+  /** Templatnya tetap, tidak bisa diubah dari aplikasi. */
+  bawaan: boolean;
+  judul: string;
+  pembuka: string;
+  penutup: string;
+  banyak_guru: boolean;
+  aktif: boolean;
 }
+
+export type JenisSuratPayload = Omit<JenisSurat, 'kode' | 'bawaan'>;
 
 export interface PendidikRingkas {
   id: string;
@@ -24,6 +29,7 @@ export interface PendidikRingkas {
   golongan: string;
   jabatan: string;
   jabatan_dapodik: string;
+  sekolah_nama?: string;
 }
 
 export interface SekolahRingkas {
@@ -61,6 +67,8 @@ export interface Surat {
   kop: string;
   penanda_tangan: string;
   pendidik?: PendidikRingkas;
+  /** Guru kedua dan seterusnya (jenis surat banyak_guru). */
+  pendidik_lain?: PendidikRingkas[];
   sekolah?: SekolahRingkas;
   dokumen?: DokumenRingkas;
   dokumen_ttd?: DokumenRingkas;
@@ -84,13 +92,14 @@ export interface SuratFilter {
 export interface SuratBuatPayload {
   jenis: SuratJenis;
   pendidik_id: string;
+  pendidik_lain?: string[];
   perihal: string;
   tanggal_surat: string;
   nomor?: string;
   keterangan?: string;
 }
 
-export type SuratUbahPayload = Omit<SuratBuatPayload, 'jenis' | 'pendidik_id'>;
+export type SuratUbahPayload = Omit<SuratBuatPayload, 'jenis' | 'pendidik_id' | 'pendidik_lain'>;
 
 /** Pendidik hasil pencarian (GET /api/pendidik). Hanya field yang dipakai layar S2. */
 export interface PendidikCari {

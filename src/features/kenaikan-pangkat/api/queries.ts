@@ -4,8 +4,8 @@ import {
   getDetailKP,
   getMemenuhiSyaratKP,
   getPendidik,
+  getPengaturanKP,
   getPerkiraanKP,
-  getPersyaratanKP,
   getRingkasanKP,
   getSekolah
 } from './service';
@@ -16,7 +16,7 @@ export const kpKeys = {
   list: (f: DaftarFilter) => [...kpKeys.all, 'list', f] as const,
   detail: (id: string) => [...kpKeys.all, 'detail', id] as const,
   ringkasan: () => [...kpKeys.all, 'ringkasan'] as const,
-  persyaratan: () => [...kpKeys.all, 'persyaratan'] as const,
+  pengaturan: () => [...kpKeys.all, 'pengaturan'] as const,
   memenuhiSyarat: () => [...kpKeys.all, 'memenuhi-syarat'] as const,
   perkiraan: (pendidikId: string) => [...kpKeys.all, 'perkiraan', pendidikId] as const
 };
@@ -30,12 +30,8 @@ export const kpDetailQuery = (id: string) =>
 export const kpRingkasanQuery = () =>
   queryOptions({ queryKey: kpKeys.ringkasan(), queryFn: getRingkasanKP });
 
-export const kpPersyaratanQuery = () =>
-  queryOptions({
-    queryKey: kpKeys.persyaratan(),
-    queryFn: getPersyaratanKP,
-    staleTime: 60 * 60 * 1000
-  });
+export const kpPengaturanQuery = () =>
+  queryOptions({ queryKey: kpKeys.pengaturan(), queryFn: getPengaturanKP });
 
 export const kpMemenuhiSyaratQuery = () =>
   queryOptions({ queryKey: kpKeys.memenuhiSyarat(), queryFn: getMemenuhiSyaratKP });

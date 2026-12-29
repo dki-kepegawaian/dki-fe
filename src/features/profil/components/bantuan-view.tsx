@@ -1,7 +1,7 @@
 'use client';
 
 // Bantuan & kontak Sudin (tanpa frame khusus; gaya kartu "Kontak Sudin" H5).
-// Operator: kontak Sudin sekolahnya. Staf/pimpinan: Sudin wilayahnya. Admin: semua Sudin.
+// Operator: kontak Sudin sekolahnya. Staf/pimpinan: Sudin wilayahnya. Admin: Sudin Jakarta Barat.
 // Staf Sudin dan admin bisa mengubah kontak lewat PUT /api/sudin/{id}/kontak.
 
 import { useQuery } from '@tanstack/react-query';
@@ -64,7 +64,8 @@ export function BantuanView() {
       ? [profil.data.sudin]
       : []
     : (sudins.data ?? []).filter(
-        (s) => me?.role === 'admin' || !me?.sudin_id || s.id === me.sudin_id
+        // Akun tanpa Sudin (admin) memakai Jakarta Barat, satu-satunya wilayah Teralur.
+        (s) => (me?.sudin_id ? s.id === me.sudin_id : s.kode === 'JB')
       );
 
   return (

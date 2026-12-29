@@ -35,7 +35,6 @@ import { batalkanTiket, lengkapiTiket, tinjauTiket } from '../api/service';
 import type { Tiket } from '../api/types';
 import {
   isianItems,
-  jenisLabel,
   LampiranList,
   LampiranSlot,
   progresTiket,
@@ -125,7 +124,7 @@ function ProsesTiket({ t, bisaTinjau }: { t: Tiket; bisaTinjau: boolean }) {
         back={{ href: '/dashboard/dapodik', label: 'Kembali ke antrean tiket' }}
         title={`${bisaTinjau && t.status === 'baru' ? 'Tinjau tiket' : 'Tiket'} ${t.nomor}`}
         badge={<StatusBadge modul='dapodik' status={t.status} />}
-        description={`${jenisLabel(t.jenis)} · ${t.sekolah?.nama ?? ''}`}
+        description={`${t.jenis_label} · ${t.sekolah?.nama ?? ''}`}
       />
       <DetailLayout
         main={
@@ -321,7 +320,7 @@ function Keputusan({ t }: { t: Tiket }) {
         onOpenChange={setConfirm}
         title='Tandai tiket selesai?'
         items={[
-          { label: 'Tiket', value: `${t.nomor} · ${jenisLabel(t.jenis)}` },
+          { label: 'Tiket', value: `${t.nomor} · ${t.jenis_label}` },
           { label: 'Sekolah', value: t.sekolah?.nama }
         ]}
         consequence='Catatan penyelesaian dikirim ke operator sekolah. Tiket yang sudah selesai tidak dapat dibuka lagi.'
@@ -377,7 +376,7 @@ function BatalkanTiket({ t }: { t: Tiket }) {
     onSuccess: (r) => {
       qc.invalidateQueries({ queryKey: dapodikKeys.all });
       setBuka(false);
-      toast.success('Tiket dibatalkan', { description: `${r.nomor} · ${jenisLabel(r.jenis)}` });
+      toast.success('Tiket dibatalkan', { description: `${r.nomor} · ${r.jenis_label}` });
     },
     onError: (e) =>
       toast.error('Tiket gagal dibatalkan', {
@@ -397,7 +396,7 @@ function BatalkanTiket({ t }: { t: Tiket }) {
         open={buka}
         onOpenChange={setBuka}
         title='Batalkan tiket ini?'
-        items={[{ label: 'Tiket', value: `${t.nomor} · ${jenisLabel(t.jenis)}` }]}
+        items={[{ label: 'Tiket', value: `${t.nomor} · ${t.jenis_label}` }]}
         label='Alasan pembatalan'
         placeholder='Mis. salah memilih jenis layanan'
         consequence='Tiket tidak bisa dilanjutkan lagi. Kirim tiket baru bila layanan masih diperlukan.'
@@ -423,7 +422,7 @@ function TiketCard({ t }: { t: Tiket }) {
     <Panel className='flex flex-col gap-4'>
       <div className='flex items-start gap-3'>
         <div className='flex min-w-0 flex-1 flex-col gap-0.5 leading-[1.4]'>
-          <h2 className='text-ink text-base font-semibold'>{jenisLabel(t.jenis)}</h2>
+          <h2 className='text-ink text-base font-semibold'>{t.jenis_label}</h2>
           <p className='text-ink-2 text-[13px]'>{sub}</p>
         </div>
         <StatusBadge modul='dapodik' status={t.status} />
@@ -497,7 +496,7 @@ function LengkapiForm({ t }: { t: Tiket }) {
     mutationFn: () => lengkapiTiket(t.id, balasan.trim(), file ? [file] : []),
     onSuccess: (r) => {
       qc.invalidateQueries({ queryKey: dapodikKeys.all });
-      toast.success('Kelengkapan terkirim', { description: `${r.nomor} · ${jenisLabel(r.jenis)}` });
+      toast.success('Kelengkapan terkirim', { description: `${r.nomor} · ${r.jenis_label}` });
     },
     onError: (e) =>
       toast.error('Kelengkapan gagal dikirim', {

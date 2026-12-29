@@ -9,6 +9,7 @@ import {
   buatStaf,
   buatTiket,
   cariBerhalaman,
+  guruCuti,
   kembalikanCuti,
   perbaikiCuti
 } from '../support/navigasi';
@@ -22,7 +23,7 @@ test.describe('Dasbor, Tugas & Rekap', () => {
     async ({ api, masuk }) => {
       const staf = await buatStaf(api, JS);
       const op = await buatOperator(api, JS);
-      const guru = await api.guru(JS, { nama: unik('Tugasan') });
+      const guru = await guruCuti(api, JS, { nama: unik('Tugasan') });
       const cuti = await buatCuti(api, op.sesi, guru.id);
       const d = new HalamanDasbor(await masuk(staf.sesi));
       await d.buka('/dashboard/tugas?modul=cuti', 'Tugas Saya');
@@ -38,7 +39,7 @@ test.describe('Dasbor, Tugas & Rekap', () => {
   test('DASH-POS-02 saring Daftar Pengajuan', { tag: '@regression' }, async ({ api, masuk }) => {
     const staf = await buatStaf(api, JS);
     const op = await buatOperator(api, JS);
-    const guru = await api.guru(JS);
+    const guru = await guruCuti(api, JS);
     const cuti = await buatCuti(api, op.sesi, guru.id);
     await buatTiket(api, op.sesi);
     const [milik] = await api.ok(staf.sesi, 'GET', '/api/dasbor/pengajuan', {
@@ -78,7 +79,7 @@ test.describe('Dasbor, Tugas & Rekap', () => {
   test('DASH-POS-03 unduh rekap pengajuan CSV', { tag: '@regression' }, async ({ api, masuk }) => {
     const staf = await buatStaf(api, JS);
     const op = await buatOperator(api, JS);
-    const cuti = await buatCuti(api, op.sesi, (await api.guru(JS)).id);
+    const cuti = await buatCuti(api, op.sesi, (await guruCuti(api, JS)).id);
     const tiket = await buatTiket(api, op.sesi);
     const d = new HalamanDasbor(await masuk(staf.sesi));
     await d.buka('/dashboard/pengajuan?modul=cuti', 'Daftar Pengajuan');
@@ -99,7 +100,7 @@ test.describe('Dasbor, Tugas & Rekap', () => {
     'DASH-POS-04 rekap pimpinan per bulan dan PDF',
     { tag: '@regression' },
     async ({ api, masuk }) => {
-      await buatCuti(api, 'operator', (await api.guru(NPSN.smpn45)).id);
+      await buatCuti(api, 'operator', (await guruCuti(api, NPSN.smpn45)).id);
       const d = new HalamanDasbor(await masuk('pimpinan'));
       await d.buka('/dashboard');
       await d.tautan('Rekap kepegawaian').first().click();
@@ -138,7 +139,7 @@ test.describe('Dasbor, Tugas & Rekap', () => {
     async ({ api, masuk }) => {
       const staf = await buatStaf(api, JS);
       const op = await buatOperator(api, JS);
-      const guru = await api.guru(JS, { nama: unik('Perbaikan') });
+      const guru = await guruCuti(api, JS, { nama: unik('Perbaikan') });
       const cuti = await buatCuti(api, op.sesi, guru.id);
       await kembalikanCuti(api, staf.sesi, cuti.id);
       try {
@@ -169,34 +170,28 @@ test.describe('Dasbor, Tugas & Rekap', () => {
     await expect(s.judul('Daftar Pengajuan')).toBeVisible();
   });
 
-  test('DASH-NEG-02 status disiplin tidak bocor ke operator', { tag: '@api' }, async ({ api }) => {
+  test('DASH-NEG-02 kasus disiplin tidak bocor ke operator', { tag: '@api' }, async ({ api }) => {
     const guru = await api.guru(NPSN.smpn45);
-    const kasus = await buatDisiplin(api, 'operator', guru.id);
-    const [asli] = await api.ok('staf', 'GET', '/api/dasbor/pengajuan', {
-      query: { search: kasus.nomor }
-    });
-    const [lihat] = await api.ok('operator', 'GET', '/api/dasbor/pengajuan', {
-      query: { search: kasus.nomor }
-    });
-    expect(lihat.pegawai ?? null).toBeNull();
-    expect.soft(lihat.status).not.toBe(asli.status);
+    const kasus = await buatDisiplin(api, guru.id);
+    const query = { search: kasus.nomor };
+    expect(await api.ok('staf', 'GET', '/api/dasbor/pengajuan', { query })).toHaveLength(1);
+    expect(await api.ok('operator', 'GET', '/api/dasbor/pengajuan', { query })).toEqual([]);
     const csv = await (
       await api.kirim('operator', 'GET', '/api/dasbor/pengajuan/ekspor', {
         query: { search: kasus.nomor }
       })
     ).text();
-    expect(csv).toContain(kasus.nomor);
-    expect.soft(csv).not.toContain(`,${asli.status},`);
+    expect(csv).not.toContain(kasus.nomor);
   });
 
   test(
     'DASH-NEG-03 riwayat layanan guru tidak membuka kasus disiplin',
     { tag: '@regression' },
     async ({ api, masuk }) => {
-      const guru = await api.guru(NPSN.smpn45);
+      const guru = await api.guru(NPSN.smpn45, { status_kepegawaian: 'PPPK_PW' });
       // Cuti sebagai penanda bahwa riwayat sudah termuat.
       await buatCuti(api, 'operator', guru.id);
-      await buatDisiplin(api, 'operator', guru.id);
+      await buatDisiplin(api, guru.id);
       for (const peran of ['operator', 'pimpinan'] as const) {
         const d = new HalamanDasbor(await masuk(peran));
         await d.buka(`/dashboard/pendidik/${guru.id}`, guru.nama);
@@ -246,7 +241,7 @@ test.describe('Dasbor, Tugas & Rekap', () => {
     test.skip(!['Thu', 'Fri'].includes(hari), 'butuh jam server: hanya berlaku Kamis atau Jumat');
     const staf = await buatStaf(api, JS);
     const op = await buatOperator(api, JS);
-    const guru = await api.guru(JS);
+    const guru = await guruCuti(api, JS);
     const cuti = await buatCuti(api, op.sesi, guru.id);
     const tugas: { id: string; tenggat: string }[] = await api.ok(
       staf.sesi,

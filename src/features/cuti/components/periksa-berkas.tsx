@@ -216,7 +216,7 @@ export function PeriksaBerkas({ cuti: c }: { cuti: Cuti }) {
         aside={
           <>
             <SummaryPanel items={[...ringkasanItems(c), { label: 'Alasan', value: c.alasan }]} />
-            <ProgressPanel steps={progresCuti(c.status, true)} />
+            <ProgressPanel steps={progresCuti(c, true)} />
           </>
         }
       />

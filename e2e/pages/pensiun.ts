@@ -58,7 +58,7 @@ export class HalamanPensiun extends Halaman {
   /** Baris penilaian staf untuk satu berkas. */
   penilaian(kode: KodePensiun): Locator {
     return this.page
-      .locator('div:has(> div > button[aria-pressed])')
+      .locator('div:has(> div > div > button[aria-pressed])')
       .filter({ has: this.page.getByText(LABEL_PENSIUN[kode], { exact: true }) });
   }
 

@@ -14,6 +14,7 @@ import {
   buatPensiun,
   buatStaf,
   buatTiket,
+  guruCuti,
   guruPw
 } from '../support/navigasi';
 import { expect, pelanggaranAxe, test } from '../support/test';
@@ -43,7 +44,6 @@ const MENU: Record<'staf' | 'admin' | 'operator' | 'pimpinan', string[]> = {
     'Cuti',
     'Pensiun',
     'Kenaikan Pangkat',
-    'Sikap Disiplin',
     'Analisis Jabatan',
     'Layanan Dapodik',
     'Kinerja P3K PW',
@@ -60,10 +60,10 @@ async function dataSekolah(api: Api) {
   const arsip = await buatArsip(api, 'operator', guru.id);
   return {
     guru,
-    cuti: await buatCuti(api, 'operator', guru.id),
+    cuti: await buatCuti(api, 'operator', pw.id),
     pensiun: await buatPensiun(api, 'operator', guru.id),
     kp: await buatKp(api, 'operator', guru.id),
-    disiplin: await buatDisiplin(api, 'operator', (await api.guru(NPSN.smpn45)).id),
+    disiplin: await buatDisiplin(api, (await api.guru(NPSN.smpn45)).id),
     dapodik: await buatTiket(api, 'operator', 'revisi_akun_operator'),
     kinerja: await buatKinerja(api, 'operator', pw.id),
     arsip
@@ -121,7 +121,7 @@ test.describe('Kerangka & Hak Akses', () => {
 
   test('NAV-POS-02 cari cepat dari bilah atas', { tag: '@regression' }, async ({ api, masuk }) => {
     const nama = unik('Carisaya');
-    const guru = await api.guru(NPSN.smpn45, { nama });
+    const guru = await guruCuti(api, NPSN.smpn45, { nama });
     const cuti = await buatCuti(api, 'operator', guru.id);
 
     const op = new HalamanKerangka(await masuk('operator'));
@@ -169,12 +169,11 @@ test.describe('Kerangka & Hak Akses', () => {
       ['POST', `/api/kenaikan-pangkat/${x}/verifikasi`, S],
       ['POST', '/api/kenaikan-pangkat/kirim-bkd', S],
       ['POST', `/api/kenaikan-pangkat/${x}/sk`, S],
-      ['POST', '/api/disiplin', O],
-      ['POST', `/api/disiplin/${x}/buka-status`, O],
-      ['POST', `/api/disiplin/${x}/kelengkapan`, O],
-      ['POST', `/api/disiplin/${x}/laporan-pelaksanaan`, O],
+      ['PUT', '/api/kenaikan-pangkat/pengaturan', S],
+      ['POST', '/api/disiplin', S],
+      ['POST', `/api/disiplin/${x}/kelengkapan`, S],
+      ['POST', `/api/disiplin/${x}/laporan-pelaksanaan`, S],
       ['POST', `/api/disiplin/${x}/verifikasi`, S],
-      ['POST', `/api/disiplin/${x}/reset-pin`, S],
       ['POST', `/api/disiplin/${x}/pemeriksaan`, S],
       ['POST', `/api/disiplin/${x}/rekomendasi`, S],
       ['POST', `/api/disiplin/${x}/catat-keputusan`, S],
@@ -185,6 +184,8 @@ test.describe('Kerangka & Hak Akses', () => {
       ['POST', `/api/dapodik/${x}/lengkapi`, O],
       ['POST', `/api/dapodik/${x}/batalkan`, O],
       ['POST', `/api/dapodik/${x}/tinjau`, S],
+      ['POST', '/api/dapodik/layanan', S],
+      ['PUT', '/api/dapodik/layanan/lainnya', S],
       ['POST', '/api/kinerja-p3k', O],
       ['PUT', `/api/kinerja-p3k/${x}`, O],
       ['POST', `/api/kinerja-p3k/${x}/dokumen`, O],
@@ -192,6 +193,8 @@ test.describe('Kerangka & Hak Akses', () => {
       ['POST', `/api/kinerja-p3k/${x}/final`, S],
       ['POST', '/api/surat', SA],
       ['PUT', `/api/surat/${x}`, SA],
+      ['POST', '/api/surat/jenis', SA],
+      ['PUT', '/api/surat/jenis/surat_tugas', SA],
       ['POST', `/api/surat/${x}/buat-dokumen`, SA],
       ['POST', `/api/surat/${x}/final`, SA],
       ['POST', `/api/surat/${x}/batal`, SA],
@@ -213,6 +216,7 @@ test.describe('Kerangka & Hak Akses', () => {
       ['POST', '/api/pendidik', SA],
       ['PUT', `/api/pendidik/${guru.id}`, SA],
       ['POST', '/api/akun', SA],
+      ['POST', '/api/akun/operator-massal', SA],
       ['PUT', `/api/akun/${x}`, SA],
       ['PUT', `/api/akun/${x}/password`, SA],
       ['DELETE', `/api/akun/${x}`, SA],
@@ -237,6 +241,12 @@ test.describe('Kerangka & Hak Akses', () => {
     const d = await dataSekolah(api);
     const dokumen: string = d.dapodik.lampiran[0].dokumen.id;
     for (const r of rinci(d)) {
+      // Sikap Disiplin tertutup untuk semua sekolah.
+      if (r.modul === 'disiplin') {
+        await api.gagal('operator', 403, 'GET', r.api);
+        await api.gagal('operatorSd', 403, 'GET', r.api);
+        continue;
+      }
       // Pemilik bisa membaca, sekolah lain tidak.
       await api.ok('operator', 'GET', r.api);
       expect(await api.gagal('operatorSd', 404, 'GET', r.api), r.modul).toMatch(
@@ -255,7 +265,7 @@ test.describe('Kerangka & Hak Akses', () => {
         .soft(
           page
             .getByRole('main')
-            .getByText(/tidak ditemukan/i)
+            .getByText(/tidak ditemukan|tidak punya akses/i)
             .first(),
           r.modul
         )
@@ -272,7 +282,6 @@ test.describe('Kerangka & Hak Akses', () => {
       const d = await dataSekolah(api);
       for (const r of rinci(d)) await api.gagal('stafJs', 404, 'GET', r.api);
 
-      // Status awal dibaca staf JB: respons operator disiplin menyembunyikan status.
       const awal: unknown[] = [];
       for (const r of rinci(d)) awal.push((await api.ok('staf', 'GET', r.api)).status);
 
@@ -338,7 +347,7 @@ test.describe('Kerangka & Hak Akses', () => {
         [`/dashboard/cuti/${d.cuti.id}`, /^(Berkas lengkap|Kirim)/],
         [`/dashboard/pensiun/${d.pensiun.id}`, /^(Simpan|Teruskan|Kembalikan|Verifikasi)/],
         [`/dashboard/kenaikan-pangkat/${d.kp.id}`, /^(Tandai terverifikasi|Kirim catatan)/],
-        [`/dashboard/disiplin/${d.disiplin.id}`, /^(Teruskan|Kembalikan|Reset PIN)/],
+        [`/dashboard/disiplin/${d.disiplin.id}`, /^(Teruskan|Kembalikan)/],
         [`/dashboard/dapodik/${d.dapodik.id}`, /^(Selesaikan|Tandai|Minta|Kirim)/]
       ] as const;
       const staf = await masuk('staf');
@@ -366,11 +375,7 @@ test.describe('Kerangka & Hak Akses', () => {
       // Pembanding: Cuti sudah benar.
       await page.goto('/dashboard/cuti/ajukan');
       await expect(page.getByText('Tidak punya akses')).toBeVisible();
-      for (const path of [
-        '/dashboard/pensiun/ajukan',
-        '/dashboard/kenaikan-pangkat/ajukan',
-        '/dashboard/disiplin/laporkan'
-      ]) {
+      for (const path of ['/dashboard/pensiun/ajukan', '/dashboard/kenaikan-pangkat/ajukan']) {
         await page.goto(path);
         await expect.soft(page.getByText('Tidak punya akses'), path).toBeVisible({
           timeout: 5000
@@ -381,7 +386,7 @@ test.describe('Kerangka & Hak Akses', () => {
 
   test('NAV-NEG-06 halaman sudin dibuka operator', { tag: '@regression' }, async ({ masuk }) => {
     const page = await masuk('operator');
-    for (const path of ['/dashboard/surat', '/dashboard/arsip/log']) {
+    for (const path of ['/dashboard/surat', '/dashboard/arsip/log', '/dashboard/disiplin']) {
       await page.goto(path);
       const main = page.getByRole('main');
       await expect
@@ -438,7 +443,7 @@ test.describe('Kerangka & Hak Akses', () => {
     const kurangCuti = butuh - (await jumlah('/api/cuti'));
     const kurangArsip = butuh - (await jumlah('/api/arsip'));
     if (kurangCuti > 0 || kurangArsip > 0) {
-      const guru = await api.guru(JS);
+      const guru = await guruCuti(api, JS);
       for (let i = 0; i < kurangCuti; i++)
         await buatCuti(api, op.sesi, guru.id, hariKerja(i + 1, tanggal(30)));
       for (let i = 0; i < kurangArsip; i++) await buatArsip(api, op.sesi, guru.id);
@@ -504,7 +509,7 @@ test.describe('Kerangka & Hak Akses', () => {
     { tag: '@regression' },
     async ({ api, masuk }) => {
       const guru = await api.guru(NPSN.smpn45);
-      const page = await masuk('operator');
+      const page = await masuk('staf');
       let kirim = 0;
       await page.route('**/api/disiplin', async (r) => {
         if (r.request().method() === 'POST') {
@@ -566,7 +571,7 @@ test.describe('Kerangka & Hak Akses', () => {
       await k.buka('/dashboard/akun', 'Kelola akun');
       await k.tombol('Tambah akun').click();
       await cekLabel(k.dialog('Tambah akun'), ['Nama lengkap', 'Nama pengguna', 'NIP', 'Peran']);
-      await k.buka('/dashboard/pendidik', 'Data Pendidik');
+      await k.buka('/dashboard/pendidik', 'Data Pendidik dan Tendik');
       await k.tombol('Tambah pendidik').click();
       await cekLabel(k.dialog('Tambah pendidik'), ['Nama lengkap', 'NIK', 'NUPTK', 'Sekolah']);
       await k.buka('/dashboard/profil', 'Kelola Profil Akun');
@@ -623,9 +628,6 @@ test.describe('Kerangka & Hak Akses', () => {
           '/dashboard/kenaikan-pangkat',
           '/dashboard/kenaikan-pangkat/ajukan',
           `/dashboard/kenaikan-pangkat/${d.kp.id}`,
-          '/dashboard/disiplin',
-          '/dashboard/disiplin/laporkan',
-          `/dashboard/disiplin/${d.disiplin.id}`,
           '/dashboard/dapodik',
           '/dashboard/dapodik/ajukan?layanan=revisi_akun_operator',
           `/dashboard/dapodik/${d.dapodik.id}`,
@@ -643,6 +645,9 @@ test.describe('Kerangka & Hak Akses', () => {
           '/dashboard/tugas',
           '/dashboard/pengajuan',
           `/dashboard/cuti/${d.cuti.id}`,
+          '/dashboard/disiplin',
+          '/dashboard/disiplin/laporkan',
+          `/dashboard/disiplin/${d.disiplin.id}`,
           '/dashboard/surat',
           '/dashboard/surat/baru',
           '/dashboard/anjab',

@@ -120,7 +120,7 @@ export function RekapView() {
   const akhir = kini ? new Date(`${hariIniWib()}T12:00:00+07:00`) : akhirBulan;
   const wilayah = me?.sudin_nama
     ? `Sudin Pendidikan ${me.sudin_nama}`
-    : (me?.sekolah_nama ?? 'Semua wilayah');
+    : (me?.sekolah_nama ?? 'Jakarta Barat');
 
   return (
     <>

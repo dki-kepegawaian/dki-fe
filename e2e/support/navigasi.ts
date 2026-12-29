@@ -22,6 +22,10 @@ export async function buatStaf(api: Api, npsn: string) {
   return { akun, sesi: await api.login(akun.email, akun.password) };
 }
 
+/** Guru yang boleh cuti: hanya KKI dan PPPK paruh waktu. */
+export const guruCuti = (api: Api, npsn: string, ubah: Record<string, unknown> = {}) =>
+  api.guru(npsn, { status_kepegawaian: 'KKI', pangkat: '', golongan: '', ...ubah });
+
 /** Sekolah Jakarta Selatan: hanya dipakai spec ini, jadi antreannya terpisah dari Jakarta Barat. */
 export const JS = NPSN.smpn1Js;
 
@@ -49,8 +53,17 @@ export const kembalikanCuti = (api: Api, staf: 'staf' | 'stafJs' | Sesi, id: str
 export const perbaikiCuti = (api: Api, op: Sesi | 'operator', id: string) =>
   api.ok(op, 'POST', `/api/cuti/${id}/perbaikan`, { form: { berkas: pdf('perbaikan.pdf') } });
 
-async function berkasPersyaratan(api: Api, op: Sesi | 'operator', modul: string) {
-  const syarat: Data[] = await api.ok(op, 'GET', `/api/${modul}/persyaratan`);
+async function berkasPersyaratan(
+  api: Api,
+  op: Sesi | 'operator',
+  modul: 'pensiun' | 'kenaikan-pangkat'
+) {
+  const syarat: Data[] =
+    modul === 'pensiun'
+      ? await api.ok(op, 'GET', '/api/pensiun/persyaratan')
+      : (await api.ok(op, 'GET', '/api/kenaikan-pangkat/pengaturan')).persyaratan.filter(
+          (s: Data) => s.tipe === 'berkas'
+        );
   const berkas: Record<string, string> = {};
   for (const s of syarat)
     berkas[s.kode] = (
@@ -81,8 +94,8 @@ export async function buatKp(api: Api, op: Sesi | 'operator', pendidikId: string
   });
 }
 
-export const buatDisiplin = (api: Api, op: Sesi | 'operator', pendidikId: string) =>
-  api.ok(op, 'POST', '/api/disiplin', {
+export const buatDisiplin = (api: Api, pendidikId: string) =>
+  api.ok('staf', 'POST', '/api/disiplin', {
     form: {
       pendidik_id: pendidikId,
       jenis_pelanggaran: 'ketidakhadiran',

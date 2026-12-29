@@ -85,8 +85,7 @@ export const KAMUS_STATUS: Record<Modul, Record<string, StatusDef>> = {
     sanksi_ditetapkan: S('Sanksi Ditetapkan', 'selesai'),
     tindak_lanjut: S('Tindak Lanjut', 'menunggu'),
     selesai: S('Selesai', 'selesai'),
-    tidak_dilanjutkan: S('Tidak Dilanjutkan', 'ditolak'),
-    terkunci: S('Terkunci', 'menunggu')
+    tidak_dilanjutkan: S('Tidak Dilanjutkan', 'ditolak')
   }
 };
 

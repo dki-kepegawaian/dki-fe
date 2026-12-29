@@ -254,7 +254,7 @@ function DetailBaca({ cuti: c, operator, staf }: { cuti: Cuti; operator: boolean
         aside={
           <>
             <SummaryPanel items={[...ringkasanItems(c), { label: 'Alasan', value: c.alasan }]} />
-            <ProgressPanel steps={progresCuti(c.status, staf)} />
+            <ProgressPanel steps={progresCuti(c, staf)} />
           </>
         }
       />

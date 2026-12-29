@@ -98,8 +98,7 @@ const OPERATOR: NavGroup[] = [
     items: [
       { title: 'Cuti', url: '/dashboard/cuti', icon: 'cuti' },
       { title: 'Pensiun', url: '/dashboard/pensiun', icon: 'pensiun' },
-      { title: 'Kenaikan Pangkat', url: '/dashboard/kenaikan-pangkat', icon: 'kenaikan' },
-      { title: 'Sikap Disiplin', url: '/dashboard/disiplin', icon: 'disiplin' }
+      { title: 'Kenaikan Pangkat', url: '/dashboard/kenaikan-pangkat', icon: 'kenaikan' }
     ]
   },
   {

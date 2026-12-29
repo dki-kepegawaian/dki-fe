@@ -4,11 +4,11 @@ import { Panel, PanelTitle } from '@/components/teralur/ui';
 import { tglJam } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { Cuti } from '../api/types';
-import { POSISI_CUTI, kejadianCuti } from '../utils';
+import { kejadianCuti, posisiCuti } from '../utils';
 
 /** Posisi pengajuan sekarang (siapa ditunggu, apa langkahnya), lalu kejadian dari yang terbaru. */
 export function RiwayatPengajuan({ cuti: c, operator }: { cuti: Cuti; operator: boolean }) {
-  const kini = POSISI_CUTI[c.status];
+  const kini = posisiCuti(c);
   const giliranAnda = operator && kini.pihak === 'Sekolah';
   const Ikon = giliranAnda ? Lu.CircleAlert : kini.pihak ? Lu.Clock3 : Lu.Check;
   const riwayat = [...(c.riwayat ?? [])].reverse();
@@ -57,7 +57,7 @@ export function RiwayatPengajuan({ cuti: c, operator }: { cuti: Cuti; operator: 
             penanda={<span className='bg-line my-1.5 size-3 rounded-full' />}
           >
             <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
-              <p className='text-ink text-sm font-medium'>{kejadianCuti(h)}</p>
+              <p className='text-ink text-sm font-medium'>{kejadianCuti(h, c.jenis)}</p>
               <StatusBadge modul='cuti' status={h.ke_status} />
             </div>
             <p className='text-ink-2 text-xs'>

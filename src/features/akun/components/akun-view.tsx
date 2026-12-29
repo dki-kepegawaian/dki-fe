@@ -35,7 +35,12 @@ import { nip } from '@/lib/format';
 import { akunCountsQuery, akunKeys, akunListQuery } from '../api/queries';
 import { nonaktifkanAkun } from '../api/service';
 import type { Akun } from '../api/types';
-import { AkunFormDialog, ResetPasswordDialog, peranDikelola } from './akun-dialogs';
+import {
+  AkunFormDialog,
+  OperatorMassalDialog,
+  ResetPasswordDialog,
+  peranDikelola
+} from './akun-dialogs';
 
 const PER_PAGE = 20;
 
@@ -85,6 +90,7 @@ export function AkunView() {
     open: false,
     akun: null
   });
+  const [massal, setMassal] = React.useState(false);
   const [reset, setReset] = React.useState<Akun | null>(null);
   const [nonaktif, setNonaktif] = React.useState<Akun | null>(null);
 
@@ -148,7 +154,7 @@ export function AkunView() {
         ) : a.sudin_nama ? (
           <PersonCell name={`Sudin ${a.sudin_nama}`} sub='Wilayah' />
         ) : (
-          <PersonCell name='Semua wilayah' />
+          <PersonCell name='Jakarta Barat' />
         )
     },
     {
@@ -202,14 +208,23 @@ export function AkunView() {
     <>
       <PageTitle
         title='Kelola akun'
-        description={`Akun pengguna Teralur · ${me?.role === 'admin' ? 'semua wilayah' : `Sudin ${me?.sudin_nama ?? ''}`}`}
+        description={`Akun pengguna Teralur · ${me?.role === 'admin' ? 'Jakarta Barat' : `Sudin ${me?.sudin_nama ?? ''}`}`}
         action={
-          <TrButton
-            icon={<Lu.UserPlus className='size-4' />}
-            onClick={() => setForm({ open: true, akun: null })}
-          >
-            Tambah akun
-          </TrButton>
+          <>
+            <TrButton
+              variant='secondary'
+              icon={<Lu.Users className='size-4' />}
+              onClick={() => setMassal(true)}
+            >
+              Buat akun operator sekolah
+            </TrButton>
+            <TrButton
+              icon={<Lu.UserPlus className='size-4' />}
+              onClick={() => setForm({ open: true, akun: null })}
+            >
+              Tambah akun
+            </TrButton>
+          </>
         }
       />
       <div className='flex w-full flex-wrap items-center gap-2'>
@@ -301,6 +316,7 @@ export function AkunView() {
         actorRole={me?.role}
         onOpenChange={(o) => setForm((s) => ({ ...s, open: o }))}
       />
+      {massal && <OperatorMassalDialog onClose={() => setMassal(false)} />}
       <ResetPasswordDialog akun={reset} onOpenChange={(o) => !o && setReset(null)} />
       <ConfirmDialog
         open={!!nonaktif}

@@ -237,7 +237,7 @@ export function CatatKeputusan({ cuti: c }: { cuti: Cuti }) {
               items={[...ringkasanItems(c), { label: 'Surat fisik diterima', value: diterima }]}
             />
             <ProgressPanel
-              steps={progresCuti(c.status, true).map((s, i) =>
+              steps={progresCuti(c, true).map((s, i) =>
                 i === 4 ? { ...s, label: 'Catat keputusan & arsipkan' } : s
               )}
             />

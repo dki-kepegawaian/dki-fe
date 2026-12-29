@@ -10,11 +10,13 @@ import {
   Callout,
   DetailLayout,
   EmptyState,
+  ErrorState,
   Field,
   PageTitle,
   Panel,
   PanelTitle,
   ProgressPanel,
+  Skeleton,
   SummaryPanel,
   TrButton,
   TrInput,
@@ -24,10 +26,10 @@ import { useMe } from '@/features/auth/api/queries';
 import { isiDariGuru, NamaGuruInput } from '@/features/pendidik/components/cari-guru';
 import { ApiError } from '@/lib/api';
 import { angka, nip } from '@/lib/format';
-import { dapodikKeys, pendidikSekolahQuery, sekolahQuery } from '../api/queries';
+import { dapodikKeys, layananQuery, pendidikSekolahQuery, sekolahQuery } from '../api/queries';
 import { ajukanTiket } from '../api/service';
-import type { DapodikJenis } from '../api/types';
-import { isJenis, JENIS, LampiranSlot, progresTiket, uraianLabel } from './shared';
+import type { Layanan } from '../api/types';
+import { judulLayanan, LampiranSlot, progresTiket, uraianLabel } from './shared';
 
 const MAKS = 2 * 1024 * 1024;
 // Batas panjang di server (dki-be/modules/dapodik/dto).
@@ -41,7 +43,7 @@ interface Slot {
   required?: boolean;
 }
 
-const slotsFor = (j: DapodikJenis): Slot[] =>
+const slotsFor = (j: string): Slot[] =>
   j === 'revisi_akun_operator'
     ? [
         { key: 'sk', label: 'SK penunjukan operator', required: true },
@@ -58,7 +60,9 @@ type Errors = Partial<Record<string, string>>;
 
 export function AjukanView() {
   const params = useSearchParams();
-  const layanan = params.get('layanan');
+  const kode = params.get('layanan');
+  const daftar = useQuery(layananQuery());
+  const layanan = daftar.data?.find((l) => l.kode === kode && l.aktif);
   const router = useRouter();
   const { data: me } = useMe();
 
@@ -70,7 +74,10 @@ export function AjukanView() {
         description='Tiket Dapodik diajukan oleh operator sekolah.'
       />
     );
-  if (!isJenis(layanan))
+  if (daftar.isLoading) return <Skeleton className='h-[320px] w-full rounded-[14px]' />;
+  if (daftar.isError)
+    return <ErrorState message={daftar.error.message} onRetry={() => daftar.refetch()} />;
+  if (!layanan)
     return (
       <EmptyState
         title='Jenis layanan belum dipilih'
@@ -80,16 +87,16 @@ export function AjukanView() {
         }
       />
     );
-  return <AjukanForm jenis={layanan} key={layanan} />;
+  return <AjukanForm layanan={layanan} key={layanan.kode} />;
 }
 
-function AjukanForm({ jenis }: { jenis: DapodikJenis }) {
+function AjukanForm({ layanan }: { layanan: Layanan }) {
+  const jenis = layanan.kode;
   const router = useRouter();
   const qc = useQueryClient();
   const { data: me } = useMe();
   const sekolah = useQuery({ ...sekolahQuery(me?.sekolah_id ?? ''), enabled: !!me?.sekolah_id });
   const ptk = useQuery({ ...pendidikSekolahQuery(), enabled: jenis === 'perbaikan_data_ptk' });
-  const info = JENIS.find((j) => j.value === jenis)!;
   const slots = slotsFor(jenis);
 
   const [isian, setIsian] = React.useState<Record<string, string>>({});
@@ -120,7 +127,7 @@ function AjukanForm({ jenis }: { jenis: DapodikJenis }) {
     mutationFn: ajukanTiket,
     onSuccess: (t) => {
       qc.invalidateQueries({ queryKey: dapodikKeys.all });
-      toast.success('Tiket terkirim', { description: `${t.nomor} · ${info.label}` });
+      toast.success('Tiket terkirim', { description: `${t.nomor} · ${layanan.label}` });
       router.push(`/dashboard/dapodik/${t.id}`);
     },
     onError: (e) =>
@@ -192,7 +199,7 @@ function AjukanForm({ jenis }: { jenis: DapodikJenis }) {
     <>
       <PageTitle
         back={{ href: '/dashboard/dapodik', label: 'Kembali ke Layanan Dapodik' }}
-        title={info.judul}
+        title={judulLayanan(layanan)}
         description={`Tiket baru · ${sekolahNama ?? ''}`}
       />
       <DetailLayout

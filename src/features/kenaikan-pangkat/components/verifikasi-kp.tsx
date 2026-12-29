@@ -25,6 +25,7 @@ import { cn } from '@/lib/utils';
 import { kpKeys } from '../api/queries';
 import { verifikasiKP } from '../api/service';
 import type { BerkasKP, KenaikanPangkat } from '../api/types';
+import { IsianPanel } from './isian-syarat';
 import {
   alasanAkhir,
   formatMb,
@@ -324,6 +325,7 @@ export function VerifikasiKP({ data, role }: { data: KenaikanPangkat; role?: str
                 </div>
               )}
             </Panel>
+            <IsianPanel isian={data.isian} />
           </>
         }
         aside={

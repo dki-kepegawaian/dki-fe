@@ -55,22 +55,26 @@ test.describe('Kelola Sekolah', () => {
     }
   );
 
-  test('SEKOLAH-POS-02 admin memilih Sudin', { tag: '@regression' }, async ({ api, masuk }) => {
-    const s = isi();
-    const k = new Halaman(await masuk('admin'));
-    await k.buka('/dashboard/sekolah', 'Kelola sekolah');
-    await k.tombol('Tambah sekolah').click();
-    const d = k.dialog('Tambah sekolah');
-    await k.pilih(k.isian('Sudin', d), 'Sudin Jakarta Selatan');
-    await k.isian('Nama sekolah', d).fill(s.nama);
-    await k.isian('NPSN', d).fill(s.npsn);
-    await k.pilih(k.isian('Jenjang', d), 'PAUD');
-    await k.tombol('Simpan sekolah').click();
-    await expect(k.toast('Sekolah ditambahkan')).toBeVisible();
-    const cari = { query: { search: s.npsn } };
-    expect(await api.ok('stafJs', 'GET', '/api/sekolah', cari)).toHaveLength(1);
-    expect(await api.ok('staf', 'GET', '/api/sekolah', cari)).toHaveLength(0);
-  });
+  test(
+    'SEKOLAH-POS-02 sekolah dari admin masuk Jakarta Barat',
+    { tag: '@regression' },
+    async ({ api, masuk }) => {
+      const s = isi();
+      const k = new Halaman(await masuk('admin'));
+      await k.buka('/dashboard/sekolah', 'Kelola sekolah');
+      await k.tombol('Tambah sekolah').click();
+      const d = k.dialog('Tambah sekolah');
+      await expect(k.isian('Sudin', d)).toHaveCount(0);
+      await k.isian('Nama sekolah', d).fill(s.nama);
+      await k.isian('NPSN', d).fill(s.npsn);
+      await k.pilih(k.isian('Jenjang', d), 'PAUD');
+      await k.tombol('Simpan sekolah').click();
+      await expect(k.toast('Sekolah ditambahkan')).toBeVisible();
+      const cari = { query: { search: s.npsn } };
+      expect(await api.ok('staf', 'GET', '/api/sekolah', cari)).toHaveLength(1);
+      expect(await api.ok('stafJs', 'GET', '/api/sekolah', cari)).toHaveLength(0);
+    }
+  );
 
   test('SEKOLAH-NEG-01 batas wilayah dan NPSN', { tag: '@api' }, async ({ api }) => {
     const staf = await buatStaf(api, NPSN.smpn45);
@@ -85,7 +89,6 @@ test.describe('Kelola Sekolah', () => {
     const path = `/api/sekolah/${s.id}`;
     const ganda = { json: isi({ npsn: s.npsn }) };
     expect(await api.gagal(staf.sesi, 409, 'POST', '/api/sekolah', ganda)).toContain('NPSN');
-    await api.gagal('admin', 400, 'POST', '/api/sekolah', { json: isi() });
     await api.gagal('admin', 400, 'POST', '/api/sekolah', { json: isi({ sudin_id: js }) });
     for (const ubah of [{ npsn: '-1234567' }, { npsn: '123' }, { nama: '   ' }, { jenjang: 'TK' }])
       await api.gagal(staf.sesi, 400, 'POST', '/api/sekolah', { json: isi(ubah) });

@@ -229,4 +229,20 @@ test.describe('Kelola Akun', () => {
       await expect(k.isian('Sekolah', d)).toContainText('SMP Negeri 45 Jakarta');
     }
   );
+
+  // Wilayah Jakarta Selatan, supaya sekolah uji spec lain tidak ikut dibuatkan akun.
+  test('AKUN-POS-30 akun operator untuk semua sekolah', { tag: '@api' }, async ({ api }) => {
+    const npsn = digitUnik(8);
+    await api.ok('stafJs', 'POST', '/api/sekolah', {
+      json: { npsn, nama: unik('SLB Uji'), jenjang: 'SLB' }
+    });
+    const akun = await api.ok('stafJs', 'POST', '/api/akun/operator-massal');
+    const a = akun.find((x: { npsn: string }) => x.npsn === npsn);
+    expect(a.username).toBe(`operator.${npsn}`);
+    expect((await api.login(a.username, a.password)).role).toBe('operator_sekolah');
+    // Sekolah yang sudah punya operator dilewati.
+    expect(await api.gagal('stafJs', 400, 'POST', '/api/akun/operator-massal')).toContain(
+      'sudah punya akun operator'
+    );
+  });
 });

@@ -4,6 +4,9 @@ import { queryOptions } from '@tanstack/react-query';
 import { api, apiPage, toFormData } from '@/lib/api';
 import type { DokumenRingkas, PendidikRingkas, SekolahRingkas } from './types';
 
+/** Logbook harian disembunyikan dulu atas permintaan Sudin; ubah ke true untuk menampilkannya lagi. */
+export const LOGBOOK_AKTIF: boolean = false;
+
 export type Kehadiran = 'hadir' | 'izin' | 'cuti' | 'sakit' | 'libur';
 export type LogbookStatus = 'draf' | 'diajukan' | 'perlu_perbaikan' | 'terverifikasi';
 

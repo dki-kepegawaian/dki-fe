@@ -2,10 +2,25 @@ import { HalamanLogbook } from '../pages/logbook';
 import { MB, NPSN, pdf, pdfPalsu, png, tanggal } from '../support/data';
 import { pegawaiBaru } from '../support/kinerja';
 import { LOGBOOK, ajukan, bulanIsi, bulanLalu, entri } from '../support/logbook';
+import { LOGBOOK_AKTIF } from '../../src/features/kinerja-p3k/api/logbook';
 import { expect, test } from '../support/test';
 
 // Nomor TC mengikuti lembar QA "MasterSheet Project Kepegawaian".
 test.describe('Logbook harian P3K Paruh Waktu', () => {
+  // Layarnya disembunyikan; hanya API-nya yang tetap diuji sampai dipakai lagi.
+  test.beforeEach(() => {
+    test.skip(!LOGBOOK_AKTIF && !test.info().tags.includes('@api'), 'layar logbook disembunyikan');
+  });
+
+  test('LOGBOOK-NEG-03 layar logbook tersembunyi', { tag: '@api' }, async ({ masuk }) => {
+    test.skip(LOGBOOK_AKTIF, 'layar logbook ditampilkan');
+    const op = new HalamanLogbook(await masuk('operator'));
+    await op.buka('/dashboard/kinerja-p3k', 'Nilai kinerja P3K Paruh Waktu');
+    await expect(op.tombol('Logbook harian')).toHaveCount(0);
+    const res = await op.page.goto('/dashboard/kinerja-p3k/logbook');
+    expect(res?.status()).toBe(404);
+  });
+
   test(
     'LOGBOOK-POS-01 catat, ajukan, dan verifikasi (TC-KIN-02, 05)',
     { tag: '@e2e' },
