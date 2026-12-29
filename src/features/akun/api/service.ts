@@ -1,10 +1,14 @@
 import { api, apiPage } from '@/lib/api';
-import type { Akun, AkunQuery, TambahAkunPayload, UbahAkunPayload } from './types';
+import type { Akun, AkunBaru, AkunQuery, TambahAkunPayload, UbahAkunPayload } from './types';
 
 export const getAkunList = (q: AkunQuery) => apiPage<Akun>('/api/akun', { ...q });
 
 export const tambahAkun = (body: TambahAkunPayload) =>
   api<Akun>('/api/akun', { method: 'POST', body });
+
+/** Buat akun operator untuk setiap sekolah yang belum punya. */
+export const buatOperatorMassal = () =>
+  api<AkunBaru[]>('/api/akun/operator-massal', { method: 'POST' });
 
 export const ubahAkun = (id: string, body: UbahAkunPayload) =>
   api<Akun>(`/api/akun/${id}`, { method: 'PUT', body });

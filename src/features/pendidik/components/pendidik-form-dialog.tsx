@@ -13,6 +13,8 @@ import { sekolahListQuery } from '@/features/profil/api/queries';
 import { pendidikKeys } from '../api/queries';
 import { tambahPendidik, ubahPendidik } from '../api/service';
 import {
+  KATEGORI_PENDIDIK,
+  type KategoriPendidik,
   STATUS_KEPEGAWAIAN,
   type Pendidik,
   type PendidikPayload,
@@ -28,6 +30,7 @@ const KOSONG: PendidikPayload = {
   nuptk: '',
   nrk: '',
   nikki: '',
+  kategori: 'pendidik',
   status_kepegawaian: 'PNS',
   pangkat: '',
   golongan: '',
@@ -85,13 +88,15 @@ export function PendidikFormDialog({
   open,
   onOpenChange,
   pendidik,
-  defaultSekolahId
+  defaultSekolahId,
+  defaultKategori = 'pendidik'
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Ada = mode ubah. */
   pendidik?: Pendidik | null;
   defaultSekolahId?: string;
+  defaultKategori?: KategoriPendidik;
 }) {
   const qc = useQueryClient();
   const sekolah = useQuery({ ...sekolahListQuery(), enabled: open });
@@ -105,7 +110,9 @@ export function PendidikFormDialog({
     setSesiAktif(sesi);
     if (open) {
       setForm(
-        pendidik ? dariPendidik(pendidik) : { ...KOSONG, sekolah_id: defaultSekolahId ?? '' }
+        pendidik
+          ? dariPendidik(pendidik)
+          : { ...KOSONG, sekolah_id: defaultSekolahId ?? '', kategori: defaultKategori }
       );
       setErrors({});
     }
@@ -191,6 +198,15 @@ export function PendidikFormDialog({
                 invalid={!!errors.nama}
               />
             </Field>
+            <Field label='Kategori' required>
+              <TrSelect value={form.kategori} onChange={set('kategori')}>
+                {Object.entries(KATEGORI_PENDIDIK).map(([k, label]) => (
+                  <option key={k} value={k}>
+                    {label}
+                  </option>
+                ))}
+              </TrSelect>
+            </Field>
             <Field label='Status kepegawaian' required>
               <TrSelect value={form.status_kepegawaian} onChange={set('status_kepegawaian')}>
                 {(Object.keys(STATUS_KEPEGAWAIAN) as StatusKepegawaian[]).map((s) => (
@@ -223,7 +239,7 @@ export function PendidikFormDialog({
             {input('pangkat', 'Pangkat', { maxLength: 50 })}
             {input('jabatan', 'Jabatan', {
               maxLength: 150,
-              placeholder: 'Guru Mapel'
+              placeholder: form.kategori === 'tendik' ? 'Tenaga Administrasi' : 'Guru Mapel'
             })}
             {input('jabatan_dapodik', 'Jabatan di Dapodik', { maxLength: 150 })}
             {input('program_studi', 'Program studi', { maxLength: 150 })}

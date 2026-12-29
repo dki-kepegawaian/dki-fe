@@ -27,6 +27,7 @@ import { besok, hariLiburQuery, hitungHariKerja, tambahHariKerja } from '@/lib/h
 import {
   ajukanRekomendasi,
   catatKeputusan,
+  kirimLaporanPelaksanaan,
   simpanPemeriksaan,
   simpanTindakLanjut,
   tutupKasus,
@@ -44,11 +45,10 @@ import {
   BerkasItem,
   CardTitle,
   KasusHeader,
-  LaporanSekolahCard,
+  LaporanCard,
   LihatButton,
   Pill,
   ProgresDisiplin,
-  ResetPinPanel,
   RingkasanPegawai,
   Segmented,
   UploadRow,
@@ -128,7 +128,7 @@ export function VerifikasiScreen({ d }: { d: Disiplin }) {
 
   const label =
     keputusan === 'perlu_kelengkapan'
-      ? 'Minta kelengkapan ke sekolah'
+      ? 'Tandai perlu kelengkapan'
       : keputusan === 'tidak_layak'
         ? 'Nyatakan tidak layak'
         : 'Teruskan ke pemeriksaan';
@@ -139,7 +139,7 @@ export function VerifikasiScreen({ d }: { d: Disiplin }) {
       <DetailLayout
         main={
           <>
-            <LaporanSekolahCard d={d} />
+            <LaporanCard d={d} />
             <Panel className='flex flex-col gap-4'>
               <CardTitle>Daftar periksa verifikasi</CardTitle>
               <div className='flex flex-col gap-3'>
@@ -221,7 +221,7 @@ export function VerifikasiScreen({ d }: { d: Disiplin }) {
               extra={[
                 {
                   label: 'Pelapor',
-                  value: d.pelapor?.nama ? `${d.pelapor.nama}, operator sekolah` : ''
+                  value: d.pelapor?.nama
                 },
                 {
                   label: 'Tenggat verifikasi',
@@ -241,7 +241,7 @@ export function VerifikasiScreen({ d }: { d: Disiplin }) {
           { label: 'Kasus', value: [d.nomor, d.pendidik?.nama].filter(Boolean).join(' · ') },
           { label: 'Alasan', value: catatan }
         ]}
-        consequence='Kasus dicatat sebagai Tidak Dilanjutkan dan sekolah diberi tahu. Keputusan ini tidak dapat dibatalkan.'
+        consequence='Kasus dicatat sebagai Tidak Dilanjutkan. Keputusan ini tidak dapat dibatalkan.'
         confirmLabel='Ya, nyatakan tidak layak'
         loadingText='Menyimpan…'
         danger
@@ -682,6 +682,9 @@ export function TindakLanjutScreen({ d }: { d: Disiplin }) {
     tl?.upaya_administratif || undefined
   );
   const [catatanUpaya, setCatatanUpaya] = React.useState(tl?.catatan_upaya ?? '');
+  const [laporanBaru, setLaporanBaru] = React.useState<File | null>(null);
+  const [catatanLaporan, setCatatanLaporan] = React.useState('');
+  const [errLaporan, setErrLaporan] = React.useState<string>();
   const [confirm, setConfirm] = React.useState<'catat' | 'tutup' | null>(null);
 
   const catat = useKasusMutation(
@@ -698,16 +701,23 @@ export function TindakLanjutScreen({ d }: { d: Disiplin }) {
   );
   const simpan = useKasusMutation(
     d,
-    () =>
-      simpanTindakLanjut(d.id, {
+    async () => {
+      const res = await simpanTindakLanjut(d.id, {
         tanggal_diterima_pegawai: diterima || undefined,
         bukti_penyampaian: bukti,
         dicatat_idis: pns ? idis : undefined,
         upaya_administratif: upaya,
         catatan_upaya: catatanUpaya.trim()
-      }),
+      });
+      return laporanBaru
+        ? kirimLaporanPelaksanaan(d.id, { catatan: catatanLaporan.trim(), berkas: laporanBaru })
+        : res;
+    },
     'Tindak lanjut tersimpan',
-    () => setBukti(null)
+    () => {
+      setBukti(null);
+      setLaporanBaru(null);
+    }
   );
   const tutup = useKasusMutation(
     d,
@@ -740,12 +750,13 @@ export function TindakLanjutScreen({ d }: { d: Disiplin }) {
   const kurang: string[] = [];
   if (!penyampaian.length) kurang.push('bukti penyampaian');
   if (pns && !tl?.dicatat_idis) kurang.push("pencatatan I'DIS");
-  if (!laporan.length) kurang.push('laporan pelaksanaan sekolah');
+  if (!laporan.length) kurang.push('laporan pelaksanaan');
   if (!tl?.upaya_administratif) kurang.push('upaya administratif');
 
   const jenisLabel = h ? `${tingkatLabel(h.tingkat)} · ${h.jenis_hukuman_label}` : '';
   const dirty =
     !!bukti ||
+    !!laporanBaru ||
     diterima !== (tl?.tanggal_diterima_pegawai ?? '') ||
     idis !== (tl?.dicatat_idis ?? false) ||
     (upaya ?? '') !== (tl?.upaya_administratif ?? '') ||
@@ -900,11 +911,11 @@ export function TindakLanjutScreen({ d }: { d: Disiplin }) {
                           Diterima
                         </Pill>
                       ) : (
-                        <Pill>Menunggu sekolah</Pill>
+                        <Pill>Belum diunggah</Pill>
                       )
                     }
                   >
-                    Laporan pelaksanaan dari sekolah
+                    Laporan pelaksanaan
                   </CardTitle>
                   {laporan.length ? (
                     laporan.map((b) => (
@@ -916,10 +927,28 @@ export function TindakLanjutScreen({ d }: { d: Disiplin }) {
                       />
                     ))
                   ) : (
-                    <p className='text-ink-2 text-[13px]'>
-                      Sekolah belum mengirim laporan pelaksanaan
-                      {d.tenggat ? ` (tenggat ${tgl(d.tenggat)})` : ''}.
-                    </p>
+                    <>
+                      <UploadRow
+                        title={LABEL_BERKAS.laporan_pelaksanaan}
+                        hint={`Bukti keputusan sudah disampaikan dan dijalankan di sekolah${d.tenggat ? ` · tenggat ${tgl(d.tenggat)}` : ''} · PDF, JPG, PNG, maks. 10 MB`}
+                        file={laporanBaru}
+                        onChange={setLaporanBaru}
+                      />
+                      {laporanBaru && (
+                        <Field label='Catatan pelaksanaan' required error={errLaporan}>
+                          <TrTextarea
+                            rows={2}
+                            maxLength={2000}
+                            value={catatanLaporan}
+                            invalid={!!errLaporan}
+                            onChange={(e) => {
+                              setCatatanLaporan(e.target.value);
+                              setErrLaporan(undefined);
+                            }}
+                          />
+                        </Field>
+                      )}
+                    </>
                   )}
                   {d.catatan_pelaksanaan && (
                     <p className='text-ink text-[13px] leading-[1.6]'>{d.catatan_pelaksanaan}</p>
@@ -953,7 +982,11 @@ export function TindakLanjutScreen({ d }: { d: Disiplin }) {
                         loading={simpan.isPending}
                         loadingText='Menyimpan…'
                         icon={<Lu.Save className='size-4' />}
-                        onClick={() => simpan.mutate(undefined)}
+                        onClick={() => {
+                          if (laporanBaru && !catatanLaporan.trim())
+                            return setErrLaporan('Tulis catatan pelaksanaan.');
+                          simpan.mutate(undefined);
+                        }}
                       >
                         Simpan tindak lanjut
                       </TrButton>
@@ -1032,7 +1065,6 @@ export function TindakLanjutScreen({ d }: { d: Disiplin }) {
               />
             )}
             <ProgresDisiplin d={d} peran='staf' />
-            {tercatat && <ResetPinPanel d={d} />}
           </>
         }
       />
@@ -1046,7 +1078,7 @@ export function TindakLanjutScreen({ d }: { d: Disiplin }) {
           { label: 'Jenis hukuman', value: jenisLabel },
           ...(bermasa ? [{ label: 'Masa hukuman mulai', value: tgl(mulai) }] : [])
         ]}
-        consequence='Sekolah diberi tahu dan diminta mengirim laporan pelaksanaan. Keputusan final tidak dapat diubah.'
+        consequence='Setelah ini unggah bukti penyampaian dan laporan pelaksanaan. Keputusan final tidak dapat diubah.'
         confirmLabel='Ya, catat keputusan'
         loading={catat.isPending}
         onConfirm={() => catat.mutate(undefined)}

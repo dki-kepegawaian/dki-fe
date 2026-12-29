@@ -27,8 +27,21 @@ import {
 import { useMe } from '@/features/auth/api/queries';
 import { SekolahFilter } from '@/features/profil/components/sekolah-filter';
 import { nip } from '@/lib/format';
-import { mapelAnjabQuery, pendidikCountsQuery, pendidikListQuery } from '../api/queries';
-import { type AnjabGuru, type Pendidik, STATUS_KEPEGAWAIAN, statusLabel } from '../api/types';
+import {
+  kategoriCountsQuery,
+  mapelAnjabQuery,
+  pendidikCountsQuery,
+  pendidikListQuery
+} from '../api/queries';
+import {
+  type AnjabGuru,
+  KATEGORI_PENDIDIK,
+  type KategoriPendidik,
+  type Pendidik,
+  type PendidikQuery,
+  STATUS_KEPEGAWAIAN,
+  statusLabel
+} from '../api/types';
 import { berlaku, identitas, kelengkapan } from '../utils';
 import { PendidikFormDialog } from './pendidik-form-dialog';
 
@@ -39,12 +52,48 @@ function useFilters() {
     {
       search: parseAsString.withDefault(''),
       status: parseAsString.withDefault(''),
+      kategori: parseAsString.withDefault(''),
       sekolah: parseAsString.withDefault(''),
       page: parseAsInteger.withDefault(1)
     },
     { shallow: true }
   );
 }
+
+/** Saringan pendidik / tendik / kepala sekolah; jumlahnya mengikuti saringan lain. */
+function SaringKategori({
+  value,
+  onChange,
+  query
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  query: Omit<PendidikQuery, 'kategori'>;
+}) {
+  const jumlah = useQuery({ ...kategoriCountsQuery(query), placeholderData: keepPreviousData });
+  return (
+    <FilterChips
+      menu={false}
+      options={[
+        { value: '', label: 'Semua', count: jumlah.data?.semua },
+        ...Object.entries(KATEGORI_PENDIDIK).map(([k, label]) => ({
+          value: k,
+          label,
+          count: jumlah.data?.[k]
+        }))
+      ]}
+      value={value}
+      onChange={onChange}
+    />
+  );
+}
+
+const LabelKategori = ({ p }: { p: Pendidik }) =>
+  p.kategori !== 'pendidik' && (
+    <span className='bg-selected text-action rounded-[6px] px-1.5 py-0.5 text-xs font-medium'>
+      {KATEGORI_PENDIDIK[p.kategori]}
+    </span>
+  );
 
 export function PendidikListView() {
   const { data: me } = useMe();
@@ -63,9 +112,11 @@ function DataPendidik({ role }: { role: string }) {
     search: f.search || undefined,
     sekolah_id: f.sekolah || undefined
   };
+  const kategori = f.kategori || undefined;
   const list = useQuery({
     ...pendidikListQuery({
       ...base,
+      kategori,
       status_kepegawaian: f.status || undefined,
       page: f.page,
       per_page: PER_PAGE
@@ -73,7 +124,7 @@ function DataPendidik({ role }: { role: string }) {
     placeholderData: keepPreviousData
   });
   const counts = useQuery({
-    ...pendidikCountsQuery(base),
+    ...pendidikCountsQuery({ ...base, kategori }),
     placeholderData: keepPreviousData
   });
 
@@ -100,6 +151,7 @@ function DataPendidik({ role }: { role: string }) {
             </span>
             <div className='flex min-w-0 flex-col items-start gap-1.5'>
               <PersonCell large name={p.nama} sub={identitas(p, nip)} />
+              <LabelKategori p={p} />
               {k.kosong.length > 0 && <Badge tone='tindakan'>Perlu dilengkapi</Badge>}
             </div>
           </div>
@@ -152,8 +204,8 @@ function DataPendidik({ role }: { role: string }) {
   return (
     <>
       <PageTitle
-        title='Data Pendidik'
-        description='Data induk guru dari Excel Sudin · dipakai Anjab dan persuratan'
+        title='Data Pendidik dan Tendik'
+        description='Data induk guru, kepala sekolah, dan tendik dari Excel Sudin · dipakai Anjab dan persuratan'
         action={
           pengelola && (
             <>
@@ -170,6 +222,11 @@ function DataPendidik({ role }: { role: string }) {
             </>
           )
         }
+      />
+      <SaringKategori
+        value={f.kategori}
+        onChange={(v) => setF({ kategori: v || null, page: null })}
+        query={{ ...base, status_kepegawaian: f.status || undefined }}
       />
       <div className='flex w-full flex-wrap items-center gap-2'>
         <FilterChips
@@ -201,17 +258,17 @@ function DataPendidik({ role }: { role: string }) {
             <EmptyState
               icon={<Lu.Users className='size-5' />}
               title={
-                f.search || f.status || f.sekolah
+                f.search || f.status || f.kategori || f.sekolah
                   ? 'Tidak ada pendidik yang cocok'
                   : 'Belum ada data pendidik'
               }
               description={
-                f.search || f.status || f.sekolah
+                f.search || f.status || f.kategori || f.sekolah
                   ? 'Ubah kata kunci atau saringan untuk melihat pendidik lain.'
                   : 'Data induk guru di wilayah ini akan tampil di sini.'
               }
               action={
-                (f.search || f.status || f.sekolah) && (
+                (f.search || f.status || f.kategori || f.sekolah) && (
                   <TrButton
                     variant='secondary'
                     size='sm'
@@ -219,6 +276,7 @@ function DataPendidik({ role }: { role: string }) {
                       setF({
                         search: null,
                         status: null,
+                        kategori: null,
                         sekolah: null,
                         page: null
                       })
@@ -256,6 +314,7 @@ function DataPendidik({ role }: { role: string }) {
           open={tambah}
           onOpenChange={setTambah}
           defaultSekolahId={f.sekolah || undefined}
+          defaultKategori={(f.kategori as KategoriPendidik) || undefined}
         />
       )}
     </>
@@ -268,9 +327,11 @@ function DataGuruSekolah() {
   const { data: me } = useMe();
   const [f, setF] = useFilters();
   const base = { search: f.search || undefined };
+  const kategori = f.kategori || undefined;
   const list = useQuery({
     ...pendidikListQuery({
       ...base,
+      kategori,
       status_kepegawaian: f.status || undefined,
       page: f.page,
       per_page: PER_PAGE
@@ -278,7 +339,7 @@ function DataGuruSekolah() {
     placeholderData: keepPreviousData
   });
   const counts = useQuery({
-    ...pendidikCountsQuery(base),
+    ...pendidikCountsQuery({ ...base, kategori }),
     placeholderData: keepPreviousData
   });
   const total = useQuery(pendidikCountsQuery({}));
@@ -310,7 +371,12 @@ function DataGuruSekolah() {
       key: 'guru',
       header: 'Guru',
       width: 280,
-      cell: (p) => <PersonCell large name={p.nama} sub={identitas(p, nip)} />
+      cell: (p) => (
+        <div className='flex flex-col items-start gap-1.5'>
+          <PersonCell large name={p.nama} sub={identitas(p, nip)} />
+          <LabelKategori p={p} />
+        </div>
+      )
     },
     {
       key: 'status',
@@ -368,7 +434,7 @@ function DataGuruSekolah() {
       <Crumb trail='Data guru sekolah' />
       <PageTitle
         title='Data guru sekolah'
-        description={`${me?.sekolah_nama ?? ''} · ${total.data?.semua ?? '…'} guru`}
+        description={`${me?.sekolah_nama ?? ''} · ${total.data?.semua ?? '…'} orang`}
       />
       {belumRiil.length > 0 && (
         <Callout
@@ -376,6 +442,11 @@ function DataGuruSekolah() {
           title={`${belumRiil.length} data perlu dilengkapi${namaBelum.length ? ` · mapel riil ${namaBelum.join(' dan ')} belum diisi` : ' · mapel riil belum diisi'}`}
         />
       )}
+      <SaringKategori
+        value={f.kategori}
+        onChange={(v) => setF({ kategori: v || null, page: null })}
+        query={{ ...base, status_kepegawaian: f.status || undefined }}
+      />
       <div className='flex w-full flex-wrap items-center gap-2'>
         <FilterChips
           menu
@@ -401,9 +472,13 @@ function DataGuruSekolah() {
           empty={
             <EmptyState
               icon={<Lu.Users className='size-5' />}
-              title={f.search || f.status ? 'Tidak ada guru yang cocok' : 'Belum ada data guru'}
+              title={
+                f.search || f.status || f.kategori
+                  ? 'Tidak ada guru yang cocok'
+                  : 'Belum ada data guru'
+              }
               description={
-                f.search || f.status
+                f.search || f.status || f.kategori
                   ? 'Ubah kata kunci atau saringan untuk melihat guru lain.'
                   : 'Data guru sekolah diisi Sudin dari data induk kepegawaian.'
               }
@@ -419,7 +494,7 @@ function DataGuruSekolah() {
         {list.data && (
           <div className='flex items-center gap-3'>
             <p className='text-ink-2 text-xs leading-[1.4]'>
-              Menampilkan {list.data.data.length} dari {list.data.pagination.total} guru
+              Menampilkan {list.data.data.length} dari {list.data.pagination.total} orang
             </p>
             {list.data.pagination.max_page > 1 && (
               <>

@@ -16,6 +16,15 @@ export interface Akun {
   sekolah_nama?: string;
 }
 
+/** Akun operator baru; kata sandinya hanya dikirim sekali oleh server. */
+export interface AkunBaru {
+  npsn: string;
+  sekolah: string;
+  kecamatan: string;
+  username: string;
+  password: string;
+}
+
 export interface AkunQuery {
   page?: number;
   per_page?: number;

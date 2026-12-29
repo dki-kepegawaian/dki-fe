@@ -109,7 +109,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       ? me?.sekolah_nama
       : me?.sudin_nama
         ? me.sudin_nama
-        : 'Semua wilayah';
+        : 'Jakarta Barat';
   const accountSub =
     role === 'operator_sekolah'
       ? `Operator ${me?.sekolah_nama?.replace(/ Jakarta$/, '') ?? ''}`

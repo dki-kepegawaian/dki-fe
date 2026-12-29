@@ -29,6 +29,7 @@ export interface Sekolah {
 
 export interface SekolahProfil extends Sekolah {
   jumlah_guru: number;
+  jumlah_tendik: number;
   guru_per_status: Record<string, number>;
   operator: string[];
   petugas_sudin: string[];

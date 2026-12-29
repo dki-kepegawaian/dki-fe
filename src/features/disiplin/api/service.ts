@@ -8,7 +8,6 @@ import type {
   LaporInput,
   PemeriksaanInput,
   RekomendasiInput,
-  ResetPinResponse,
   TindakLanjutInput,
   VerifikasiInput
 } from './types';
@@ -66,9 +65,3 @@ export const kirimLaporanPelaksanaan = (id: string, v: { catatan: string; berkas
 
 export const tutupKasus = (id: string, catatan?: string) =>
   api<Disiplin>(`${BASE}/${id}/tutup`, { method: 'POST', body: { catatan: catatan ?? '' } });
-
-export const bukaStatusDisiplin = (id: string, pin: string) =>
-  api<Disiplin>(`${BASE}/${id}/buka-status`, { method: 'POST', body: { pin } });
-
-export const resetPinDisiplin = (id: string) =>
-  api<ResetPinResponse>(`${BASE}/${id}/reset-pin`, { method: 'POST' });

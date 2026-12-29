@@ -1,6 +1,6 @@
 'use client';
 
-// DS9 Rekap Kasus Disiplin (staf/admin/pimpinan) dan daftar kasus sekolah (operator, DS8).
+// DS9 Rekap Kasus Disiplin (staf/admin/pimpinan).
 
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation';
 import * as React from 'react';
 import { toast } from 'sonner';
 import { Lu } from '@/components/icons';
-import { Badge, StatusBadge } from '@/components/teralur/status-badge';
+import { StatusBadge } from '@/components/teralur/status-badge';
 import { TrSelect } from '@/components/teralur/pilihan';
 import {
   type Column,
@@ -29,7 +29,7 @@ import { disiplinListQuery, disiplinRingkasanQuery } from '../api/queries';
 import { unduhRekap } from '../api/service';
 import type { Disiplin } from '../api/types';
 import { KELOMPOK, peranDari } from '../constants';
-import { AksesTerbatas, PenandaTenggat } from './parts';
+import { AksesTerbatas, PenandaTenggat, TanpaAkses } from './parts';
 
 const TAHUN = new Date().getFullYear();
 
@@ -39,6 +39,8 @@ export function DisiplinListView() {
   const router = useRouter();
   const { data: me } = useMe();
   const peran = peranDari(me?.role);
+  const staf = me?.role === 'staf_sudin';
+  const operator = me?.role === 'operator_sekolah';
   const [chip, setChip] = React.useState<Chip>('semua');
   const [tenggat, setTenggat] = React.useState('');
   const [page, setPage] = React.useState(1);
@@ -47,9 +49,9 @@ export function DisiplinListView() {
   const status = chip === 'semua' ? undefined : KELOMPOK[peran][chip].join(',');
   const list = useQuery({
     ...disiplinListQuery({ status, tenggat: tenggat || undefined, page, per_page: 20 }),
-    enabled: !!me
+    enabled: !!me && !operator
   });
-  const ringkasan = useQuery({ ...disiplinRingkasanQuery(), enabled: !!me });
+  const ringkasan = useQuery({ ...disiplinRingkasanQuery(), enabled: !!me && !operator });
 
   const per = ringkasan.data?.per_status ?? {};
   const hitung = (c: Exclude<Chip, 'semua'>) =>
@@ -81,18 +83,13 @@ export function DisiplinListView() {
       header: peran === 'pimpinan' ? 'Sekolah' : 'Pegawai · sekolah',
       width: 'flex',
       cell: (r) =>
-        r.terkunci ? (
-          <PersonCell
-            name={r.sekolah?.nama ?? 'Laporan terlindungi'}
-            sub='Detail & status terkunci · masukkan PIN'
-          />
-        ) : r.pendidik ? (
+        r.pendidik ? (
           <PersonCell name={r.pendidik.nama} sub={r.sekolah?.nama} />
         ) : (
           <PersonCell name={r.sekolah?.nama ?? '—'} sub={r.jenis_pelanggaran_label} />
         )
     },
-    { key: 'tahap', header: 'Tahap', width: 230, cell: (r) => (r.terkunci ? 'Terkunci' : r.tahap) },
+    { key: 'tahap', header: 'Tahap', width: 230, cell: (r) => r.tahap },
     {
       key: 'tenggat',
       header: 'Tenggat',
@@ -112,25 +109,16 @@ export function DisiplinListView() {
       header: 'Status',
       width: 190,
       align: 'right',
-      cell: (r) =>
-        r.terkunci ? (
-          <Badge tone='menunggu' icon={Lu.Lock}>
-            Terkunci
-          </Badge>
-        ) : (
-          <StatusBadge modul='disiplin' status={r.status} />
-        )
+      cell: (r) => <StatusBadge modul='disiplin' status={r.status} />
     }
   ];
 
-  const description =
-    peran === 'operator'
-      ? `Kasus dugaan pelanggaran · ${me?.sekolah_nama ?? ''} ${TAHUN}`
-      : `Kasus dugaan pelanggaran · ${me?.sudin_nama?.replace(/^Sudin Pendidikan Wilayah [IV]+ /, '') ?? 'Semua wilayah'} ${TAHUN}`;
+  const description = `Kasus dugaan pelanggaran · ${me?.sudin_nama?.replace(/^Sudin Pendidikan Wilayah [IV]+ /, '') ?? 'Jakarta Barat'} ${TAHUN}`;
 
   const pg = list.data?.pagination;
   const rows = list.data?.data;
 
+  if (operator) return <TanpaAkses />;
   return (
     <div className='flex w-full flex-col gap-5'>
       <PageTitle
@@ -139,115 +127,106 @@ export function DisiplinListView() {
         action={
           <>
             <AksesTerbatas />
-            {peran === 'operator' ? (
+            {staf && (
               <Link href='/dashboard/disiplin/laporkan'>
                 <TrButton icon={<Lu.Plus className='size-4' />}>
                   Laporkan dugaan pelanggaran
                 </TrButton>
               </Link>
-            ) : (
-              <TrButton
-                variant='secondary'
-                loading={unduh}
-                loadingText='Mengunduh…'
-                icon={<Lu.Download className='size-4' />}
-                onClick={async () => {
-                  setUnduh(true);
-                  try {
-                    await unduhRekap();
-                  } catch (e) {
-                    toast.error('Rekap gagal diunduh', {
-                      description: e instanceof ApiError ? e.message : undefined
-                    });
-                  } finally {
-                    setUnduh(false);
-                  }
-                }}
-              >
-                Unduh rekap
-              </TrButton>
             )}
+            <TrButton
+              variant='secondary'
+              loading={unduh}
+              loadingText='Mengunduh…'
+              icon={<Lu.Download className='size-4' />}
+              onClick={async () => {
+                setUnduh(true);
+                try {
+                  await unduhRekap();
+                } catch (e) {
+                  toast.error('Rekap gagal diunduh', {
+                    description: e instanceof ApiError ? e.message : undefined
+                  });
+                } finally {
+                  setUnduh(false);
+                }
+              }}
+            >
+              Unduh rekap
+            </TrButton>
           </>
         }
       />
 
-      {peran !== 'operator' && (
-        <div className='flex flex-col gap-4 md:flex-row'>
-          <StatCard
-            label='Perlu tindakan Sudin'
-            value={
-              <span className='text-st-tindakan-fg'>{ringkasan.data?.perlu_tindakan ?? '—'}</span>
-            }
-            hint='Verifikasi, pemeriksaan, rekomendasi'
-          />
-          <StatCard
-            label='Menunggu keputusan'
-            value={ringkasan.data?.menunggu_keputusan ?? '—'}
-            hint='Di meja pimpinan'
-          />
-          <StatCard
-            label='Tenggat ≤ 5 hari kerja'
-            value={
-              <span className='text-st-tindakan-fg'>{ringkasan.data ? dekat.length : '—'}</span>
-            }
-            hint={dekat.length ? 'Belum lewat, segera selesaikan' : 'Tidak ada'}
-          />
-          <StatCard
-            label='Lewat tenggat'
-            value={
-              <span className='text-st-ditolak-fg'>{ringkasan.data ? lewat.length : '—'}</span>
-            }
-            hint={lewat.length ? `${lewat5} di antaranya lewat > 5 hari kerja` : 'Tidak ada'}
-          />
-        </div>
-      )}
+      <div className='flex flex-col gap-4 md:flex-row'>
+        <StatCard
+          label='Perlu tindakan Sudin'
+          value={
+            <span className='text-st-tindakan-fg'>{ringkasan.data?.perlu_tindakan ?? '—'}</span>
+          }
+          hint='Verifikasi, pemeriksaan, rekomendasi'
+        />
+        <StatCard
+          label='Menunggu keputusan'
+          value={ringkasan.data?.menunggu_keputusan ?? '—'}
+          hint='Di meja pimpinan'
+        />
+        <StatCard
+          label='Tenggat ≤ 5 hari kerja'
+          value={<span className='text-st-tindakan-fg'>{ringkasan.data ? dekat.length : '—'}</span>}
+          hint={dekat.length ? 'Belum lewat, segera selesaikan' : 'Tidak ada'}
+        />
+        <StatCard
+          label='Lewat tenggat'
+          value={<span className='text-st-ditolak-fg'>{ringkasan.data ? lewat.length : '—'}</span>}
+          hint={lewat.length ? `${lewat5} di antaranya lewat > 5 hari kerja` : 'Tidak ada'}
+        />
+      </div>
 
-      {peran !== 'operator' && (
-        <div className='flex w-full flex-wrap items-center gap-2'>
-          <FilterChips<Chip>
-            className='flex-1'
-            value={chip}
-            onChange={(v) => {
-              setChip(v);
+      <div className='flex w-full flex-wrap items-center gap-2'>
+        <FilterChips<Chip>
+          className='flex-1'
+          value={chip}
+          onChange={(v) => {
+            setChip(v);
+            setPage(1);
+          }}
+          options={[
+            { value: 'semua', label: 'Semua', count: adaJumlah ? total : undefined },
+            {
+              value: 'perlu',
+              label: 'Perlu tindakan',
+              count: adaJumlah ? hitung('perlu') : undefined
+            },
+            {
+              value: 'berjalan',
+              label: 'Berjalan',
+              count: adaJumlah ? hitung('berjalan') : undefined
+            },
+            {
+              value: 'selesai',
+              label: 'Selesai',
+              count: adaJumlah ? hitung('selesai') : undefined
+            }
+          ]}
+        />
+        <div className='w-full sm:w-[230px]'>
+          <TrSelect
+            value={tenggat}
+            onChange={(e) => {
+              setTenggat(e.target.value);
               setPage(1);
             }}
-            options={[
-              { value: 'semua', label: 'Semua', count: adaJumlah ? total : undefined },
-              {
-                value: 'perlu',
-                label: 'Perlu tindakan',
-                count: adaJumlah ? hitung('perlu') : undefined
-              },
-              {
-                value: 'berjalan',
-                label: 'Berjalan',
-                count: adaJumlah ? hitung('berjalan') : undefined
-              },
-              {
-                value: 'selesai',
-                label: 'Selesai',
-                count: adaJumlah ? hitung('selesai') : undefined
-              }
-            ]}
-          />
-          <div className='w-full sm:w-[230px]'>
-            <TrSelect
-              value={tenggat}
-              onChange={(e) => {
-                setTenggat(e.target.value);
-                setPage(1);
-              }}
-              aria-label='Saring tenggat'
-              className='border-line h-9 py-0 text-[13px] font-medium'
-            >
-              <option value=''>Tenggat: semua</option>
-              <option value='dekat'>Sisa ≤ 5 hari kerja</option>
-              <option value='lewat'>Lewat tenggat</option>
-              <option value='lewat_5'>Lewat &gt; 5 hari kerja</option>
-            </TrSelect>
-          </div>
+            aria-label='Saring tenggat'
+            className='border-line h-9 py-0 text-[13px] font-medium'
+          >
+            <option value=''>Tenggat: semua</option>
+            <option value='dekat'>Sisa ≤ 5 hari kerja</option>
+            <option value='lewat'>Lewat tenggat</option>
+            <option value='lewat_5'>Lewat &gt; 5 hari kerja</option>
+          </TrSelect>
         </div>
-      )}
+      </div>
 
       {list.isError ? (
         <div className='bg-surface border-line rounded-[16px] border'>
@@ -268,13 +247,9 @@ export function DisiplinListView() {
                     ? 'Belum ada kasus'
                     : 'Tidak ada kasus di kelompok ini'
                 }
-                description={
-                  peran === 'operator'
-                    ? 'Laporan dugaan pelanggaran yang dikirim sekolah akan tampil di sini.'
-                    : 'Kasus yang dilaporkan sekolah di wilayah Anda akan tampil di sini.'
-                }
+                description={'Kasus dugaan pelanggaran yang dicatat Sudin akan tampil di sini.'}
                 action={
-                  peran === 'operator' ? (
+                  staf ? (
                     <TrButton
                       size='sm'
                       icon={<Lu.Plus className='size-3.5' />}

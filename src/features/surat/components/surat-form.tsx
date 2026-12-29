@@ -14,6 +14,7 @@ import {
   PageTitle,
   Panel,
   PanelTitle,
+  PersonCell,
   ProgressPanel,
   SummaryPanel,
   TrButton,
@@ -22,6 +23,7 @@ import {
 } from '@/components/teralur/ui';
 import { useMe } from '@/features/auth/api/queries';
 import { ApiError } from '@/lib/api';
+import { nip } from '@/lib/format';
 import { CariGuru } from '@/features/pendidik/components/cari-guru';
 import { jenisSuratQuery, suratKeys } from '../api/queries';
 import { buatSurat, ubahSurat } from '../api/service';
@@ -43,7 +45,7 @@ type Guru = Pick<
 /** /dashboard/surat/baru — tanpa ?jenis tampilkan pilihan jenis (S1), dengan ?jenis isi data (S2). */
 export function SuratBaruView() {
   const sp = useSearchParams();
-  const jenis = sp.get('jenis') as SuratJenis | null;
+  const jenis = sp.get('jenis');
   const jenisQ = useQuery(jenisSuratQuery());
   const label = jenisQ.data?.find((j) => j.kode === jenis)?.label;
 
@@ -81,9 +83,14 @@ export function SuratForm({
   const router = useRouter();
   const qc = useQueryClient();
   const { data: me } = useMe();
+  const jenisQ = useQuery(jenisSuratQuery());
+  const banyak = !!jenisQ.data?.find((j) => j.kode === jenis)?.banyak_guru;
 
   const [guru, setGuru] = React.useState<Guru | null>(
     surat?.pendidik ? { ...surat.pendidik, sekolah: surat.sekolah?.nama } : null
+  );
+  const [lain, setLain] = React.useState<Guru[]>(() =>
+    (surat?.pendidik_lain ?? []).map((p) => ({ ...p, sekolah: p.sekolah_nama }))
   );
   const [perihal, setPerihal] = React.useState(surat?.perihal ?? '');
   const [tanggal, setTanggal] = React.useState(surat?.tanggal_surat ?? hariIni());
@@ -100,7 +107,12 @@ export function SuratForm({
         keterangan
       };
       if (surat) return ubahSurat(surat.id, body);
-      return buatSurat({ ...body, jenis, pendidik_id: guru!.id });
+      return buatSurat({
+        ...body,
+        jenis,
+        pendidik_id: guru!.id,
+        pendidik_lain: lain.map((p) => p.id)
+      });
     },
     onSuccess: (s, lanjut) => {
       qc.invalidateQueries({ queryKey: suratKeys.all });
@@ -124,6 +136,7 @@ export function SuratForm({
   const submit = (lanjut: 'draf' | 'pratinjau') => {
     const e: Record<string, string> = {};
     if (!guru) e.nip = 'Cari dan pilih guru dengan NIP atau nama terlebih dahulu.';
+    else if (lain.some((p) => p.id === guru.id)) e.nip = 'Guru ini sudah ada di daftar guru lain.';
     if (!perihal.trim()) e.perihal = 'Perihal wajib diisi.';
     if (!tanggal) e.tanggal = 'Tanggal surat wajib diisi.';
     setErr(e);
@@ -173,6 +186,45 @@ export function SuratForm({
                     {[jabatanLengkap(guru), guru.sekolah].filter(Boolean).join(' · ')}
                   </p>
                 </div>
+              )}
+              {lain.map((p) => (
+                <div
+                  key={p.id}
+                  className='border-line flex items-center gap-3 rounded-[12px] border px-4 py-3'
+                >
+                  <PersonCell
+                    name={p.nama}
+                    sub={[nip(p.nip), p.sekolah].filter(Boolean).join(' · ')}
+                  />
+                  {!surat && (
+                    <button
+                      type='button'
+                      aria-label={`Hapus ${p.nama}`}
+                      onClick={() => setLain((x) => x.filter((y) => y.id !== p.id))}
+                      className='text-ink-2 hover:bg-sunken ml-auto cursor-pointer rounded-md p-1.5'
+                    >
+                      <Lu.X className='size-4' />
+                    </button>
+                  )}
+                </div>
+              ))}
+              {banyak && !surat && guru && lain.length < 29 && (
+                <CariGuru
+                  key={lain.length}
+                  label='Tambah guru lain'
+                  opsional
+                  dipilih={null}
+                  onPilih={(p) => {
+                    if (!p) return;
+                    if (p.id === guru.id || lain.some((x) => x.id === p.id))
+                      return void toast.error('Guru sudah ada di surat ini', {
+                        description: p.nama
+                      });
+                    setLain((x) => [...x, { ...p, sekolah: p.sekolah?.nama }]);
+                  }}
+                  hint='Tiap guru mendapat salinan surat di arsipnya.'
+                  pesanKosong='Guru tidak ditemukan di wilayah Anda. NIP harus 18 digit.'
+                />
               )}
             </Panel>
 

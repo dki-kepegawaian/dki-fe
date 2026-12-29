@@ -13,7 +13,7 @@ export class HalamanPendidik extends Halaman {
       .locator('xpath=..')
       .locator('dd');
 
-  bukaDaftar = () => this.buka('/dashboard/pendidik', 'Data Pendidik');
+  bukaDaftar = () => this.buka('/dashboard/pendidik', 'Data Pendidik dan Tendik');
 
   async bukaTambah() {
     await this.tombol('Tambah pendidik').click();

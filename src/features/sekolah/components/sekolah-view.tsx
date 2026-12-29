@@ -7,6 +7,7 @@ import { parseAsInteger, parseAsString, useQueryStates } from 'nuqs';
 import * as React from 'react';
 import { Lu } from '@/components/icons';
 import { TrSelect } from '@/components/teralur/pilihan';
+import { ImporDialog } from '@/components/teralur/impor-dialog';
 import {
   type Column,
   EmptyState,
@@ -26,12 +27,7 @@ import {
 import { useMe } from '@/features/auth/api/queries';
 import { sekolahHalamanQuery } from '@/features/profil/api/queries';
 import type { Sekolah } from '@/features/profil/api/types';
-import {
-  ImporSekolahDialog,
-  JENJANG,
-  SekolahDetailDialog,
-  SekolahFormDialog
-} from './sekolah-dialogs';
+import { JENJANG, SekolahDetailDialog, SekolahFormDialog } from './sekolah-dialogs';
 
 const PER_PAGE = 20;
 
@@ -138,7 +134,7 @@ export function SekolahView() {
     <>
       <PageTitle
         title='Kelola sekolah'
-        description={`Data master sekolah · ${admin ? 'semua wilayah' : `Sudin ${me?.sudin_nama ?? ''}`}`}
+        description={`Data master sekolah · ${`Sudin ${me?.sudin_nama ?? 'Jakarta Barat'}`}`}
         action={
           <>
             <TrButton
@@ -230,7 +226,14 @@ export function SekolahView() {
           onOpenChange={(o) => !o && setForm(undefined)}
         />
       )}
-      {impor && <ImporSekolahDialog admin={admin} onClose={() => setImpor(false)} />}
+      {impor && (
+        <ImporDialog
+          jenis='sekolah'
+          path='/api/sekolah'
+          templat='templat-sekolah.xlsx'
+          onClose={() => setImpor(false)}
+        />
+      )}
       {detail && <SekolahDetailDialog id={detail} onClose={() => setDetail(null)} />}
     </>
   );

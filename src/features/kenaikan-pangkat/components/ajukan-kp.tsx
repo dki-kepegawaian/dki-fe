@@ -25,10 +25,11 @@ import type { Me } from '@/features/auth/api/types';
 import { CariGuru } from '@/features/pendidik/components/cari-guru';
 import { nip as fmtNip } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { kpKeys, kpPerkiraanQuery, kpPersyaratanQuery } from '../api/queries';
+import { kpKeys, kpPengaturanQuery, kpPerkiraanQuery } from '../api/queries';
 import { ajukanKP } from '../api/service';
 import type { DokumenRingkas } from '../api/types';
 import { BerkasUnggahRow, useSlotBerkas } from './berkas-unggah';
+import { cekIsian, type Isian, IsianSyaratFields } from './isian-syarat';
 import {
   golPanah,
   KETERANGAN_BERKAS,
@@ -46,6 +47,7 @@ interface Draf {
   pendidik_id: string;
   nip: string;
   berkas: Record<string, DokumenRingkas>;
+  isian?: Isian;
 }
 
 function bacaDraf(akunId: string): Draf | null {
@@ -79,7 +81,8 @@ function FormAjukan({ me }: { me: Me }) {
   const router = useRouter();
   const params = useSearchParams();
   const qc = useQueryClient();
-  const persyaratan = useQuery(kpPersyaratanQuery());
+  const persyaratan = useQuery(kpPengaturanQuery());
+  const [isian, setIsian] = React.useState<Isian>({});
   const [nipInput, setNipInput] = React.useState('');
   const [pendidikId, setPendidikId] = React.useState(params.get('pendidik') ?? '');
   const [cariError, setCariError] = React.useState<string>();
@@ -95,6 +98,7 @@ function FormAjukan({ me }: { me: Me }) {
     if (dariUrl && dariUrl !== d.pendidik_id) return;
     setPendidikId(d.pendidik_id);
     setNipInput(d.nip);
+    setIsian(d.isian ?? {});
     setSlots(Object.fromEntries(Object.entries(d.berkas).map(([k, v]) => [k, { dokumen: v }])));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -106,20 +110,33 @@ function FormAjukan({ me }: { me: Me }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [perkiraan.data]);
 
-  const daftar = persyaratan.data ?? [];
-  const siap = daftar.filter((j) => slots[j.kode]?.dokumen && !slots[j.kode]?.gagal).length;
-  const kosong = daftar.filter((j) => !slots[j.kode]?.dokumen && !slots[j.kode]?.gagal).length;
-  const tidakValid = daftar.filter((j) => slots[j.kode]?.gagal).length;
+  const syarat = persyaratan.data?.persyaratan ?? [];
+  const daftar = syarat.filter((s) => s.tipe === 'berkas');
+  const wajib = daftar.filter((s) => s.wajib);
+  const isianSyarat = syarat.filter((s) => s.tipe !== 'berkas');
+  const galatIsian = cekIsian(isianSyarat, isian);
+  const kurangIsian = Object.keys(galatIsian).length;
+  const siap = wajib.filter((j) => slots[j.kode]?.dokumen && !slots[j.kode]?.gagal).length;
+  const kosong = wajib.filter((j) => !slots[j.kode]?.dokumen && !slots[j.kode]?.gagal).length;
+  const tidakValid = wajib.filter((j) => slots[j.kode]?.gagal).length;
   const sedangUnggah = daftar.some((j) => slots[j.kode]?.uploading);
   const pk = perkiraan.data;
   const adaKendala = (pk?.kendala.length ?? 0) > 0;
-  const lengkap = daftar.length > 0 && siap === daftar.length;
+  const lengkap =
+    wajib.length > 0 && siap === wajib.length && tidakValid === 0 && kurangIsian === 0;
 
   const ajukan = useMutation({
     mutationFn: () =>
       ajukanKP({
         pendidik_id: pendidikId,
-        berkas: Object.fromEntries(daftar.map((j) => [j.kode, slots[j.kode]?.dokumen?.id ?? '']))
+        berkas: Object.fromEntries(
+          daftar.flatMap((j) => {
+            const id = slots[j.kode]?.dokumen?.id;
+            return id ? [[j.kode, id]] : [];
+          })
+        ),
+        // Draf lama bisa memuat isian yang sudah dihapus Sudin.
+        isian: Object.fromEntries(isianSyarat.map((s) => [s.kode, (isian[s.kode] ?? '').trim()]))
       }),
     onSuccess: (res) => {
       localStorage.removeItem(drafKey(me.id));
@@ -141,10 +158,10 @@ function FormAjukan({ me }: { me: Me }) {
     for (const [k, v] of Object.entries(slots)) if (v.dokumen && !v.gagal) berkas[k] = v.dokumen;
     localStorage.setItem(
       drafKey(me.id),
-      JSON.stringify({ pendidik_id: pendidikId, nip: nipInput, berkas })
+      JSON.stringify({ pendidik_id: pendidikId, nip: nipInput, berkas, isian })
     );
     toast.success('Draf tersimpan', {
-      description: `${pk?.pendidik.nama ?? ''} · ${siap} dari ${daftar.length} berkas`
+      description: `${pk?.pendidik.nama ?? ''} · ${siap} dari ${wajib.length} berkas wajib`
     });
   }
 
@@ -159,6 +176,7 @@ function FormAjukan({ me }: { me: Me }) {
     const parts: string[] = [];
     if (kosong > 0) parts.push(`lengkapi ${kosong} berkas kosong`);
     if (tidakValid > 0) parts.push(`ganti ${tidakValid} berkas tidak valid`);
+    if (kurangIsian > 0) parts.push(`periksa ${kurangIsian} isian`);
     if (parts.length === 0) return 'Semua berkas siap. Periksa lagi sebelum mengajukan.';
     const s = parts.join(' dan ');
     return `${s.charAt(0).toUpperCase()}${s.slice(1)}.`;
@@ -235,7 +253,7 @@ function FormAjukan({ me }: { me: Me }) {
                   Berkas persyaratan
                 </h2>
                 <span className='text-ink-2 text-[13px]'>
-                  {siap} dari {daftar.length || 6} siap
+                  {siap} dari {wajib.length} berkas wajib siap
                 </span>
               </div>
               {persyaratan.isLoading ? (
@@ -249,15 +267,25 @@ function FormAjukan({ me }: { me: Me }) {
                 daftar.map((j) => (
                   <BerkasUnggahRow
                     key={j.kode}
-                    label={j.label}
+                    label={j.wajib ? j.label : `${j.label} (opsional)`}
                     keterangan={KETERANGAN_BERKAS[j.kode]}
                     slot={slots[j.kode]}
                     onFile={(f) => unggah(j.kode, f)}
                   />
                 ))
               )}
-              {submitted && !lengkap && (
-                <FieldError>Semua berkas wajib diunggah dalam format PDF.</FieldError>
+              {isianSyarat.length > 0 && (
+                <div className='pt-2'>
+                  <IsianSyaratFields
+                    syarat={isianSyarat}
+                    isian={isian}
+                    onChange={setIsian}
+                    errors={submitted ? galatIsian : {}}
+                  />
+                </div>
+              )}
+              {submitted && (kosong > 0 || tidakValid > 0) && (
+                <FieldError>Berkas wajib harus diunggah dalam format PDF.</FieldError>
               )}
               <div className='border-line mt-1 flex flex-wrap items-center gap-3 border-t pt-3'>
                 <p className='text-ink-2 min-w-[200px] flex-1 text-[13px] leading-[1.4]'>

@@ -31,7 +31,7 @@ import { cutiKeys, cutiListQuery, stafSudinQuery } from '../api/queries';
 import { kembalikanCuti, terimaSuratFisik } from '../api/service';
 import type { Cuti } from '../api/types';
 import { hariLiburQuery } from '@/lib/hari-kerja';
-import { hariIniISO, hariKerjaSejak, jenisLabel } from '../utils';
+import { hariIniISO, hariKerjaSejak, jenisLabel, perluNotaDinas } from '../utils';
 import { DialogAlasan, PillRadio, pesanGalat } from './shared';
 
 function Cek({
@@ -88,6 +88,7 @@ export function TerimaSuratFisik({ preselect }: { preselect?: string }) {
   const nPilih = ids.filter((i) => dipilih.has(i)).length;
   const satu = nPilih === 1 ? rows.find((r) => dipilih.has(r.id)) : undefined;
   const semua = rows.length > 0 && nPilih === rows.length;
+  const perluNota = rows.some((r) => dipilih.has(r.id) && perluNotaDinas(r.jenis));
   const penerimaId = penerima || me?.id || '';
 
   // Pengajuan paling lama yang belum diantar lebih dari 3 hari kerja sejak berkas diperiksa.
@@ -101,7 +102,7 @@ export function TerimaSuratFisik({ preselect }: { preselect?: string }) {
         cuti_ids: ids.filter((i) => dipilih.has(i)),
         tanggal_diterima: tanggal,
         penerima_id: penerimaId || undefined,
-        nota_dinas_ada: true,
+        nota_dinas_ada: perluNota,
         catatan: catatan.trim() || undefined
       }),
     onSuccess: (r) => {
@@ -196,7 +197,7 @@ export function TerimaSuratFisik({ preselect }: { preselect?: string }) {
       <Crumb trail='Cuti / Penerimaan surat fisik' />
       <PageTitle
         title='Penerimaan surat fisik'
-        description='Tandai surat asli dan nota dinas yang sudah diterima di loket.'
+        description='Tandai surat asli dan nota dinas yang sudah diterima di loket. Cuti sakit tanpa nota dinas.'
       />
       <DetailLayout
         main={
@@ -259,16 +260,18 @@ export function TerimaSuratFisik({ preselect }: { preselect?: string }) {
                     </TrSelect>
                   </Field>
                 </div>
-                <Field label='Nota dinas kecamatan dilampirkan?'>
-                  <PillRadio
-                    value={nota}
-                    onChange={setNota}
-                    options={[
-                      { value: 'ya', label: 'Ya, ada' },
-                      { value: 'tidak', label: 'Tidak ada' }
-                    ]}
-                  />
-                </Field>
+                {perluNota && (
+                  <Field label='Nota dinas kecamatan dilampirkan?'>
+                    <PillRadio
+                      value={nota}
+                      onChange={setNota}
+                      options={[
+                        { value: 'ya', label: 'Ya, ada' },
+                        { value: 'tidak', label: 'Tidak ada' }
+                      ]}
+                    />
+                  </Field>
+                )}
                 <div className='flex flex-col gap-1.5'>
                   <Field label='Catatan (opsional)'>
                     <TrTextarea
@@ -280,8 +283,9 @@ export function TerimaSuratFisik({ preselect }: { preselect?: string }) {
                     />
                   </Field>
                   <FieldHint>
-                    Jika nota dinas tidak ada, pengajuan tidak dapat ditandai diterima. Pilih satu
-                    pengajuan untuk mengembalikannya ke sekolah.
+                    {perluNota &&
+                      'Jika nota dinas tidak ada, pengajuan tidak dapat ditandai diterima. '}
+                    Pilih satu pengajuan untuk mengembalikannya ke sekolah.
                   </FieldHint>
                 </div>
                 <div className='flex flex-wrap items-center justify-end gap-3'>
@@ -301,7 +305,7 @@ export function TerimaSuratFisik({ preselect }: { preselect?: string }) {
                     Kembalikan ke sekolah
                   </TrButton>
                   <TrButton
-                    disabled={nPilih === 0 || nota !== 'ya'}
+                    disabled={nPilih === 0 || (perluNota && nota !== 'ya')}
                     loading={mut.isPending}
                     loadingText='Menyimpan…'
                     onClick={submit}
@@ -333,7 +337,7 @@ export function TerimaSuratFisik({ preselect }: { preselect?: string }) {
               steps={[
                 { label: 'Berkas digital diperiksa', state: 'done' },
                 {
-                  label: 'Terima surat fisik + nota dinas',
+                  label: perluNota ? 'Terima surat fisik + nota dinas' : 'Terima surat fisik',
                   note: 'Anda',
                   state: 'current'
                 },

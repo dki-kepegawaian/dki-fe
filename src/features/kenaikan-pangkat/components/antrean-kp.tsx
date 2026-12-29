@@ -5,6 +5,7 @@
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { parseAsInteger, parseAsString, useQueryStates } from 'nuqs';
+import * as React from 'react';
 import { Lu } from '@/components/icons';
 import { SearchBox } from '@/components/teralur/search-box';
 import { TrSelect } from '@/components/teralur/pilihan';
@@ -27,6 +28,7 @@ import { tgl, tglPanjang } from '@/lib/format';
 import { isoLokal } from '@/lib/hari-kerja';
 import { kpListQuery, kpRingkasanQuery } from '../api/queries';
 import type { KenaikanPangkat, KPStatus } from '../api/types';
+import { PengaturanKPDialog } from './pengaturan-kp';
 import { golPanah, KP_BASE, KPBadge, labelPeriode, peranKP, periodeSekarang } from './shared';
 
 type Chip = 'semua' | KPStatus;
@@ -43,9 +45,9 @@ function keteranganUsulan(r: KenaikanPangkat) {
     case 'perlu_perbaikan':
       return <span className='text-st-tindakan-fg'>{r.berkas_tidak_valid} berkas tidak valid</span>;
     case 'diajukan':
-      return `berkas ${r.jumlah_berkas}/6 terunggah`;
+      return `${r.jumlah_berkas} berkas terunggah`;
     case 'terverifikasi':
-      return `berkas ${r.jumlah_berkas}/6 valid`;
+      return `${r.jumlah_berkas} berkas valid`;
     case 'diusulkan_ke_bkd':
       return `Dikirim ke BKD ${tgl(r.tanggal_kirim)}`;
     case 'selesai':
@@ -60,6 +62,7 @@ function keteranganUsulan(r: KenaikanPangkat) {
 export function AntreanKP() {
   const me = useMe();
   const staf = peranKP(me.data?.role) === 'staf';
+  const [atur, setAtur] = React.useState(false);
   const [q, setQ] = useQueryStates(
     {
       status: parseAsString.withDefault('semua'),
@@ -138,22 +141,32 @@ export function AntreanKP() {
         description={`Usulan periode ${labelPeriode(periode)} · batas usul sekolah ${tglPanjang(batas)}`}
         action={
           staf ? (
-            siap > 0 ? (
-              <Link
-                href={`${KP_BASE}/kirim-bkd`}
-                className='bg-surface border-line text-ink hover:bg-sunken inline-flex items-center gap-2 rounded-[10px] border py-2.5 pr-[18px] pl-3.5 text-sm leading-[1.4] font-medium'
+            <>
+              <TrButton
+                variant='secondary'
+                icon={<Lu.Settings2 className='size-4' />}
+                onClick={() => setAtur(true)}
               >
-                <Lu.Send className='size-4' />
-                Kirim usulan ke BKD ({siap})
-              </Link>
-            ) : (
-              <TrButton variant='secondary' disabled icon={<Lu.Send className='size-4' />}>
-                Kirim usulan ke BKD (0)
+                Atur syarat
               </TrButton>
-            )
+              {siap > 0 ? (
+                <Link
+                  href={`${KP_BASE}/kirim-bkd`}
+                  className='bg-surface border-line text-ink hover:bg-sunken inline-flex items-center gap-2 rounded-[10px] border py-2.5 pr-[18px] pl-3.5 text-sm leading-[1.4] font-medium'
+                >
+                  <Lu.Send className='size-4' />
+                  Kirim usulan ke BKD ({siap})
+                </Link>
+              ) : (
+                <TrButton variant='secondary' disabled icon={<Lu.Send className='size-4' />}>
+                  Kirim usulan ke BKD (0)
+                </TrButton>
+              )}
+            </>
           ) : undefined
         }
       />
+      <PengaturanKPDialog open={atur} onOpenChange={setAtur} />
       <div className='flex w-full flex-col gap-3 md:flex-row'>
         <StatCard
           label='Perlu diverifikasi'

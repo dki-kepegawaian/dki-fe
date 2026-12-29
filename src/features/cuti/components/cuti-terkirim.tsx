@@ -9,7 +9,7 @@ import { Lu } from '@/components/icons';
 import { StatusBadge } from '@/components/teralur/status-badge';
 import { ErrorState, Panel, PanelTitle, Skeleton, TrButton } from '@/components/teralur/ui';
 import { cutiDetailQuery } from '../api/queries';
-import { tanggalCuti } from '../utils';
+import { perluNotaDinas, tanggalCuti } from '../utils';
 
 export function CutiTerkirim({ id }: { id: string }) {
   const router = useRouter();
@@ -88,7 +88,7 @@ export function CutiTerkirim({ id }: { id: string }) {
         <ol className='flex flex-col gap-4'>
           {[
             'Bawa surat permohonan asli bertanda tangan Kepala Sekolah',
-            'Lampirkan nota dinas dari kecamatan',
+            ...(!c || perluNotaDinas(c.jenis) ? ['Lampirkan nota dinas dari kecamatan'] : []),
             `Sebutkan nomor ${c?.nomor ?? 'registrasi'} di loket Sudin`
           ].map((t, i) => (
             <li key={i} className='flex items-center gap-3'>

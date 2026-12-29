@@ -85,21 +85,15 @@ export const LABEL_BERKAS: Record<string, string> = {
   laporan_pelaksanaan: 'Laporan pelaksanaan hukuman disiplin'
 };
 
-export type Peran = 'staf' | 'operator' | 'pimpinan';
+export type Peran = 'staf' | 'pimpinan';
 
-export const peranDari = (role?: string): Peran =>
-  role === 'operator_sekolah' ? 'operator' : role === 'pimpinan' ? 'pimpinan' : 'staf';
+export const peranDari = (role?: string): Peran => (role === 'pimpinan' ? 'pimpinan' : 'staf');
 
 /** Kelompok chip filter per peran (status dipisah koma untuk ?status=). */
 export const KELOMPOK: Record<Peran, Record<'perlu' | 'berjalan' | 'selesai', DisiplinStatus[]>> = {
   staf: {
-    perlu: ['registrasi', 'pemeriksaan', 'sanksi_ditetapkan'],
-    berjalan: ['perlu_kelengkapan', 'menunggu_keputusan', 'tindak_lanjut'],
-    selesai: ['selesai', 'tidak_dilanjutkan']
-  },
-  operator: {
-    perlu: ['perlu_kelengkapan', 'tindak_lanjut'],
-    berjalan: ['registrasi', 'pemeriksaan', 'menunggu_keputusan', 'sanksi_ditetapkan'],
+    perlu: ['registrasi', 'perlu_kelengkapan', 'pemeriksaan', 'sanksi_ditetapkan', 'tindak_lanjut'],
+    berjalan: ['menunggu_keputusan'],
     selesai: ['selesai', 'tidak_dilanjutkan']
   },
   pimpinan: {

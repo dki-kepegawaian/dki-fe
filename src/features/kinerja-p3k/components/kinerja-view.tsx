@@ -35,6 +35,7 @@ import { selCsv } from '@/lib/csv';
 import { tgl } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { kinerjaKeys, pegawaiQuery, penilaianListQuery, ringkasanQuery } from '../api/queries';
+import { LOGBOOK_AKTIF } from '../api/logbook';
 import { getPenilaianSemua, tetapkanFinal } from '../api/service';
 import type { Pegawai, Penilaian } from '../api/types';
 import { BukaKembaliButton } from './buka-kembali';
@@ -154,7 +155,7 @@ function PilihPegawai({ sekolah }: { sekolah?: string }) {
         description={`${sekolah ?? ''} · ${list.data?.pagination.total ?? 0} pegawai`}
         action={
           <div className='flex flex-wrap gap-3'>
-            <LogbookButton />
+            {LOGBOOK_AKTIF && <LogbookButton />}
             <TrButton
               variant='secondary'
               icon={<Lu.Archive className='size-4' />}
@@ -273,7 +274,7 @@ function AntreanTtd({ bisaFinal }: { bisaFinal: boolean }) {
         description={`${total} dokumen menunggu dari semua periode`}
         action={
           <div className='flex flex-wrap gap-3'>
-            <LogbookButton />
+            {LOGBOOK_AKTIF && <LogbookButton />}
             <TrButton
               variant='secondary'
               loading={rekap}

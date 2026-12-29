@@ -2,6 +2,8 @@ import { api, apiPage } from '@/lib/api';
 import type {
   AjukanPayload,
   DaftarFilter,
+  Layanan,
+  LayananPayload,
   PendidikOpsi,
   Ringkasan,
   SekolahDetail,
@@ -10,6 +12,15 @@ import type {
 } from './types';
 
 export const getTiketList = (f: DaftarFilter) => apiPage<Tiket>('/api/dapodik', { ...f });
+
+export const getLayanan = () => api<Layanan[]>('/api/dapodik/layanan');
+
+/** Tanpa kode = layanan baru. */
+export const simpanLayanan = (kode: string | undefined, body: LayananPayload) =>
+  api<Layanan>(kode ? `/api/dapodik/layanan/${kode}` : '/api/dapodik/layanan', {
+    method: kode ? 'PUT' : 'POST',
+    body
+  });
 
 export const getRingkasan = () => api<Ringkasan>('/api/dapodik/ringkasan');
 

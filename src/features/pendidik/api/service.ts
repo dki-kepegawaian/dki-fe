@@ -1,5 +1,12 @@
 import { api, apiPage } from '@/lib/api';
-import type { AnjabGuru, Pendidik, PendidikPayload, PendidikQuery, PengajuanItem } from './types';
+import {
+  type AnjabGuru,
+  KATEGORI_PENDIDIK,
+  type Pendidik,
+  type PendidikPayload,
+  type PendidikQuery,
+  type PengajuanItem
+} from './types';
 
 export const getPendidikList = (q: PendidikQuery) => apiPage<Pendidik>('/api/pendidik', { ...q });
 
@@ -20,6 +27,18 @@ export async function getPendidikCounts(q: Omit<PendidikQuery, 'status_kepegawai
   return Object.fromEntries(
     statuses.map((s, i) => [s || 'semua', res[i].pagination.total])
   ) as Record<string, number>;
+}
+
+/** Jumlah per kategori (pendidik, tendik, kepala sekolah) untuk saringan. */
+export async function getKategoriCounts(q: Omit<PendidikQuery, 'kategori'>) {
+  const semua = ['', ...Object.keys(KATEGORI_PENDIDIK)];
+  const res = await Promise.all(
+    semua.map((kategori) => apiPage('/api/pendidik', { ...q, kategori, per_page: 1 }))
+  );
+  return Object.fromEntries(semua.map((k, i) => [k || 'semua', res[i].pagination.total])) as Record<
+    string,
+    number
+  >;
 }
 
 /** Riwayat layanan seorang pendidik: daftar pengajuan dicari dengan NIP/nama. */

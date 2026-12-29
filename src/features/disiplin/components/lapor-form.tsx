@@ -1,20 +1,11 @@
 'use client';
 
-// DS1 Laporkan Dugaan Pelanggaran (operator sekolah).
+// DS1 Laporkan Dugaan Pelanggaran (staf Sudin).
 
 import { useMe } from '@/features/auth/api/queries';
 import { useRouter } from 'next/navigation';
 import * as React from 'react';
-import { toast } from 'sonner';
 import { Lu } from '@/components/icons';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog';
 import { TrSelect } from '@/components/teralur/pilihan';
 import { DateInput } from '@/components/teralur/tanggal';
 import {
@@ -59,7 +50,7 @@ function PegawaiPicker({
         dipilih={value}
         onPilih={onChange}
         error={error}
-        pesanKosong='Tidak ada guru dengan NIP atau nama itu di sekolah Anda.'
+        pesanKosong='Tidak ada guru dengan NIP atau nama itu.'
       />
       {value && (
         <div className='bg-sunken rounded-[12px] p-4'>
@@ -72,7 +63,8 @@ function PegawaiPicker({
                 value: [value.golongan, value.pangkat].filter(Boolean).join(' · ')
               },
               { label: 'Jabatan', value: value.jabatan },
-              { label: 'Status', value: value.status_kepegawaian }
+              { label: 'Status', value: value.status_kepegawaian },
+              { label: 'Sekolah', value: value.sekolah?.nama }
             ]}
           />
         </div>
@@ -101,18 +93,9 @@ export function LaporForm() {
   const [pendukung, setPendukung] = React.useState<File[]>([]);
   const [pernyataan, setPernyataan] = React.useState(false);
   const [errors, setErrors] = React.useState<Errors>({});
-  const [hasilPin, setHasilPin] = React.useState<{
-    id: string;
-    nomor: string;
-    pin: string;
-  } | null>(null);
   const pendukungRef = React.useRef<HTMLInputElement>(null);
 
   const kirim = useKasusMutation(undefined, laporDisiplin, 'Laporan terkirim', (res) => {
-    if (res.pin) {
-      setHasilPin({ id: res.id, nomor: res.nomor, pin: res.pin });
-      return;
-    }
     router.push(`/dashboard/disiplin/${res.id}`);
   });
 
@@ -146,13 +129,13 @@ export function LaporForm() {
     });
   };
 
-  if (me && me.role !== 'operator_sekolah')
+  if (me && me.role !== 'staf_sudin')
     return (
       <Panel>
         <EmptyState
           icon={<Lu.Lock className='size-5' />}
           title='Tidak punya akses'
-          description='Laporan dugaan pelanggaran diisi oleh Operator Sekolah.'
+          description='Laporan dugaan pelanggaran diisi oleh staf Sudin.'
         />
       </Panel>
     );
@@ -320,66 +303,11 @@ export function LaporForm() {
         }
         aside={
           <ProgresDisiplin
-            peran='operator'
-            footer='Jika laporan kurang lengkap, Sudin meminta kelengkapan.'
+            peran='staf'
+            footer='Laporan yang kurang lengkap bisa dilengkapi saat verifikasi awal.'
           />
         }
       />
-      <Dialog
-        open={hasilPin !== null}
-        onOpenChange={(open) => {
-          if (!open && hasilPin) {
-            setHasilPin(null);
-            router.push('/dashboard/disiplin');
-          }
-        }}
-      >
-        <DialogContent className='sm:max-w-md'>
-          <DialogHeader>
-            <DialogTitle className='flex items-center gap-2 text-base font-semibold'>
-              <Lu.KeyRound className='text-action size-5' />
-              Simpan PIN akses status kasus
-            </DialogTitle>
-            <DialogDescription className='text-ink-2 text-[13px] leading-[1.5]'>
-              Laporan <span className='text-ink font-medium'>{hasilPin?.nomor}</span> sudah diterima
-              Sudin. Status laporan disamarkan dan seluruh berkas hanya dapat diakses oleh Sudin.
-            </DialogDescription>
-          </DialogHeader>
-          <div className='bg-sunken border-line flex flex-col items-center gap-2 rounded-[12px] border p-4 text-center'>
-            <span className='text-ink-2 text-xs'>PIN akses (6 digit)</span>
-            <span className='text-ink font-mono text-3xl font-bold tracking-[0.28em]'>
-              {hasilPin?.pin}
-            </span>
-            <TrButton
-              variant='secondary'
-              size='sm'
-              icon={<Lu.Copy className='size-3.5' />}
-              onClick={async () => {
-                if (!hasilPin) return;
-                await navigator.clipboard?.writeText(hasilPin.pin).catch(() => undefined);
-                toast.success('PIN disalin ke papan klip');
-              }}
-            >
-              Salin PIN
-            </TrButton>
-          </div>
-          <p className='text-st-tindakan-fg bg-st-tindakan-bg rounded-[10px] px-3 py-2 text-xs leading-[1.5]'>
-            PIN ini hanya ditampilkan <strong>satu kali</strong>. Catat atau simpan dengan aman;
-            jika lupa, hubungi Staf Sudin untuk reset PIN.
-          </p>
-          <DialogFooter>
-            <TrButton
-              className='w-full sm:w-auto'
-              onClick={() => {
-                setHasilPin(null);
-                router.push('/dashboard/disiplin');
-              }}
-            >
-              Saya sudah menyimpan PIN
-            </TrButton>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

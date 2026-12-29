@@ -10,6 +10,14 @@ export const STATUS_KEPEGAWAIAN: Record<StatusKepegawaian, string> = {
   KKI: 'KKI'
 };
 
+export type KategoriPendidik = 'pendidik' | 'tendik' | 'kepala_sekolah';
+
+export const KATEGORI_PENDIDIK: Record<KategoriPendidik, string> = {
+  pendidik: 'Pendidik',
+  tendik: 'Tendik',
+  kepala_sekolah: 'Kepala Sekolah'
+};
+
 export const statusLabel = (s?: string) =>
   (s && STATUS_KEPEGAWAIAN[s as StatusKepegawaian]) || s || '—';
 
@@ -21,6 +29,7 @@ export interface PendidikPayload {
   nuptk: string;
   nrk: string;
   nikki: string;
+  kategori: KategoriPendidik;
   status_kepegawaian: StatusKepegawaian;
   pangkat: string;
   golongan: string;
@@ -56,7 +65,9 @@ export interface PendidikQuery {
   per_page?: number;
   search?: string;
   sekolah_id?: string;
+  /** Satu atau beberapa status dipisah koma. */
   status_kepegawaian?: string;
+  kategori?: string;
 }
 
 /** Item /api/dasbor/pengajuan (riwayat layanan di G02). */

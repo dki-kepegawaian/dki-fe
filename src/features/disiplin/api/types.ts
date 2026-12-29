@@ -8,8 +8,7 @@ export type DisiplinStatus =
   | 'sanksi_ditetapkan'
   | 'tindak_lanjut'
   | 'selesai'
-  | 'tidak_dilanjutkan'
-  | 'terkunci';
+  | 'tidak_dilanjutkan';
 
 export type Tingkat = 'ringan' | 'sedang' | 'berat';
 
@@ -139,8 +138,6 @@ export interface Disiplin {
   nomor: string;
   status: DisiplinStatus;
   tahap: string;
-  terkunci?: boolean;
-  pin?: string;
   tenggat: string | null;
   jenis_pelanggaran: string;
   jenis_pelanggaran_label: string;
@@ -168,12 +165,6 @@ export interface Disiplin {
   updated_at: string;
 }
 
-export interface ResetPinResponse {
-  id: string;
-  nomor: string;
-  pin: string;
-}
-
 export interface DisiplinRingkasan {
   per_status: Partial<Record<DisiplinStatus, number>>;
   perlu_tindakan: number;
@@ -198,6 +189,7 @@ export interface DisiplinFilter {
 /** Pendidik dari GET /api/pendidik (field yang dipakai DS1). */
 export interface PendidikCari {
   id: string;
+  sekolah?: { nama: string };
   nama: string;
   nip: string | null;
   status_kepegawaian: string;

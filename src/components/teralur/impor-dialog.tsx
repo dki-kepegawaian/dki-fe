@@ -24,9 +24,6 @@ export function ImporDialog({
   jenis,
   path,
   templat,
-  tambahan,
-  siap = true,
-  children,
   onClose
 }: {
   /** "sekolah" atau "guru". */
@@ -34,24 +31,19 @@ export function ImporDialog({
   /** Awalan endpoint; /templat dan /impor ditambahkan di sini. */
   path: string;
   templat: string;
-  /** Isian lain yang ikut dikirim, mis. sudin_id. */
-  tambahan?: Record<string, string>;
-  /** false = isian lain belum lengkap. */
-  siap?: boolean;
-  children?: React.ReactNode;
   onClose: () => void;
 }) {
   const qc = useQueryClient();
   const [file, setFile] = React.useState<File | null>(null);
 
   const unduh = useMutation({
-    mutationFn: () => apiDownload(`${path}/templat`, templat, tambahan),
+    mutationFn: () => apiDownload(`${path}/templat`, templat),
     onError: (e) => toast.error('Gagal mengunduh templat', { description: e.message })
   });
   const kirim = (berkas: File, simpan: boolean) =>
     api<Hasil>(`${path}/impor`, {
       method: 'POST',
-      body: toFormData({ ...tambahan, berkas, simpan })
+      body: toFormData({ berkas, simpan })
     });
   const periksa = useMutation({ mutationFn: (f: File) => kirim(f, false) });
   const simpan = useMutation({
@@ -74,11 +66,9 @@ export function ImporDialog({
       title={`Impor ${jenis} dari Excel`}
       description={`Unduh templat, isi satu baris per ${jenis}, lalu unggah. Data yang sudah terdaftar tidak ditimpa.`}
     >
-      {children}
       <TrButton
         variant='secondary'
         className='w-fit'
-        disabled={!siap}
         icon={<Lu.Download className='size-4' />}
         loading={unduh.isPending}
         loadingText='Mengunduh…'
@@ -92,7 +82,7 @@ export function ImporDialog({
           accept='.xlsx'
           label='Pilih berkas Excel'
           hint='Berkas .xlsx dari templat · maks 10 MB'
-          disabled={!siap || simpan.isPending}
+          disabled={simpan.isPending}
           invalid={periksa.isError}
           onChange={(f) => {
             setFile(f);

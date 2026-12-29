@@ -284,8 +284,8 @@ test.describe('Arsip Dokumen', () => {
       const KP = '/api/kenaikan-pangkat';
       const nama = unik('=1+1 Uji');
       const guru = await api.guru(NPSN.smpn45, { nama, tmt_golongan: '2018-04-01' });
-      const syarat = await api.ok('operator', 'GET', `${KP}/persyaratan`);
-      const kode: string[] = syarat.map((s: { kode: string }) => s.kode);
+      const { persyaratan } = await api.ok('operator', 'GET', `${KP}/pengaturan`);
+      const kode: string[] = persyaratan.map((s: { kode: string }) => s.kode);
       const berkas: Record<string, string> = {};
       for (const k of kode)
         berkas[k] = (

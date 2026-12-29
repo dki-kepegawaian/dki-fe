@@ -5,7 +5,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as React from 'react';
 import { toast } from 'sonner';
-import { ImporDialog } from '@/components/teralur/impor-dialog';
 import { TrSelect } from '@/components/teralur/pilihan';
 import {
   ErrorState,
@@ -25,8 +24,7 @@ import type { Sekolah, SekolahPayload } from '@/features/profil/api/types';
 
 export const JENJANG = ['PAUD', 'SD', 'SMP', 'SMA', 'SMK', 'SLB'];
 
-type FormState = SekolahPayload & { sudin_id: string };
-type Errors = Partial<Record<keyof FormState, string>>;
+type Errors = Partial<Record<keyof SekolahPayload, string>>;
 
 export function SekolahFormDialog({
   open,
@@ -40,21 +38,20 @@ export function SekolahFormDialog({
   admin: boolean;
 }) {
   const qc = useQueryClient();
-  const [f, setF] = React.useState<FormState>({
+  const [f, setF] = React.useState<SekolahPayload>({
     npsn: sekolah?.npsn ?? '',
     nama: sekolah?.nama ?? '',
     jenjang: sekolah?.jenjang ?? '',
     kecamatan: sekolah?.kecamatan ?? '',
     alamat: sekolah?.alamat ?? '',
-    kepala_sekolah: sekolah?.kepala_sekolah ?? '',
-    sudin_id: ''
+    kepala_sekolah: sekolah?.kepala_sekolah ?? ''
   });
   const [errors, setErrors] = React.useState<Errors>({});
-  const pilihSudin = admin && !sekolah;
   const terkunci = !!sekolah && !admin;
   const { data: me } = useMe();
   const sudin = useQuery({ ...sudinListQuery(), enabled: open });
-  const sudinId = pilihSudin ? f.sudin_id : (sekolah?.sudin_id ?? me?.sudin_id);
+  // Admin tidak punya Sudin; sekolah barunya masuk Jakarta Barat (kode JB).
+  const sudinId = sekolah?.sudin_id ?? me?.sudin_id ?? sudin.data?.find((s) => s.kode === 'JB')?.id;
   const guru = useQuery({
     ...pendidikListQuery({ sekolah_id: sekolah?.id, per_page: 1000 }),
     enabled: open && !!sekolah
@@ -70,10 +67,7 @@ export function SekolahFormDialog({
   const kepala = opsi(guru.data?.data.map((g) => g.nama) ?? [], sekolah?.kepala_sekolah);
 
   const mutation = useMutation({
-    mutationFn: () => {
-      const { sudin_id, ...isi } = f;
-      return sekolah ? ubahSekolah(sekolah.id, isi) : tambahSekolah({ ...isi, sudin_id });
-    },
+    mutationFn: () => (sekolah ? ubahSekolah(sekolah.id, f) : tambahSekolah(f)),
     onSuccess: (s) => {
       toast.success(sekolah ? 'Data sekolah disimpan' : 'Sekolah ditambahkan', {
         description: `${s.nama} · NPSN ${s.npsn}`
@@ -91,13 +85,12 @@ export function SekolahFormDialog({
     if (!/^\d{8}$/.test(f.npsn)) e.npsn = 'NPSN 8 digit angka.';
     if (!f.nama.trim()) e.nama = 'Isi nama sekolah.';
     if (!f.jenjang) e.jenjang = 'Pilih jenjang.';
-    if (pilihSudin && !f.sudin_id) e.sudin_id = 'Pilih Sudin.';
     setErrors(e);
     if (Object.keys(e).length === 0) mutation.mutate();
   };
 
   const set =
-    (k: keyof FormState) =>
+    (k: keyof SekolahPayload) =>
     (ev: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
       setF((s) => ({ ...s, [k]: ev.target.value }));
 
@@ -114,22 +107,6 @@ export function SekolahFormDialog({
       }
     >
       <form onSubmit={submit} className='flex flex-col gap-4' noValidate>
-        {pilihSudin && (
-          <Field label='Sudin' required error={errors.sudin_id}>
-            <TrSelect
-              value={f.sudin_id}
-              onChange={(e) => setF((s) => ({ ...s, sudin_id: e.target.value, kecamatan: '' }))}
-              invalid={!!errors.sudin_id}
-            >
-              <option value=''>{sudin.isPending ? 'Memuat Sudin…' : 'Pilih Sudin'}</option>
-              {sudin.data?.map((s) => (
-                <option key={s.id} value={s.id}>
-                  Sudin {s.nama}
-                </option>
-              ))}
-            </TrSelect>
-          </Field>
-        )}
         <Field label='Nama sekolah' required error={errors.nama}>
           <TrInput value={f.nama} onChange={set('nama')} maxLength={150} invalid={!!errors.nama} />
         </Field>
@@ -158,15 +135,18 @@ export function SekolahFormDialog({
             </TrSelect>
           </Field>
           <Field label='Kecamatan'>
-            <TrSelect value={f.kecamatan} onChange={set('kecamatan')} disabled={!sudinId}>
-              <option value=''>{sudinId ? 'Pilih kecamatan' : 'Pilih Sudin dulu'}</option>
+            <TrSelect value={f.kecamatan} onChange={set('kecamatan')}>
+              <option value=''>Pilih kecamatan</option>
               {kecamatan.map((k) => (
                 <option key={k}>{k}</option>
               ))}
             </TrSelect>
           </Field>
           {sekolah && (
-            <Field label='Kepala sekolah' hint='Dipilih dari data guru sekolah ini.'>
+            <Field
+              label='Kepala sekolah'
+              hint='Dipakai bila belum ada yang berkategori Kepala Sekolah di Data Pendidik.'
+            >
               <TrSelect value={f.kepala_sekolah} onChange={set('kepala_sekolah')}>
                 <option value=''>{guru.isPending ? 'Memuat guru…' : 'Belum ditentukan'}</option>
                 {kepala.map((n) => (
@@ -196,36 +176,6 @@ export function SekolahFormDialog({
   );
 }
 
-export function ImporSekolahDialog({ admin, onClose }: { admin: boolean; onClose: () => void }) {
-  const sudin = useQuery({ ...sudinListQuery(), enabled: admin });
-  const [sudinId, setSudinId] = React.useState('');
-  return (
-    <ImporDialog
-      // Ganti Sudin = periksa ulang dari awal, karena daftar kecamatannya berbeda.
-      key={sudinId}
-      jenis='sekolah'
-      path='/api/sekolah'
-      templat='templat-sekolah.xlsx'
-      tambahan={admin ? { sudin_id: sudinId } : undefined}
-      siap={!admin || !!sudinId}
-      onClose={onClose}
-    >
-      {admin && (
-        <Field label='Sudin' required>
-          <TrSelect value={sudinId} onChange={(e) => setSudinId(e.target.value)}>
-            <option value=''>{sudin.isPending ? 'Memuat Sudin…' : 'Pilih Sudin'}</option>
-            {sudin.data?.map((s) => (
-              <option key={s.id} value={s.id}>
-                Sudin {s.nama}
-              </option>
-            ))}
-          </TrSelect>
-        </Field>
-      )}
-    </ImporDialog>
-  );
-}
-
 export function SekolahDetailDialog({ id, onClose }: { id: string; onClose: () => void }) {
   const q = useQuery(sekolahProfilQuery(id));
   const s = q.data;
@@ -245,6 +195,7 @@ export function SekolahDetailDialog({ id, onClose }: { id: string; onClose: () =
             { label: 'Kepala sekolah', value: s.kepala_sekolah },
             { label: 'Alamat', value: s.alamat },
             { label: 'Jumlah guru', value: String(s.jumlah_guru) },
+            { label: 'Jumlah tendik', value: String(s.jumlah_tendik) },
             { label: 'Operator aktif', value: s.operator.join(', ') || 'Belum ada operator' }
           ]}
         />

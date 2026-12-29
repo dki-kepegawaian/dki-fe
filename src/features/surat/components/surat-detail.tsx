@@ -48,7 +48,7 @@ import {
 import type { Surat } from '../api/types';
 import { SuratForm } from './surat-form';
 import { bisaKelolaSurat } from './surat-home';
-import { PdfFrame, progresSurat, useObjectUrl } from './shared';
+import { namaGuru, PdfFrame, progresSurat, useObjectUrl } from './shared';
 
 const BACK = { href: '/dashboard/surat', label: 'Kembali ke generator surat' };
 const MAKS_PINDAI = 5 * 1024 * 1024;
@@ -68,7 +68,10 @@ function useSuratMutation(fn: () => Promise<Surat>, judul: string) {
   });
 }
 
-const subjudul = (s: Surat) => [s.nomor, s.pendidik?.nama].filter(Boolean).join(' · ');
+const daftarGuru = (s: Surat) =>
+  [s.pendidik, ...(s.pendidik_lain ?? [])].map((p) => p?.nama ?? '—').join(', ');
+
+const subjudul = (s: Surat) => [s.nomor, namaGuru(s)].filter(Boolean).join(' · ');
 
 /* ---------------------------------------------------------------- Halaman */
 
@@ -141,7 +144,7 @@ function BatalButton({ s }: { s: Surat }) {
         items={[
           { label: 'Nomor surat', value: s.nomor || '—' },
           { label: 'Jenis surat', value: s.jenis_label },
-          { label: 'Guru', value: s.pendidik?.nama ?? '—' }
+          { label: 'Guru', value: daftarGuru(s) }
         ]}
         consequence='Surat yang dibatalkan tidak dapat dilanjutkan dan nomornya tidak dipakai ulang.'
         confirmLabel='Ya, batalkan surat'
@@ -214,7 +217,7 @@ function Pratinjau({ s }: { s: Surat }) {
         }}
         title='Pratinjau surat'
         badge={<StatusBadge modul='surat' status={s.status} />}
-        description={[s.jenis_label, s.pendidik?.nama].filter(Boolean).join(' · ')}
+        description={[s.jenis_label, namaGuru(s)].filter(Boolean).join(' · ')}
         action={kelola && <BatalButton s={s} />}
       />
       <DetailLayout
@@ -464,7 +467,7 @@ function MenungguTtd({ s }: { s: Surat }) {
         items={[
           { label: 'Nomor surat', value: s.nomor },
           { label: 'Perihal', value: s.perihal },
-          { label: 'Guru', value: s.pendidik?.nama ?? '—' },
+          { label: 'Guru', value: daftarGuru(s) },
           {
             label: 'Hasil pindai',
             value: file ? `${file.name} · ${formatSize(file.size)}` : '—'
@@ -502,7 +505,7 @@ const lainColumns: Column<Surat>[] = [
     key: 'guru',
     header: 'Guru',
     width: 'flex',
-    cell: (s) => <PersonCell name={s.pendidik?.nama ?? '—'} sub={s.sekolah?.nama} large />
+    cell: (s) => <PersonCell name={namaGuru(s)} sub={s.sekolah?.nama} large />
   },
   {
     key: 'aksi',
@@ -674,7 +677,7 @@ function SuratFinal({ s }: { s: Surat }) {
         title='Tandai surat sudah diserahkan?'
         items={[
           { label: 'Nomor surat', value: s.nomor },
-          { label: 'Guru', value: s.pendidik?.nama ?? '—' },
+          { label: 'Guru', value: daftarGuru(s) },
           { label: 'Sekolah', value: s.sekolah?.nama ?? '—' }
         ]}
         consequence='Penyerahan dicatat di log aktivitas dan tidak dapat dibatalkan.'
@@ -715,7 +718,7 @@ function SuratBatal({ s }: { s: Surat }) {
                     value: tglPanjang(s.tanggal_surat)
                   },
                   { label: 'Perihal', value: s.perihal },
-                  { label: 'Guru', value: s.pendidik?.nama },
+                  { label: 'Guru', value: daftarGuru(s) },
                   { label: 'Keterangan', value: s.keterangan }
                 ]}
               />

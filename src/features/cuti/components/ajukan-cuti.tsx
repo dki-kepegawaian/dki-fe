@@ -31,7 +31,7 @@ import { CariGuru } from '@/features/pendidik/components/cari-guru';
 import { cutiKeys, sisaTahunanQuery } from '../api/queries';
 import { ajukanCuti } from '../api/service';
 import type { JenisCuti, Pendidik } from '../api/types';
-import { JENIS_CUTI } from '../utils';
+import { JENIS_CUTI, STATUS_BOLEH_CUTI, perluNotaDinas } from '../utils';
 import { LihatButton, SlotSuratDokter, cekBerkas, pesanGalat } from './shared';
 
 type Errors = Partial<
@@ -134,8 +134,10 @@ export function AjukanCuti() {
                   setPendidik(p);
                   setErrors((x) => ({ ...x, pendidik: undefined }));
                 }}
+                status={STATUS_BOLEH_CUTI}
+                hint='Pengajuan cuti hanya untuk guru KKI dan PPPK paruh waktu.'
                 error={errors.pendidik}
-                pesanKosong='NIP tidak ditemukan di data induk. Periksa 18 digit NIP.'
+                pesanKosong='Guru KKI atau PPPK paruh waktu tidak ditemukan. Periksa NIP atau namanya.'
               />
 
               {pendidik && (
@@ -321,7 +323,9 @@ export function AjukanCuti() {
               },
               { label: 'Sudin periksa berkas digital', state: 'todo' },
               {
-                label: 'Antar surat fisik + nota dinas',
+                label: perluNotaDinas(jenis)
+                  ? 'Antar surat fisik + nota dinas'
+                  : 'Antar surat fisik',
                 note: 'Di luar sistem',
                 state: 'todo'
               },

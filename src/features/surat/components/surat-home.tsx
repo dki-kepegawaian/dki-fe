@@ -17,6 +17,7 @@ import {
   PersonCell,
   RowLink,
   Skeleton,
+  TrButton,
   TrInput,
   TrTable
 } from '@/components/teralur/ui';
@@ -24,15 +25,16 @@ import { useMe } from '@/features/auth/api/queries';
 import { tgl } from '@/lib/format';
 import { jenisSuratQuery, suratListQuery } from '../api/queries';
 import type { JenisSurat, Surat } from '../api/types';
-import { JENIS_ICON, SuratArsipTabs } from './shared';
+import { JenisSuratDialog } from './kelola-jenis';
+import { JENIS_ICON, namaGuru, SuratArsipTabs } from './shared';
 
 export const bisaKelolaSurat = (role?: string) => role === 'staf_sudin' || role === 'admin';
 
 /* ---------------------------------------------------------------- Kartu jenis surat (S1) */
 
-function JenisCard({ j }: { j: JenisSurat }) {
+function JenisCard({ j, onUbah }: { j: JenisSurat; onUbah: () => void }) {
   const Icon = JENIS_ICON[j.kode] ?? Lu.FileText;
-  return (
+  const kartu = (
     <Link
       href={`/dashboard/surat/baru?jenis=${j.kode}`}
       className='bg-surface border-line tekan tekan-kartu group focus-visible:ring-focus hover:border-focus/50 flex flex-col gap-3 rounded-[16px] border p-5 shadow-[0_1px_2px_rgba(0,34,102,0.04)] outline-none hover:shadow-[0_6px_18px_-6px_rgba(0,34,102,0.18)] focus-visible:ring-2'
@@ -48,26 +50,62 @@ function JenisCard({ j }: { j: JenisSurat }) {
       </span>
     </Link>
   );
+  if (j.bawaan) return kartu;
+  return (
+    <div className='relative flex flex-col [&>a]:flex-1'>
+      {kartu}
+      <TrButton
+        variant='ghost'
+        size='sm'
+        className='absolute top-5 right-4'
+        aria-label={`Ubah jenis surat ${j.label}`}
+        onClick={onUbah}
+      >
+        Ubah
+      </TrButton>
+    </div>
+  );
 }
 
 export function JenisGrid() {
   const q = useQuery(jenisSuratQuery());
+  const [edit, setEdit] = React.useState<JenisSurat | 'baru' | null>(null);
   if (q.isError) return <ErrorState message={q.error.message} onRetry={() => q.refetch()} />;
+  const nonaktif = q.data?.filter((j) => !j.aktif) ?? [];
   return (
-    <div className='grid w-full grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3'>
-      {q.isLoading
-        ? Array.from({ length: 5 }).map((_, i) => (
-            <div
-              key={i}
-              className='bg-surface border-line flex flex-col gap-3 rounded-[16px] border p-5'
-            >
-              <Skeleton className='size-10 rounded-[10px]' />
-              <Skeleton className='h-3 w-48' />
-              <Skeleton className='h-2.5 w-full' />
-              <Skeleton className='h-2.5 w-2/3' />
-            </div>
-          ))
-        : q.data?.map((j) => <JenisCard key={j.kode} j={j} />)}
+    <div className='flex w-full flex-col gap-4'>
+      <div className='grid w-full grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3'>
+        {q.isLoading
+          ? Array.from({ length: 5 }).map((_, i) => (
+              <div
+                key={i}
+                className='bg-surface border-line flex flex-col gap-3 rounded-[16px] border p-5'
+              >
+                <Skeleton className='size-10 rounded-[10px]' />
+                <Skeleton className='h-3 w-48' />
+                <Skeleton className='h-2.5 w-full' />
+                <Skeleton className='h-2.5 w-2/3' />
+              </div>
+            ))
+          : q.data
+              ?.filter((j) => j.aktif)
+              .map((j) => <JenisCard key={j.kode} j={j} onUbah={() => setEdit(j)} />)}
+      </div>
+      <div className='flex flex-wrap items-center gap-2'>
+        <TrButton
+          variant='secondary'
+          icon={<Lu.Plus className='size-4' />}
+          onClick={() => setEdit('baru')}
+        >
+          Tambah jenis surat
+        </TrButton>
+        {nonaktif.map((j) => (
+          <TrButton key={j.kode} variant='ghost' size='sm' onClick={() => setEdit(j)}>
+            {j.label} (nonaktif)
+          </TrButton>
+        ))}
+      </div>
+      <JenisSuratDialog jenis={edit} onClose={() => setEdit(null)} />
     </div>
   );
 }
@@ -99,7 +137,7 @@ const columns: Column<Surat>[] = [
     key: 'guru',
     header: 'Guru',
     width: 'flex',
-    cell: (s) => <PersonCell name={s.pendidik?.nama ?? '—'} sub={s.sekolah?.nama} large />
+    cell: (s) => <PersonCell name={namaGuru(s)} sub={s.sekolah?.nama} large />
   },
   {
     key: 'tanggal',

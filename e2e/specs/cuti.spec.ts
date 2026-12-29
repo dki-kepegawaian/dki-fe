@@ -3,11 +3,12 @@ import { HalamanCuti } from '../pages/cuti';
 import type { Api } from '../support/api';
 import { ajukanCuti, formCuti, notifikasi, periksaCuti, senin, terimaSurat } from '../support/cuti';
 import { hariKerja, MB, NPSN, pdf, pdfPalsu, tanggal, unik } from '../support/data';
+import { guruCuti } from '../support/navigasi';
 import { tglPanjang } from '../../src/lib/format';
 import { expect, test } from '../support/test';
 
 const POST_CUTI = /\/api\/cuti$/;
-const guruBaru = (api: Api) => api.guru(NPSN.smpn45);
+const guruBaru = (api: Api) => guruCuti(api, NPSN.smpn45);
 
 test.describe('Cuti', () => {
   test('CUTI-POS-01 alur lengkap sampai disetujui', { tag: '@e2e' }, async ({ api, masuk }) => {
@@ -367,6 +368,26 @@ test.describe('Cuti', () => {
     });
   });
 
+  test('CUTI-NEG-10 hanya KKI dan PPPK Paruh Waktu', { tag: '@api' }, async ({ api }) => {
+    for (const status_kepegawaian of ['PNS', 'PPPK']) {
+      const guru = await api.guru(NPSN.smpn45, { status_kepegawaian });
+      await api.gagal('operator', 400, 'POST', '/api/cuti', { form: formCuti(guru.id) });
+    }
+  });
+
+  test('CUTI-POS-25 cuti sakit diterima tanpa nota dinas', { tag: '@api' }, async ({ api }) => {
+    const id = async (jenis: string) =>
+      (await ajukanCuti(api, (await guruBaru(api)).id, 'menunggu_surat_fisik', { jenis })).id;
+    const [sakit, tahunan] = [await id('sakit'), await id('tahunan')];
+    const terima = (cuti_ids: string[]) => ({
+      json: { cuti_ids, tanggal_diterima: tanggal(-1), nota_dinas_ada: false }
+    });
+    await api.gagal('staf', 400, 'POST', '/api/cuti/terima-surat-fisik', terima([tahunan]));
+    await api.ok('staf', 'POST', '/api/cuti/terima-surat-fisik', terima([sakit]));
+    expect((await api.ok('staf', 'GET', `/api/cuti/${sakit}`)).status).toBe('diproses_sudin');
+    await terimaSurat(api, [tahunan]);
+  });
+
   // C-23: hanya terjadi 00.00–06.59 WIB; jam server tidak bisa diatur dari sini.
   test(
     'CUTI-NEG-07 surat fisik diterima hari ini sebelum pukul 07.00 WIB',
@@ -626,7 +647,7 @@ test.describe('Cuti', () => {
     'CUTI-POS-20 libur nasional tidak memotong kuota',
     { tag: '@regression' },
     async ({ api, masuk }) => {
-      const guru = await api.guru(NPSN.smpn45);
+      const guru = await guruBaru(api);
       const m = new HalamanCuti(await masuk('operator'));
       await m.bukaAjukan();
       await m.pilihGuru(guru);
@@ -644,7 +665,7 @@ test.describe('Cuti', () => {
     'CUTI-POS-21 cuti sakit tanpa surat dokter diberi penanda',
     { tag: '@regression' },
     async ({ api, masuk }) => {
-      const guru = await api.guru(NPSN.smpn45);
+      const guru = await guruBaru(api);
       const form = formCuti(guru.id, { jenis: 'sakit' });
       const tanpa = await api.ok('operator', 'POST', '/api/cuti', { form });
       const dengan = await api.ok('operator', 'POST', '/api/cuti', {
@@ -671,7 +692,7 @@ test.describe('Cuti', () => {
     'CUTI-POS-22 surat dokter dilampirkan lewat formulir',
     { tag: '@regression' },
     async ({ api, masuk }) => {
-      const guru = await api.guru(NPSN.smpn45);
+      const guru = await guruBaru(api);
       const m = new HalamanCuti(await masuk('operator'));
       await m.bukaAjukan();
       await m.pilihGuru(guru);
@@ -694,7 +715,7 @@ test.describe('Cuti', () => {
     'CUTI-POS-23 filter jenis, sekolah, dan bulan',
     { tag: '@regression' },
     async ({ api, masuk }) => {
-      const guru = await api.guru(NPSN.smpn45);
+      const guru = await guruBaru(api);
       const c = await ajukanCuti(api, guru.id, 'diajukan', {
         jenis: 'alasan_penting',
         mulai: '2027-08-18',

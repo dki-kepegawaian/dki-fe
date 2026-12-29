@@ -18,6 +18,7 @@ import {
   PanelTitle,
   PersonCell,
   RowLink,
+  Skeleton,
   TrButton,
   TrTable,
   FilterChips
@@ -26,9 +27,10 @@ import { useMe } from '@/features/auth/api/queries';
 import { ApiError, apiDownload } from '@/lib/api';
 import { tgl } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { ringkasanQuery, tiketListQuery } from '../api/queries';
-import type { DapodikJenis, DapodikStatus, Tiket } from '../api/types';
-import { JENIS, jenisLabel, selisihHari, tiketFinal } from './shared';
+import { layananQuery, ringkasanQuery, tiketListQuery } from '../api/queries';
+import type { DapodikStatus, Tiket } from '../api/types';
+import { KelolaLayananDialog } from './kelola-layanan';
+import { selisihHari, tiketFinal } from './shared';
 
 export function DapodikView() {
   const { data: me, isLoading } = useMe();
@@ -44,7 +46,10 @@ export function DapodikView() {
 
 function PilihLayanan() {
   const router = useRouter();
-  const [jenis, setJenis] = React.useState<DapodikJenis>('revisi_akun_operator');
+  const layanan = useQuery(layananQuery());
+  const pilihan = (layanan.data ?? []).filter((l) => l.aktif);
+  const [dipilih, setDipilih] = React.useState('');
+  const jenis = dipilih || (pilihan[0]?.kode ?? '');
   const [page, setPage] = React.useState(1);
   const list = useQuery(tiketListQuery({ page, per_page: 10 }));
   const perluInfo = useQuery(tiketListQuery({ status: 'perlu_info_tambahan', per_page: 1 }));
@@ -53,15 +58,15 @@ function PilihLayanan() {
     const geser = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (!geser) return;
     e.preventDefault();
-    const n = (i + geser + JENIS.length) % JENIS.length;
-    setJenis(JENIS[n].value);
+    const n = (i + geser + pilihan.length) % pilihan.length;
+    setDipilih(pilihan[n].kode);
     (e.currentTarget.parentElement?.children[n] as HTMLElement | undefined)?.focus();
   };
   const tindakan = perluInfo.data?.data[0];
 
   const columns: Column<Tiket>[] = [
     { key: 'nomor', header: 'Nomor tiket', width: 130, cell: (t) => t.nomor },
-    { key: 'jenis', header: 'Jenis layanan', width: 220, cell: (t) => jenisLabel(t.jenis) },
+    { key: 'jenis', header: 'Jenis layanan', width: 220, cell: (t) => t.jenis_label },
     { key: 'dikirim', header: 'Dikirim', width: 110, cell: (t) => tgl(t.created_at) },
     {
       key: 'status',
@@ -100,22 +105,26 @@ function PilihLayanan() {
 
       <Panel className='flex flex-col gap-4'>
         <PanelTitle>Pilih jenis layanan</PanelTitle>
+        {layanan.isError && (
+          <ErrorState message={layanan.error.message} onRetry={() => layanan.refetch()} />
+        )}
+        {layanan.isLoading && <Skeleton className='h-[180px] w-full rounded-[14px]' />}
         <div
           className='grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3'
           role='radiogroup'
           aria-label='Jenis layanan'
         >
-          {JENIS.map((j, i) => {
-            const active = j.value === jenis;
+          {pilihan.map((j, i) => {
+            const active = j.kode === jenis;
             return (
               <button
-                key={j.value}
+                key={j.kode}
                 type='button'
                 role='radio'
                 aria-checked={active}
                 tabIndex={active ? 0 : -1}
                 onKeyDown={(e) => pindah(e, i)}
-                onClick={() => setJenis(j.value)}
+                onClick={() => setDipilih(j.kode)}
                 className={cn(
                   'flex cursor-pointer flex-col gap-2 rounded-[14px] p-4 text-left transition-colors',
                   active
@@ -134,13 +143,16 @@ function PilihLayanan() {
                   </span>
                   <span className='text-ink text-sm leading-[1.4] font-semibold'>{j.label}</span>
                 </span>
-                <span className='text-ink-2 text-xs leading-[1.4]'>{j.description}</span>
+                <span className='text-ink-2 text-xs leading-[1.4]'>{j.deskripsi}</span>
               </button>
             );
           })}
         </div>
         <div className='flex justify-end'>
-          <TrButton onClick={() => router.push(`/dashboard/dapodik/ajukan?layanan=${jenis}`)}>
+          <TrButton
+            disabled={!jenis}
+            onClick={() => router.push(`/dashboard/dapodik/ajukan?layanan=${jenis}`)}
+          >
             Lanjut isi formulir
             <Lu.ChevronRight className='size-4' />
           </TrButton>
@@ -246,6 +258,7 @@ function AntreanTiket({ sudin, staf }: { sudin?: string; staf: boolean }) {
     })
   );
   const [unduh, setUnduh] = React.useState(false);
+  const [kelola, setKelola] = React.useState(false);
 
   const r = ringkasan.data ?? {};
   const total =
@@ -263,7 +276,7 @@ function AntreanTiket({ sudin, staf }: { sudin?: string; staf: boolean }) {
       cell: (t) => (
         <div className='flex flex-col gap-0.5 leading-[1.4]'>
           <p className='text-ink text-[13px]'>{t.nomor}</p>
-          <p className='text-ink-2 text-xs'>{jenisLabel(t.jenis)}</p>
+          <p className='text-ink-2 text-xs'>{t.jenis_label}</p>
         </div>
       )
     },
@@ -316,17 +329,29 @@ function AntreanTiket({ sudin, staf }: { sudin?: string; staf: boolean }) {
         title='Tinjau tiket Dapodik'
         description={`Admin Dapodik · Sudin ${sudin ?? ''}`.trim()}
         action={
-          <TrButton
-            variant='secondary'
-            loading={unduh}
-            loadingText='Mengunduh…'
-            icon={<Lu.Download className='size-4' />}
-            onClick={unduhRekap}
-          >
-            Unduh rekap
-          </TrButton>
+          <>
+            {staf && (
+              <TrButton
+                variant='secondary'
+                icon={<Lu.Settings2 className='size-4' />}
+                onClick={() => setKelola(true)}
+              >
+                Kelola layanan
+              </TrButton>
+            )}
+            <TrButton
+              variant='secondary'
+              loading={unduh}
+              loadingText='Mengunduh…'
+              icon={<Lu.Download className='size-4' />}
+              onClick={unduhRekap}
+            >
+              Unduh rekap
+            </TrButton>
+          </>
         }
       />
+      <KelolaLayananDialog open={kelola} onOpenChange={setKelola} />
 
       <div className='flex w-full flex-wrap items-center gap-3'>
         <FilterChips

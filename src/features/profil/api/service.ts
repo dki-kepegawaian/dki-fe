@@ -14,8 +14,7 @@ export const getSekolahProfil = (id: string) => api<SekolahProfil>(`/api/sekolah
 export const getSekolahList = (query?: SekolahQuery) =>
   apiPage<Sekolah>('/api/sekolah', { per_page: 1000, ...query });
 
-/** `sudin_id` hanya dipakai admin; staf selalu menambah di Sudin-nya sendiri. */
-export const tambahSekolah = (body: SekolahPayload & { sudin_id: string }) =>
+export const tambahSekolah = (body: SekolahPayload) =>
   api<Sekolah>('/api/sekolah', { method: 'POST', body });
 
 export const ubahSekolah = (id: string, body: SekolahPayload) =>

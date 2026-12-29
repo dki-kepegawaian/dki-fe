@@ -33,13 +33,7 @@ export interface TugasQuery {
   urut?: 'tenggat';
 }
 
-export type PengajuanKelompok =
-  | 'perlu_perbaikan'
-  | 'menunggu_surat_fisik'
-  | 'diproses'
-  | 'selesai'
-  /** Kasus disiplin untuk operator sekolah: status hanya terbuka dengan PIN. */
-  | 'terkunci';
+export type PengajuanKelompok = 'perlu_perbaikan' | 'menunggu_surat_fisik' | 'diproses' | 'selesai';
 
 export interface PengajuanItem {
   modul: DasborModul;

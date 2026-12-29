@@ -33,10 +33,21 @@ export interface DokumenRingkas {
   url: string;
 }
 
-export interface JenisBerkas {
+export interface SyaratKP {
   kode: string;
   label: string;
-  kelompok: string;
+  tipe: 'berkas' | 'teks' | 'angka' | 'tanggal';
+  wajib: boolean;
+}
+
+export interface PengaturanKP {
+  /** Masa kerja minimal di golongan sekarang. */
+  tahun_di_golongan: number;
+  persyaratan: SyaratKP[];
+}
+
+export interface IsianKP extends SyaratKP {
+  nilai: string;
 }
 
 export interface BerkasKP {
@@ -76,6 +87,8 @@ export interface KenaikanPangkat {
   berkas_tidak_valid: number;
   /** Hanya di detail. */
   berkas?: BerkasKP[];
+  /** Persyaratan selain berkas. */
+  isian?: IsianKP[];
   diverifikasi_at: string | null;
   nomor_surat_pengantar: string;
   tanggal_kirim: string | null;

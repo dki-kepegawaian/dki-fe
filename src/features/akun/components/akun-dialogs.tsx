@@ -8,14 +8,17 @@ import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { TrSelect } from '@/components/teralur/pilihan';
 import { Field, TrButton, TrCheckbox, TrInput } from '@/components/teralur/ui';
+import { Lu } from '@/components/icons';
 import { ROLE_LABEL } from '@/config/nav-config';
+import { unduhCsv } from '@/features/anjab/components/shared';
 import type { Role } from '@/features/auth/utils/session';
 import { isiDariGuru, NamaGuruInput } from '@/features/pendidik/components/cari-guru';
-import { sekolahListQuery, sudinListQuery } from '@/features/profil/api/queries';
+import { sekolahListQuery } from '@/features/profil/api/queries';
 import { PasswordInput } from '@/features/profil/components/password-form';
+import { angka } from '@/lib/format';
 import { akunKeys } from '../api/queries';
-import { resetPasswordAkun, tambahAkun, ubahAkun } from '../api/service';
-import type { Akun } from '../api/types';
+import { buatOperatorMassal, resetPasswordAkun, tambahAkun, ubahAkun } from '../api/service';
+import type { Akun, AkunBaru } from '../api/types';
 
 /** Peran yang boleh dikelola: staf Sudin hanya operator & staf; admin semua. */
 export const peranDikelola = (actor?: Role): Role[] =>
@@ -91,11 +94,9 @@ export function AkunFormDialog({
 }) {
   const qc = useQueryClient();
   const roles = peranDikelola(actorRole);
-  const admin = actorRole === 'admin';
   const [f, setF] = React.useState<FormState>({} as FormState);
   const [errors, setErrors] = React.useState<Errors>({});
   const sekolah = useQuery({ ...sekolahListQuery(), enabled: open });
-  const sudin = useQuery({ ...sudinListQuery(), enabled: open && admin });
 
   // Isi ulang formulir setiap kali dialog dibuka (penyesuaian state saat render, bukan effect).
   const sesi = open ? (akun ?? 'baru') : null;
@@ -120,7 +121,6 @@ export function AkunFormDialog({
   }
 
   const butuhSekolah = f.role === 'operator_sekolah';
-  const butuhSudin = admin && (f.role === 'staf_sudin' || f.role === 'pimpinan');
 
   const mutation = useMutation({
     mutationFn: () => {
@@ -132,7 +132,8 @@ export function AkunFormDialog({
         telp_number: f.telp_number.trim(),
         role: f.role,
         sekolah_id: butuhSekolah ? f.sekolah_id : '',
-        sudin_id: butuhSudin ? f.sudin_id : ''
+        // Kosong = Sudin Jakarta Barat, satu-satunya wilayah Teralur.
+        sudin_id: f.role === 'staf_sudin' || f.role === 'pimpinan' ? f.sudin_id : ''
       };
       return akun
         ? ubahAkun(akun.id, { ...base, is_aktif: f.is_aktif })
@@ -157,7 +158,6 @@ export function AkunFormDialog({
     if (f.nip && !/^\d{18}$/.test(f.nip)) e.nip = 'NIP 18 digit angka.';
     if (!/^\S+@\S+\.\S+$/.test(f.email)) e.email = 'Isi email dinas yang valid.';
     if (butuhSekolah && !f.sekolah_id) e.sekolah_id = 'Pilih sekolah.';
-    if (butuhSudin && !f.sudin_id) e.sudin_id = 'Pilih Sudin.';
     if (!akun && f.password.length < 8) e.password = 'Minimal 8 karakter.';
     setErrors(e);
     if (Object.keys(e).length === 0) mutation.mutate();
@@ -265,18 +265,6 @@ export function AkunFormDialog({
             </TrSelect>
           </Field>
         )}
-        {butuhSudin && (
-          <Field label='Sudin' required error={errors.sudin_id}>
-            <TrSelect value={f.sudin_id} onChange={set('sudin_id')} invalid={!!errors.sudin_id}>
-              <option value=''>{sudin.isPending ? 'Memuat Sudin…' : 'Pilih Sudin'}</option>
-              {sudin.data?.map((s) => (
-                <option key={s.id} value={s.id}>
-                  Sudin {s.nama}
-                </option>
-              ))}
-            </TrSelect>
-          </Field>
-        )}
         {akun ? (
           <TrCheckbox
             checked={f.is_aktif}
@@ -311,6 +299,57 @@ export function AkunFormDialog({
           </TrButton>
         </div>
       </form>
+    </DialogForm>
+  );
+}
+
+/** Buat akun operator untuk semua sekolah yang belum punya, lalu unduh daftarnya sekali. */
+export function OperatorMassalDialog({ onClose }: { onClose: () => void }) {
+  const qc = useQueryClient();
+  const unduh = (rows: AkunBaru[]) =>
+    unduhCsv('akun-operator-sekolah.csv', [
+      ['NPSN', 'Sekolah', 'Kecamatan', 'Nama pengguna', 'Kata sandi awal'],
+      ...rows.map((a) => [a.npsn, a.sekolah, a.kecamatan, a.username, a.password])
+    ]);
+  const mutation = useMutation({
+    mutationFn: buatOperatorMassal,
+    onSuccess: (rows) => {
+      unduh(rows);
+      qc.invalidateQueries({ queryKey: akunKeys.all });
+    },
+    onError: (e) => toast.error('Gagal membuat akun operator', { description: e.message })
+  });
+  const hasil = mutation.data;
+  return (
+    <DialogForm
+      open
+      onOpenChange={onClose}
+      busy={mutation.isPending}
+      title={hasil ? `${angka(hasil.length)} akun operator dibuat` : 'Buat akun operator sekolah?'}
+      description={
+        hasil
+          ? 'Daftar akun sudah diunduh. Simpan berkasnya: kata sandi awal tidak bisa dilihat lagi setelah dialog ini ditutup.'
+          : 'Setiap sekolah terdaftar yang belum punya operator mendapat satu akun dengan nama pengguna operator.NPSN dan kata sandi awal acak. Sekolah yang sudah punya operator dilewati.'
+      }
+    >
+      <div className='flex flex-wrap items-center justify-end gap-3'>
+        <TrButton variant='secondary' disabled={mutation.isPending} onClick={onClose}>
+          {hasil ? 'Tutup' : 'Batal'}
+        </TrButton>
+        {hasil ? (
+          <TrButton icon={<Lu.Download className='size-4' />} onClick={() => unduh(hasil)}>
+            Unduh lagi
+          </TrButton>
+        ) : (
+          <TrButton
+            loading={mutation.isPending}
+            loadingText='Membuat akun…'
+            onClick={() => mutation.mutate()}
+          >
+            Ya, buat akun
+          </TrButton>
+        )}
+      </div>
     </DialogForm>
   );
 }

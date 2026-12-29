@@ -13,14 +13,14 @@ import { identitas } from '../utils';
 const rapikan = (q: string) => (/^[\d\s]+$/.test(q) ? q.replace(/\s/g, '') : q.trim());
 
 /** Saran guru dalam lingkup akun (operator: sekolahnya, staf: wilayahnya). */
-export function useSaranGuru(q: string, aktif: boolean) {
+export function useSaranGuru(q: string, aktif: boolean, status?: string) {
   const [term, setTerm] = React.useState(() => rapikan(q));
   React.useEffect(() => {
     const t = setTimeout(() => setTerm(rapikan(q)), 300);
     return () => clearTimeout(t);
   }, [q]);
   const cari = useQuery({
-    ...pendidikListQuery({ search: term || undefined, per_page: 8 }),
+    ...pendidikListQuery({ search: term || undefined, status_kepegawaian: status, per_page: 8 }),
     enabled: aktif,
     placeholderData: keepPreviousData
   });
@@ -47,7 +47,9 @@ export function CariGuru({
   hint,
   pesanKosong,
   awal = '',
-  disabled
+  status,
+  disabled,
+  opsional
 }: {
   label?: string;
   dipilih: { nip?: string | null; nama: string } | null;
@@ -58,11 +60,19 @@ export function CariGuru({
   pesanKosong: string;
   /** NIP dari tautan: langsung dicari. */
   awal?: string;
+  /** Batasi ke status kepegawaian ini (dipisah koma). */
+  status?: string;
   disabled?: boolean;
+  /** Label tanpa tanda wajib. */
+  opsional?: boolean;
 }) {
   const [q, setQ] = React.useState(awal);
   const [open, setOpen] = React.useState(false);
-  const { hasil, memuat, term, siap } = useSaranGuru(q, !disabled && !dipilih && (open || !!q));
+  const { hasil, memuat, term, siap } = useSaranGuru(
+    q,
+    !disabled && !dipilih && (open || !!q),
+    status
+  );
 
   const persis = siap && !dipilih && term.length === 18 && hasil.find((p) => p.nip === term);
   React.useEffect(() => {
@@ -71,7 +81,12 @@ export function CariGuru({
   const tidakAda = siap && !dipilih && term.length >= 3 && hasil.length === 0;
 
   return (
-    <Field label={label} required hint={hint} error={error || (tidakAda ? pesanKosong : undefined)}>
+    <Field
+      label={label}
+      required={!opsional}
+      hint={hint}
+      error={error || (tidakAda ? pesanKosong : undefined)}
+    >
       <SaranInput
         cari
         saringServer
